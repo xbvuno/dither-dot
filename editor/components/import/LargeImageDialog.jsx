@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isGifFile, getReducedDimensions, scaleDownBlob, getExportBaseName } from '../../utils/importUtils';
-import './styles/importPage.css';
+import './styles/LargeImageDialog.module.css';
+import controlStyles from '../../styles/controls.module.css';
+import importExportStyles from '../../styles/importExport.module.css';
 
 export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel }) {
   const gif = isGifFile(file);
@@ -27,19 +29,19 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
   };
 
   return createPortal(
-    <div className='large-file-overlay' onClick={onCancel}>
-      <div className='large-file-dialog' onClick={(event) => event.stopPropagation()}>
-        <p className='large-file-dialog-title'>LARGE IMAGE DETECTED</p>
-        <p className='large-file-dialog-dims'>CURRENT SIZE: {dims.width} x {dims.height}</p>
-        <p className='large-file-dialog-body'>
+    <div className={importExportStyles['large-file-overlay']} onClick={onCancel}>
+      <div className={importExportStyles['large-file-dialog']} onClick={(event) => event.stopPropagation()}>
+        <p className={importExportStyles['large-file-dialog-title']}>LARGE IMAGE DETECTED</p>
+        <p className={importExportStyles['large-file-dialog-dims']}>CURRENT SIZE: {dims.width} x {dims.height}</p>
+        <p className={importExportStyles['large-file-dialog-body']}>
           LARGE IMAGE. PROCESSING MAY BE SLOW.
           {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
         </p>
-        <div className='large-file-dialog-actions'>
+        <div className={importExportStyles['large-file-dialog-actions']}>
           {!gif && (
             <button
               type='button'
-              className='bv-option-btn large-file-btn-reduce'
+              className={`${controlStyles['bv-option-btn']} ${importExportStyles['large-file-btn-reduce']}`}
               onClick={handleReduce}
               disabled={isReducing}
             >
@@ -48,7 +50,7 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
           )}
           <button
             type='button'
-            className='bv-option-btn'
+            className={controlStyles['bv-option-btn']}
             onClick={handleContinue}
             disabled={isReducing}
           >
@@ -56,7 +58,7 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
           </button>
           <button
             type='button'
-            className='bv-option-btn danger-btn'
+            className={`${controlStyles['bv-option-btn']} ${controlStyles['danger-btn']}`}
             onClick={onCancel}
             disabled={isReducing}
           >

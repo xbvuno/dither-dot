@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore from '../../stores/data/galleryStore';
 import { getExportBaseName } from '../../utils/importUtils';
+import controlStyles from '../../styles/controls.module.css';
+import importExportStyles from '../../styles/importExport.module.css';
 
 export default function SourceSection() {
   const sourceName = useImageStore((s) => s.sourceName);
@@ -63,20 +65,20 @@ export default function SourceSection() {
   };
 
   return (
-    <div className='bv-section'>
+    <div className={controlStyles['bv-section']}>
       {isDefault ? (
         <>
-          <span className='bv-label' style={{ display: 'block' }}>SOURCE</span>
-          <p className='import-current-file'>{label}</p>
+          <span className={controlStyles['bv-label']} style={{ display: 'block' }}>SOURCE</span>
+          <p className={importExportStyles['import-current-file']}>{label}</p>
         </>
       ) : (
         <>
-          <label htmlFor='source-name-input' className='bv-label' style={{ display: 'block' }}>
+          <label htmlFor='source-name-input' className={controlStyles['bv-label']} style={{ display: 'block' }}>
             SOURCE
           </label>
           <input
             type='text'
-            className='import-name-input'
+            className={importExportStyles['import-name-input']}
             name='sourceName'
             id='source-name-input'
             value={editValue}

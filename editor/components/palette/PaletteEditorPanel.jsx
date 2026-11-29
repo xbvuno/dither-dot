@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { X, RotateCcw } from 'lucide-react';
 import SingleColorEditor from './SingleColorEditor';
 import MultiColorEditor from './MultiColorEditor';
-import './styles/PaletteEditor.css';
+import styles from './styles/PaletteEditorPanel.module.css';
 
 export default function PaletteEditorPanel({
   hostElement,
@@ -18,11 +18,11 @@ export default function PaletteEditorPanel({
   const singleColor = isSingle ? selectedColors[0] : null;
 
   return createPortal(
-    <div className="palette-editor-panel">
+    <div className={styles['palette-editor-panel']}>
       {/* Header */}
-      <div className="palette-editor-header">
-        <div className="palette-editor-header-actions">
-          <span className="palette-editor-title">
+      <div className={styles['palette-editor-header']}>
+        <div className={styles['palette-editor-header-actions']}>
+          <span className={styles['palette-editor-title']}>
             COLOR EDITOR
           </span>
         </div>
@@ -30,7 +30,7 @@ export default function PaletteEditorPanel({
           {onResetSelection && (
             <button
               type="button"
-              className="palette-editor-close-btn"
+              className={styles['palette-editor-close-btn']}
               onClick={onResetSelection}
               title="Reset selection"
               aria-label="Reset selection"
@@ -40,7 +40,7 @@ export default function PaletteEditorPanel({
           )}
           <button
             type="button"
-            className="palette-editor-close-btn"
+            className={styles['palette-editor-close-btn']}
             onClick={onClose}
             title="Close editor"
             aria-label="Close editor"
@@ -51,7 +51,7 @@ export default function PaletteEditorPanel({
       </div>
 
       {/* Scrollable Content (All tools visible directly) */}
-      <div className="palette-editor-content">
+      <div className={styles['palette-editor-content']}>
         {isSingle && singleColor && (
           <SingleColorEditor
             key={`${singleColor.id}-${singleColor.originalHex || singleColor.hex}`}

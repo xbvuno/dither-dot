@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import PaletteColorSlider from './PaletteColorSlider';
+import styles from './styles/PaletteEditorPanel.module.css';
 import {
   hexToHsv,
   hsvToHex,
@@ -24,22 +25,22 @@ function MultiHexRow({ id, originalColor, currentColor, onUpdate }) {
   };
 
   return (
-    <div className="pe-swatches-row">
+    <div className={styles['pe-swatches-row']}>
       <div
-        className="pe-editor-swatch-large"
+        className={styles['pe-editor-swatch-large']}
         style={{ backgroundColor: originalColor }}
         title={`Original: ${originalColor}`}
       />
       <div
-        className="pe-editor-swatch-large"
+        className={styles['pe-editor-swatch-large']}
         style={{ backgroundColor: currentColor }}
         title={`Current: ${currentColor}`}
       />
-      <div className="pe-hex-input-box">
-        <span className="pe-hex-prefix">#</span>
+      <div className={styles['pe-hex-input-box']}>
+        <span className={styles['pe-hex-prefix']}>#</span>
         <input
           type="text"
-          className="pe-hex-input"
+          className={styles['pe-hex-input']}
           value={displayVal}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -152,7 +153,7 @@ export default function MultiColorEditor({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
       {/* Multi-hex list at the top */}
-      <div className="pe-multi-hex-list">
+      <div className={styles['pe-multi-hex-list']}>
         {selectedColors.map((item) => (
           <MultiHexRow
             key={item.id}
@@ -165,7 +166,7 @@ export default function MultiColorEditor({
       </div>
 
       {/* Relative HSV Sliders */}
-      <div className="pe-slider-group">
+      <div className={styles['pe-slider-group']}>
         <PaletteColorSlider
           label="Δ HUE"
           min={-180}
@@ -197,7 +198,7 @@ export default function MultiColorEditor({
           gradient="linear-gradient(to right, #000000, #777777 50%, #ffffff 100%)"
         />
 
-        <div className="pe-slider-divider" />
+        <div className={styles['pe-slider-divider']} />
 
         <PaletteColorSlider
           label="BRIGHTNESS"

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, RotateCcw, Dices } from 'lucide-react';
-import './styles/MacroSection.css';
+import styles from './styles/MacroSection.module.css';
 
 export default function MacroSection({
   title,
@@ -18,9 +18,9 @@ export default function MacroSection({
 }) {
   if (!collapsible) {
     return (
-      <section className={`bv-macro-section ${className}`.trim()}>
+      <section className={`${styles['bv-macro-section']}${className ? ` ${className}` : ''}`}>
         <h2>{title}</h2>
-        <div className="bv-macro-section-body">
+        <div className={styles['bv-macro-section-body']}>
           {children}
         </div>
       </section>
@@ -28,9 +28,9 @@ export default function MacroSection({
   }
 
   return (
-    <section className={`bv-macro-section ${className}`.trim()}>
+    <section className={`${styles['bv-macro-section']}${className ? ` ${className}` : ''}`}>
       <div
-        className={`bv-macro-section-header ${isModified ? 'modified' : ''}`}
+        className={`${styles['bv-macro-section-header']}${isModified ? ` ${styles.modified}` : ''}`}
         onClick={onToggle}
         role="button"
         tabIndex={0}
@@ -42,20 +42,20 @@ export default function MacroSection({
         }}
         aria-expanded={isOpen}
       >
-        <div className="bv-macro-section-title">
+        <div className={styles['bv-macro-section-title']}>
           <ChevronDown
             size={16}
-            className={`bv-macro-section-chevron ${isOpen ? '' : 'collapsed'}`}
+            className={`${styles['bv-macro-section-chevron']}${isOpen ? '' : ` ${styles.collapsed}`}`}
           />
           <h2>{title}</h2>
         </div>
 
-        <div className="bv-macro-section-actions">
+        <div className={styles['bv-macro-section-actions']}>
           {actions}
           {isModified && onReset && (
             <button
               type="button"
-              className="bv-macro-section-btn"
+              className={styles['bv-macro-section-btn']}
               title={resetTitle || `Reset ${title.toLowerCase()}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -68,7 +68,7 @@ export default function MacroSection({
           {isOpen && onRandomize && (
             <button
               type="button"
-              className="bv-macro-section-btn"
+              className={styles['bv-macro-section-btn']}
               title={randomizeTitle || `Randomize ${title.toLowerCase()}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -81,8 +81,8 @@ export default function MacroSection({
         </div>
       </div>
 
-      <div className={`bv-macro-section-content ${isOpen ? '' : 'collapsed'}`}>
-        <div className="bv-macro-section-body">
+      <div className={`${styles['bv-macro-section-content']}${isOpen ? '' : ` ${styles.collapsed}`}`}>
+        <div className={styles['bv-macro-section-body']}>
           {children}
         </div>
       </div>

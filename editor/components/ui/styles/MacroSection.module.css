@@ -123,7 +123,7 @@ aside > div > .bv-macro-section:first-child .bv-macro-section-title h2,
 }
 
 .bv-macro-section-body,
-.bv-macro-section > .bv-section {
+.bv-macro-section > :global(.bv-section) {
   padding: 0.75rem 1rem 0.85rem 1rem;
 }
 
@@ -143,15 +143,15 @@ aside > div > .bv-macro-section:first-child .bv-macro-section-title h2,
 }
 
 /* Ensure no trailing margin at the bottom of the section content */
-.bv-macro-section-body > .bv-section:last-child,
-.bv-macro-section-body > .slider-bundle:last-child,
-.bv-macro-section-body > div > .bv-section:last-child,
-.bv-macro-section > .bv-section:last-child {
+.bv-macro-section-body > :global(.bv-section):last-child,
+.bv-macro-section-body > :global(.slider-bundle):last-child,
+.bv-macro-section-body > div > :global(.bv-section):last-child,
+.bv-macro-section > :global(.bv-section):last-child {
   margin-bottom: 0;
 }
 
-.bv-macro-section-body > .bv-section:last-child > .slider-bundle:last-child,
-.bv-macro-section-body > .bv-section:last-child > .bv-slider:last-child,
-.bv-macro-section > .bv-section:last-child > .slider-bundle:last-child {
+.bv-macro-section-body > :global(.bv-section):last-child > :global(.slider-bundle):last-child,
+.bv-macro-section-body > :global(.bv-section):last-child > :global(.bv-slider):last-child,
+.bv-macro-section > :global(.bv-section):last-child > :global(.slider-bundle):last-child {
   margin-bottom: 0;
 }

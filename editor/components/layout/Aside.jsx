@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import "./styles/Aside.css";
+import styles from "./Aside.module.css";
 
 const ASIDE_WIDTH_STORAGE_KEY_LEFT = 'dither-dot:aside-width';
 const ASIDE_WIDTH_STORAGE_KEY_RIGHT = 'dither-dot:export-aside-width';
@@ -51,14 +51,14 @@ export default function Aside({ children, side = "left", storageKey, className =
       isResizing = true;
       startX = e.clientX;
       startWidth = shell.getBoundingClientRect().width;
-      handle.classList.add('dragging');
+      handle.classList.add(styles.dragging);
       root?.classList.add('is-resizing-aside');
     };
 
     const stopResize = () => {
       if (!isResizing) return;
       isResizing = false;
-      handle.classList.remove('dragging');
+      handle.classList.remove(styles.dragging);
       root?.classList.remove('is-resizing-aside');
 
       if (frameId !== null) {
@@ -105,13 +105,13 @@ export default function Aside({ children, side = "left", storageKey, className =
   }, [key, side]);
 
   return (
-    <div ref={shellRef} className={`resizable-shell resizable-shell--${side} ${className}`.trim()}>
+    <div ref={shellRef} className={`${styles['resizable-shell']} ${styles[`resizable-shell--${side}`]} ${className}`.trim()}>
       <aside ref={asideRef}>
         {children}
       </aside>
       <div
         ref={resizeHandleRef}
-        className={`resize-handle resize-handle--${side === "right" ? "left" : "right"}`}
+        className={`${styles['resize-handle']} ${styles[`resize-handle--${side === "right" ? "left" : "right"}`]}`}
         role="separator"
       />
     </div>

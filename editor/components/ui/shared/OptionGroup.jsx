@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import controlStyles from '../../../styles/controls.module.css';
 
 /**
  * OptionGroup
@@ -74,7 +75,7 @@ export default function OptionGroup({
 
   return (
     <div
-      className={`bv-option-group ${className}`.trim()}
+      className={`${controlStyles['bv-option-group']} ${className}`.trim()}
       role="radiogroup"
       aria-label={ariaLabel}
     >
@@ -91,7 +92,7 @@ export default function OptionGroup({
             aria-checked={isActive}
             disabled={isOptDisabled}
             title={opt.title}
-            className={`bv-option-btn${isActive ? ' active' : ''}`}
+            className={`${controlStyles['bv-option-btn']}${isActive ? ` ${controlStyles.active}` : ''}`}
             onClick={() => {
               if (!isOptDisabled && onChange) {
                 onChange(opt.value);

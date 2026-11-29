@@ -8,6 +8,8 @@ import {
   saveCanvasAsPng,
   copyCanvasToClipboard,
 } from '../../utils/importUtils';
+import controlStyles from '../../styles/controls.module.css';
+import importExportStyles from '../../styles/importExport.module.css';
 
 const FPS_OPTIONS = [5, 10, 15, 20, 30];
 
@@ -54,12 +56,12 @@ export default function WebcamSection() {
 
   return (
     <>
-      <div className='bv-section'>
-        <p className='bv-label'>CAMERA CONTROLS</p>
-        <div className='bv-option-group'>
+      <div className={controlStyles['bv-section']}>
+        <p className={controlStyles['bv-label']}>CAMERA CONTROLS</p>
+        <div className={controlStyles['bv-option-group']}>
           <button
             type='button'
-            className={`bv-option-btn import-btn cam-facing-toggle-btn${facingMode === 'environment' ? ' active' : ''}`}
+            className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']} ${importExportStyles['cam-facing-toggle-btn']}${facingMode === 'environment' ? ` ${controlStyles.active}` : ''}`}
             onClick={toggleFacingMode}
             disabled={starting}
             title='Switch between front and back camera'
@@ -70,7 +72,7 @@ export default function WebcamSection() {
           {torchSupported && (
             <button
               type='button'
-              className={`bv-option-btn import-btn${torchOn ? ' active' : ''}`}
+              className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}${torchOn ? ` ${controlStyles.active}` : ''}`}
               onClick={toggleTorch}
               title='Toggle camera torch / flashlight'
             >
@@ -80,7 +82,7 @@ export default function WebcamSection() {
           )}
           <button
             type='button'
-            className={`bv-option-btn import-btn${mirrored ? ' active' : ''}`}
+            className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}${mirrored ? ` ${controlStyles.active}` : ''}`}
             onClick={toggleMirrored}
             title='Mirror video horizontally'
           >
@@ -89,7 +91,7 @@ export default function WebcamSection() {
           </button>
           <button
             type='button'
-            className='bv-option-btn import-btn'
+            className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
             onClick={handleSaveScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
@@ -99,7 +101,7 @@ export default function WebcamSection() {
           </button>
           <button
             type='button'
-            className='bv-option-btn import-btn'
+            className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
             onClick={handleCopyScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
@@ -108,12 +110,12 @@ export default function WebcamSection() {
             COPY SHOT
           </button>
         </div>
-        {error && <p className='import-export-status'>{error}</p>}
-        {!error && status && <p className='import-export-status'>{status}</p>}
+        {error && <p className={importExportStyles['import-export-status']}>{error}</p>}
+        {!error && status && <p className={importExportStyles['import-export-status']}>{status}</p>}
       </div>
 
-      <div className='bv-section'>
-        <p className='bv-label'>TARGET FPS</p>
+      <div className={controlStyles['bv-section']}>
+        <p className={controlStyles['bv-label']}>TARGET FPS</p>
         <OptionGroup
           options={FPS_OPTIONS}
           value={targetFps}

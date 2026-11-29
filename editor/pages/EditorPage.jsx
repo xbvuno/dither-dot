@@ -30,6 +30,10 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import styles from './EditorPage.module.css';
+import zoomStyles from '../components/ui/shared/styles/ZoomableDiv.module.css';
+import importStudioStyles from '../components/import/styles/ImportStudio.module.css';
+import controlStyles from '../styles/controls.module.css';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -210,41 +214,41 @@ export default function EditorPage() {
 
   return (
     <>
-      <h1 className='sr-only'>DITHER-DOT Studio Editor</h1>
-      <header className='app-header'>
-        <span className='app-header-title' onClick={() => setPage(PAGE.IMPORT)} style={{ cursor: 'pointer' }}>
-          <img src={watermarkMini} alt='DITHER-DOT Logo' className='header-logo-img' />
-          <span className='app-header-title-name'>DITHER-DOT</span>
+      <h1 className={styles['sr-only']}>DITHER-DOT Studio Editor</h1>
+      <header className={styles['app-header']}>
+        <span className={styles['app-header-title']} onClick={() => setPage(PAGE.IMPORT)} style={{ cursor: 'pointer' }}>
+          <img src={watermarkMini} alt='DITHER-DOT Logo' className={styles['header-logo-img']} />
+          <span className={styles['app-header-title-name']}>DITHER-DOT</span>
         </span>
 
-        <div className='app-header-links'>
+        <div className={styles['app-header-links']}>
           <button
             type='button'
-            className='header-link-btn'
+            className={styles['header-link-btn']}
             onClick={() => setModalType('support')}
             aria-label='Support project'
             title='SUPPORT'
           >
             <Heart size={14} strokeWidth={2} aria-hidden='true' />
-            <span className='header-link-label'>SUPPORT</span>
+            <span className={styles['header-link-label']}>SUPPORT</span>
           </button>
           <a
             href='https://github.com/xbvuno/dither-dot'
             target='_blank'
             rel='noopener noreferrer'
-            className='header-link-btn'
+            className={styles['header-link-btn']}
             aria-label='GitHub Repository (opens in new tab)'
             title='GITHUB'
           >
             <Cat size={14} strokeWidth={2} aria-hidden='true' />
-            <span className='header-link-label'>GITHUB</span>
+            <span className={styles['header-link-label']}>GITHUB</span>
           </a>
         </div>
       </header>
 
-      <div className='app-layout'>
-        <nav ref={navRef} className='app-nav' aria-label='Main Navigation'>
-          <div className='nav-links-wrap'>
+      <div className={styles['app-layout']}>
+        <nav ref={navRef} className={styles['app-nav']} aria-label='Main Navigation'>
+          <div className={styles['nav-links-wrap']}>
             {MAIN_NAV_ITEMS.map((item, index) => {
               const Icon = item.Icon;
               const isSelected = currentPage === item.id;
@@ -253,7 +257,7 @@ export default function EditorPage() {
                 <button
                   key={item.id}
                   type='button'
-                  className={`nav-icon-btn${isSelected ? ' selected' : ''}`}
+                  className={`${styles['nav-icon-btn']}${isSelected ? ` ${styles.selected}` : ''}`}
                   onClick={() => setPage(item.id)}
                   onDragEnter={(event) => handleNavDragOver(event, item.id)}
                   onDragOver={(event) => handleNavDragOver(event, item.id)}
@@ -261,27 +265,27 @@ export default function EditorPage() {
                   aria-label={tooltipText}
                   aria-current={isSelected ? 'page' : undefined}
                 >
-                  <Icon size={24} strokeWidth={2} aria-hidden='true' className='nav-icon-img' />
+                  <Icon size={24} strokeWidth={2} aria-hidden='true' className={styles['nav-icon-img']} />
                 </button>
               );
             })}
           </div>
 
-          <div className='nav-export-wrap'>
+          <div className={styles['nav-export-wrap']}>
             <button
               type='button'
-              className={`nav-icon-btn${exportOpen ? ' selected' : ''}`}
+              className={`${styles['nav-icon-btn']}${exportOpen ? ` ${styles.selected}` : ''}`}
               onClick={toggleExportOpen}
               data-tooltip='EXPORT [E]'
               aria-label='EXPORT [E]'
               aria-pressed={exportOpen}
             >
-              <Download size={24} strokeWidth={2} aria-hidden='true' className='nav-icon-img' />
+              <Download size={24} strokeWidth={2} aria-hidden='true' className={styles['nav-icon-img']} />
             </button>
           </div>
         </nav>
 
-        <main className={currentPage === PAGE.IMPORT ? 'import-3col-layout' : ''}>
+        <main className={currentPage === PAGE.IMPORT ? importStudioStyles['import-3col-layout'] : ''}>
           {currentPage === PAGE.IMPORT ? (
             <ImportStudio />
           ) : (
@@ -289,13 +293,13 @@ export default function EditorPage() {
               <Aside side='left'>
                 <AsideRouter />
               </Aside>
-              <div className='flex-v'>
-                <div className='zoomable-wrap'>
+              <div className={styles['flex-v']}>
+                <div className={zoomStyles['zoomable-wrap']}>
                   <PopupMessage />
                   {splitView ? (
-                    <div className={`split-view-container split-view-container--${splitDirection}`}>
-                      <div className='split-view-pane'>
-                        <span className='split-view-badge'>
+                    <div className={`${zoomStyles['split-view-container']} ${zoomStyles[`split-view-container--${splitDirection}`]}`}>
+                      <div className={zoomStyles['split-view-pane']}>
+                        <span className={zoomStyles['split-view-badge']}>
                           {splitFirstView === 'original' ? 'ORIGINAL' : 'POST-PROCESSING'}
                         </span>
                         <ZoomableDiv
@@ -308,9 +312,9 @@ export default function EditorPage() {
                           }
                         />
                       </div>
-                      <div className='split-view-divider' />
-                      <div className='split-view-pane'>
-                        <span className='split-view-badge'>DITHERED</span>
+                      <div className={zoomStyles['split-view-divider']} />
+                      <div className={zoomStyles['split-view-pane']}>
+                        <span className={zoomStyles['split-view-badge']}>DITHERED</span>
                         <ZoomableDiv content={<ImageShader sourceImg={sourceImg} />} />
                       </div>
                     </div>
@@ -318,20 +322,20 @@ export default function EditorPage() {
                     <ZoomableDiv content={<ImageShader sourceImg={sourceImg} />} />
                   )}
                   {(viewerLoading || renderProcessing) && !webcamActive && (
-                    <div className='zoomable-loading-overlay' role='status' aria-live='polite' aria-label='Loading media'>
+                    <div className={zoomStyles['zoomable-loading-overlay']} role='status' aria-live='polite' aria-label='Loading media'>
                       <WaveGridSpinner />
                     </div>
                   )}
                   {!sourceImg && !webcamActive && (
-                    <div className='editor-no-media-overlay' role='alert'>
-                      <div className='editor-no-media-card'>
-                        <p className='editor-no-media-title'>NO MEDIA LOADED</p>
-                        <p className='editor-no-media-desc'>
+                    <div className={zoomStyles['editor-no-media-overlay']} role='alert'>
+                      <div className={zoomStyles['editor-no-media-card']}>
+                        <p className={zoomStyles['editor-no-media-title']}>NO MEDIA LOADED</p>
+                        <p className={zoomStyles['editor-no-media-desc']}>
                           No active media or configuration was found. Import an image or choose a template to begin editing.
                         </p>
                         <button
                           type='button'
-                          className='bv-option-btn editor-no-media-btn'
+                          className={`${controlStyles['bv-option-btn']} ${zoomStyles['editor-no-media-btn']}`}
                           onClick={() => setPage(PAGE.IMPORT)}
                         >
                           <FolderOpen size={14} strokeWidth={2} />
@@ -358,22 +362,22 @@ export default function EditorPage() {
       </div>
 
       {modalType === 'support' && (
-        <div className='header-modal-backdrop' onClick={() => setModalType(null)}>
+        <div className={styles['header-modal-backdrop']} onClick={() => setModalType(null)}>
           <section
-            className='header-modal'
+            className={styles['header-modal']}
             role='dialog'
             aria-modal='true'
             aria-labelledby='header-modal-title'
             onClick={(event) => event.stopPropagation()}
           >
-            <div className='header-modal-top'>
+            <div className={styles['header-modal-top']}>
               <h2 id='header-modal-title'>SUPPORT</h2>
-              <button type='button' className='header-modal-close' onClick={() => setModalType(null)}>
+              <button type='button' className={styles['header-modal-close']} onClick={() => setModalType(null)}>
                 CLOSE
               </button>
             </div>
-            <div className='header-modal-support-block'>
-              <p className='header-modal-setting-label'>SUPPORT DITHER-DOT</p>
+            <div className={styles['header-modal-support-block']}>
+              <p className={styles['header-modal-setting-label']}>SUPPORT DITHER-DOT</p>
               <p>
                 Support link: <a href='https://ko-fi.com/xbvuno' target='_blank' rel='noreferrer'>ko-fi.com/xbvuno</a>
               </p>
@@ -382,12 +386,12 @@ export default function EditorPage() {
               </p>
             </div>
 
-            <div className='header-modal-setting'>
-              <span className='header-modal-setting-label'>WATERMARK</span>
-              <div className='header-modal-toggle-group'>
+            <div className={styles['header-modal-setting']}>
+              <span className={styles['header-modal-setting-label']}>WATERMARK</span>
+              <div className={styles['header-modal-toggle-group']}>
                 <button
                   type='button'
-                  className='header-modal-toggle'
+                  className={styles['header-modal-toggle']}
                   aria-pressed={watermarkEnabled}
                   onClick={() => setWatermarkEnabled(true)}
                 >
@@ -395,7 +399,7 @@ export default function EditorPage() {
                 </button>
                 <button
                   type='button'
-                  className='header-modal-toggle'
+                  className={styles['header-modal-toggle']}
                   aria-pressed={!watermarkEnabled}
                   onClick={() => setWatermarkEnabled(false)}
                 >

@@ -6,6 +6,9 @@ import useGifStore from '../../stores/media/gifStore';
 import { isAnimatedSource, getSourceExtension } from '../../utils/importUtils';
 import { decodeGifWithWorker, rgbaFrameToPngBlob, getStaticPreviewFromBlob } from '../../utils/gifDecodeUtils';
 import GalleryThumbItem from './GalleryThumbItem';
+import galleryStyles from '../../styles/gallery.module.css';
+import controlStyles from '../../styles/controls.module.css';
+import importExportStyles from '../../styles/importExport.module.css';
 
 export default function GallerySection() {
   const sourceImg = useImageStore((s) => s.sourceImg);
@@ -151,12 +154,12 @@ export default function GallerySection() {
   return (
     <>
       {importedItems.length > 0 && (
-        <div className='bv-section'>
-          <div className='bv-controls-row'>
-            <p className='bv-label'>IMPORTED</p>
+        <div className={controlStyles['bv-section']}>
+          <div className={controlStyles['bv-controls-row']}>
+            <p className={controlStyles['bv-label']}>IMPORTED</p>
             <button
               type='button'
-              className='bv-option-btn import-btn'
+              className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
               onClick={handleClear}
               disabled={!hasHistory}
             >
@@ -165,7 +168,7 @@ export default function GallerySection() {
             </button>
           </div>
           {importedItems.length > 0 && (
-            <div className='gallery-grid'>
+            <div className={galleryStyles['gallery-grid']}>
               {importedItems.map((item) => {
                 const isGifActive = item.kind === 'gif' && gifFramesLen > 1 && sourceName === item.name;
                 const isActive = isGifActive || sourceImg === item.src;
@@ -187,9 +190,9 @@ export default function GallerySection() {
         </div>
       )}
 
-      <div className='bv-section'>
-        <p className='bv-label'>PRESET</p>
-        <div className='gallery-grid'>
+      <div className={controlStyles['bv-section']}>
+        <p className={controlStyles['bv-label']}>PRESET</p>
+        <div className={galleryStyles['gallery-grid']}>
           {presetItems.map((item) => {
             const isAnimatedPreset = isAnimatedSource(item.src);
             const staticPreviewSrc = isAnimatedPreset ? presetStaticPreviews[item.id] || item.src : item.src;
@@ -218,12 +221,12 @@ export default function GallerySection() {
         </div>
       </div>
 
-      <div className='bv-section'>
-        <div className='bv-controls-row'>
-          <p className='bv-label'>RANDOM IMAGES</p>
+      <div className={controlStyles['bv-section']}>
+        <div className={controlStyles['bv-controls-row']}>
+          <p className={controlStyles['bv-label']}>RANDOM IMAGES</p>
           <button
             type='button'
-            className='bv-option-btn import-btn'
+            className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
             onClick={() => {
               const newItems = refreshRandomImages();
               if (newItems?.length > 0) {
@@ -234,7 +237,7 @@ export default function GallerySection() {
             REFRESH
           </button>
         </div>
-        <div className='gallery-grid'>
+        <div className={galleryStyles['gallery-grid']}>
           {randomImages.map((item) => {
             const isActive = sourceName === item.name || sourceImg === item.src;
             return (

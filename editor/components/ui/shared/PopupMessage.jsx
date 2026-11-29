@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import usePopupStore from '../../../stores/ui/popupStore';
-import './styles/PopupMessage.css';
+import styles from './styles/PopupMessage.module.css';
 
 export default function PopupMessage() {
   const message = usePopupStore((s) => s.message);
@@ -32,12 +32,12 @@ export default function PopupMessage() {
 
   return (
     <div
-      className={`popup-message-overlay popup-message--${type} popup-message--${animState}`}
+      className={`${styles['popup-message-overlay']} ${styles[`popup-message--${type}`] || ''} ${styles[`popup-message--${animState}`] || ''}`}
       role='status'
       aria-live='polite'
       onClick={hidePopup}
     >
-      <span className='popup-message-text'>{renderedMessage}</span>
+      <span className={styles['popup-message-text']}>{renderedMessage}</span>
     </div>
   );
 }

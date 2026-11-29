@@ -110,9 +110,9 @@
   color: var(--color-text, #EEEEDF);
 }
 
-#root.is-resizing-aside .gallery-thumb,
-#root.is-resizing-aside .gallery-thumb-label,
-#root.is-resizing-aside .gallery-thumb-delete {
+:global(#root.is-resizing-aside) .gallery-thumb,
+:global(#root.is-resizing-aside) .gallery-thumb-label,
+:global(#root.is-resizing-aside) .gallery-thumb-delete {
   transition: none !important;
 }
 
@@ -130,4 +130,3 @@
   opacity: 0.85;
   pointer-events: none;
 }
-

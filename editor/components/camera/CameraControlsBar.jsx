@@ -5,7 +5,8 @@ import { compositeWithWatermark, getExportCanvasOrThrow } from '../../utils/impo
 import { notify } from '../../stores/ui/popupStore';
 import { triggerHapticPulse } from '../../utils/haptics';
 import snapSound from '../../assets/sounds/snap.mp3';
-import './styles/CameraControlsBar.css';
+import styles from './styles/CameraControlsBar.module.css';
+import controlStyles from '../../styles/controls.module.css';
 
 export default function CameraControlsBar() {
   const active = useWebcamStore((s) => s.active);
@@ -82,10 +83,10 @@ export default function CameraControlsBar() {
   if (!active) return null;
 
   return (
-    <div className='camera-controls-bar' role='toolbar' aria-label='Camera Actions'>
+    <div className={styles['camera-controls-bar']} role='toolbar' aria-label='Camera Actions'>
       <button
         type='button'
-        className='bv-option-btn camera-snap-btn'
+        className={`${controlStyles['bv-option-btn']} ${styles['camera-snap-btn']}`}
         onClick={handleTakeShoot}
         disabled={capturing}
         title='Snap photo (Space)'
@@ -96,7 +97,7 @@ export default function CameraControlsBar() {
       {torchSupported && (
         <button
           type='button'
-          className={`bv-option-btn camera-torch-btn${torchOn ? ' active' : ''}`}
+          className={`${controlStyles['bv-option-btn']} ${styles['camera-torch-btn']}${torchOn ? ` ${styles.active}` : ''}`}
           onClick={toggleTorch}
           title='Toggle camera torch / flashlight'
         >
@@ -104,7 +105,7 @@ export default function CameraControlsBar() {
         </button>
       )}
 
-      <span className='bv-label camera-shoots-label'>
+      <span className={`${controlStyles['bv-label']} ${styles['camera-shoots-label']}`}>
         SHOOTS: {shoots?.length || 0}
       </span>
     </div>

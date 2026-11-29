@@ -10,6 +10,8 @@ import useParamsStore, {
     selectIsNoiseModified,
     selectIsBlurModified,
 } from "../stores/data/paramsStore";
+import controlStyles from "../styles/controls.module.css";
+import histogramStyles from "../components/analytics/styles/Histogram.module.css";
 
 export default function AdjustmentsPage() {
     const resetParams = useParamsStore((s) => s.resetParams);
@@ -37,16 +39,16 @@ export default function AdjustmentsPage() {
     return (
         <div>
             <MacroSection title="ADJUSTMENTS">
-                <div className="bv-section histogram-section">
-                    <span className="bv-label">HISTOGRAM</span>
+                <div className={`${controlStyles['bv-section']} ${histogramStyles['histogram-section']}`}>
+                    <span className={controlStyles['bv-label']}>HISTOGRAM</span>
                     <Histogram />
                 </div>
-                <div className="bv-section">
-                    <p className="bv-label">ACTIONS</p>
-                    <div className="bv-option-group">
+                <div className={controlStyles['bv-section']}>
+                    <p className={controlStyles['bv-label']}>ACTIONS</p>
+                    <div className={controlStyles['bv-option-group']}>
                         <button
                             type="button"
-                            className="bv-option-btn icon-btn"
+                            className={`${controlStyles['bv-option-btn']} ${controlStyles['icon-btn']}`}
                             onClick={resetParams}
                         >
                             <RotateCcw size={14} strokeWidth={1.5} />
@@ -54,7 +56,7 @@ export default function AdjustmentsPage() {
                         </button>
                         <button
                             type="button"
-                            className="bv-option-btn icon-btn"
+                            className={`${controlStyles['bv-option-btn']} ${controlStyles['icon-btn']}`}
                             onClick={randomizeParams}
                         >
                             <Dices size={14} strokeWidth={1.5} />

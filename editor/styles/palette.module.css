@@ -29,7 +29,7 @@
   height: 2.2rem;
 }
 
-.palette-save-row .bv-option-btn {
+.palette-save-row :global(.bv-option-btn) {
   flex-shrink: 0;
   height: 2.2rem;
   display: inline-flex;
@@ -284,4 +284,3 @@
   flex: 1;
   height: 100%;
 }
-

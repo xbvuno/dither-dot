@@ -46,7 +46,7 @@
   background: var(--color-border-hover);
 }
 
-#root.is-resizing-timeline {
+:global(#root).is-resizing-timeline {
   cursor: row-resize;
 }
 

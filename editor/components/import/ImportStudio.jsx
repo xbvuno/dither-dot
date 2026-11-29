@@ -25,7 +25,9 @@ import WebcamSection from './WebcamSection';
 import LargeImageDialog from './LargeImageDialog';
 import statuePreviewUrl from '../../assets/STATUE_PREVIEW.png';
 import OriginalMediaPreview from '../ui/shared/OriginalMediaPreview';
-import '../../styles/ImportRoute.css';
+import styles from './styles/ImportStudio.module.css';
+import controlStyles from '../../styles/controls.module.css';
+import zoomableStyles from '../ui/shared/styles/ZoomableDiv.module.css';
 
 function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
   const menuRef = useRef(null);
@@ -121,7 +123,7 @@ function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
   return (
     <div
       ref={menuRef}
-      className='template-context-menu'
+      className={styles['template-context-menu']}
       style={{ left: `${coords.x}px`, top: `${coords.y}px` }}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
@@ -130,7 +132,7 @@ function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
     >
       <button
         type='button'
-        className='template-context-menu-item'
+        className={styles['template-context-menu-item']}
         onClick={handleCopyJson}
         role='menuitem'
       >
@@ -141,7 +143,7 @@ function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
       {isCurrent && (
         <button
           type='button'
-          className='template-context-menu-item'
+          className={styles['template-context-menu-item']}
           onClick={handlePasteJson}
           role='menuitem'
         >
@@ -172,7 +174,7 @@ function TemplateCard({ tpl, isSelected, onSelect, onContextMenu }) {
 
   return (
     <div
-      className={`import-route-template-card${isSelected ? ' selected' : ''}`}
+      className={`${styles['import-route-template-card']}${isSelected ? ` ${styles.selected}` : ''}`}
       onClick={() => onSelect(tpl.id)}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -200,18 +202,18 @@ function TemplateCard({ tpl, isSelected, onSelect, onContextMenu }) {
         }
       }}
     >
-      <div className='import-route-template-preview-wrap'>
+      <div className={styles['import-route-template-preview-wrap']}>
         <img
           src={previewSrc || statuePreviewUrl}
           alt={tpl.name}
-          className={`import-route-template-preview-img${!previewSrc ? ' placeholder' : ''}`}
+          className={`${styles['import-route-template-preview-img']}${!previewSrc ? ` ${styles.placeholder}` : ''}`}
           loading='lazy'
         />
       </div>
 
-      <div className='import-route-template-bottom'>
-        <span className='import-route-template-name'>{tpl.name}</span>
-        {tpl.author && <span className='import-route-template-author'>by {tpl.author}</span>}
+      <div className={styles['import-route-template-bottom']}>
+        <span className={styles['import-route-template-name']}>{tpl.name}</span>
+        {tpl.author && <span className={styles['import-route-template-author']}>by {tpl.author}</span>}
       </div>
     </div>
   );
@@ -369,14 +371,14 @@ export default function ImportStudio() {
       isResizing = true;
       startX = e.clientX;
       startWidth = col.getBoundingClientRect().width;
-      handle.classList.add('dragging');
+      handle.classList.add(styles.dragging);
       root?.classList.add('is-resizing-aside');
     };
 
     const stopResize = () => {
       if (!isResizing) return;
       isResizing = false;
-      handle.classList.remove('dragging');
+      handle.classList.remove(styles.dragging);
       root?.classList.remove('is-resizing-aside');
 
       if (frameId !== null) {
@@ -683,11 +685,11 @@ export default function ImportStudio() {
 
   return (
     <>
-      <div className='import-3col-layout'>
+      <div className={styles['import-3col-layout']}>
         {/* COLUMN 1: SELECT MEDIA (Resizable) */}
         <div
           ref={mediaColRef}
-          className='import-col import-col-media'
+          className={`${styles['import-col']} ${styles['import-col-media']}`}
           onPaste={handlePaste}
           onDragOver={(e) => {
             e.preventDefault();
@@ -700,10 +702,10 @@ export default function ImportStudio() {
           }}
           onDrop={handleDrop}
         >
-          <div className='import-col-content'>
+          <div className={styles['import-col-content']}>
             {/* Drop Zone Box */}
             <div
-              className={`import-route-dropzone${isDropActive ? ' active' : ''}`}
+              className={`${styles['import-route-dropzone']}${isDropActive ? ` ${styles.active}` : ''}`}
               onDragEnter={(e) => {
                 e.preventDefault();
                 setIsDropActive(true);
@@ -732,10 +734,10 @@ export default function ImportStudio() {
             </div>
 
             {/* Action Buttons */}
-            <div className='import-route-actions-grid'>
+            <div className={styles['import-route-actions-grid']}>
               <button
                 type='button'
-                className='bv-option-btn import-btn'
+                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
                 onClick={() => inputRef.current?.click()}
               >
                 <FileUp size={13} strokeWidth={1.5} />
@@ -743,7 +745,7 @@ export default function ImportStudio() {
               </button>
               <button
                 type='button'
-                className='bv-option-btn import-btn'
+                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
                 onClick={importFromClipboardButton}
               >
                 <Clipboard size={13} strokeWidth={1.5} />
@@ -751,7 +753,7 @@ export default function ImportStudio() {
               </button>
               <button
                 type='button'
-                className='bv-option-btn import-btn'
+                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
                 onClick={handleRandomImage}
                 disabled={isRandomLoading}
               >
@@ -760,7 +762,7 @@ export default function ImportStudio() {
               </button>
               <button
                 type='button'
-                className={`bv-option-btn import-btn${webcamActive ? ' danger-btn' : ''}`}
+                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}${webcamActive ? ` ${styles['danger-btn']}` : ''}`}
                 onClick={handleWebcamToggle}
                 disabled={webcamStarting}
               >
@@ -786,12 +788,12 @@ export default function ImportStudio() {
 
             {/* Gallery 1: Recent History */}
             {history.length > 0 && (
-              <div className='bv-section' style={{ marginTop: 8 }}>
+              <div className={controlStyles['bv-section']} style={{ marginTop: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <p className='bv-label' style={{ margin: 0 }}>RECENT IMPORTS</p>
+                  <p className={controlStyles['bv-label']} style={{ margin: 0 }}>RECENT IMPORTS</p>
                   <button
                     type='button'
-                    className='import-recent-clear-btn'
+                    className={styles['import-recent-clear-btn']}
                     onClick={() => {
                       clearHistory();
                     }}
@@ -799,30 +801,30 @@ export default function ImportStudio() {
                     (<span>CLEAR</span>)
                   </button>
                 </div>
-                <div className='import-route-presets-grid' style={{ marginTop: 4 }}>
+                <div className={styles['import-route-presets-grid']} style={{ marginTop: 4 }}>
                   {history.map((h) => {
                     const isSelected = sourceName === h.name && !webcamActive;
                     return (
                       <div
                         key={h.id}
-                        className={`import-route-preset-item import-route-history-item${isSelected ? ' selected' : ''}`}
+                        className={`${styles['import-route-preset-item']} ${styles['import-route-history-item']}${isSelected ? ` ${styles.selected}` : ''}`}
                       >
                         <button
                           type='button'
-                          className='import-route-history-btn'
+                          className={styles['import-route-history-btn']}
                           onClick={() => handleSelectHistory(h)}
                         >
-                          <img src={h.src} alt={h.name} className='import-route-preset-thumb' />
-                          <span className='import-route-preset-label'>{h.name}</span>
+                          <img src={h.src} alt={h.name} className={styles['import-route-preset-thumb']} />
+                          <span className={styles['import-route-preset-label']}>{h.name}</span>
                         </button>
                         {h.kind === 'gif' && (
-                          <div className='import-preset-gif-badge' title='Animated GIF' aria-label='Animated GIF'>
+                          <div className={styles['import-preset-gif-badge']} title='Animated GIF' aria-label='Animated GIF'>
                             <Film size={14} strokeWidth={1.5} />
                           </div>
                         )}
                         <button
                           type='button'
-                          className='import-history-delete-btn'
+                          className={styles['import-history-delete-btn']}
                           onClick={(e) => {
                             e.stopPropagation();
                             removeHistoryItem(h.id);
@@ -840,8 +842,8 @@ export default function ImportStudio() {
             )}
 
             {/* Gallery 2: Random Images */}
-            <div className='bv-section' style={{ marginTop: 8 }}>
-              <p className='bv-label' style={{ margin: 0 }}>
+            <div className={controlStyles['bv-section']} style={{ marginTop: 8 }}>
+              <p className={controlStyles['bv-label']} style={{ margin: 0 }}>
                 RANDOM IMAGES (<a
                   href='https://picsum.photos/'
                   target='_blank'
@@ -849,24 +851,24 @@ export default function ImportStudio() {
                   style={{ textDecoration: 'underline', color: 'inherit' }}
                 >LOREM-PICSUM</a>)
               </p>
-              <div className='import-route-presets-grid' style={{ marginTop: 4 }}>
+              <div className={styles['import-route-presets-grid']} style={{ marginTop: 4 }}>
                 {randomImages.map((p) => {
                   const isSelected = (sourceName === p.name || sourceImg === p.src) && !webcamActive;
                   return (
                     <button
                       key={p.id}
                       type='button'
-                      className={`import-route-preset-item${isSelected ? ' selected' : ''}`}
+                      className={`${styles['import-route-preset-item']}${isSelected ? ` ${styles.selected}` : ''}`}
                       onClick={() => handleSelectPreset(p)}
                     >
                       <img
                         src={p.thumb || p.src}
                         alt={p.name}
-                        className='import-route-preset-thumb'
+                        className={styles['import-route-preset-thumb']}
                         loading='lazy'
                         decoding='async'
                       />
-                      <span className='import-route-preset-label'>{p.name}</span>
+                      <span className={styles['import-route-preset-label']}>{p.name}</span>
                     </button>
                   );
                 })}
@@ -874,25 +876,25 @@ export default function ImportStudio() {
             </div>
 
             {/* Gallery 3: Presets Library */}
-            <div className='bv-section' style={{ marginTop: 8 }}>
-              <p className='bv-label' style={{ margin: 0 }}>PRESETS LIBRARY</p>
-              <div className='import-route-presets-grid' style={{ marginTop: 4 }}>
+            <div className={controlStyles['bv-section']} style={{ marginTop: 8 }}>
+              <p className={controlStyles['bv-label']} style={{ margin: 0 }}>PRESETS LIBRARY</p>
+              <div className={styles['import-route-presets-grid']} style={{ marginTop: 4 }}>
                 {GALLERY_PRESETS.map((p) => {
                   const isSelected = sourceName === p.name && !webcamActive;
                   return (
                     <button
                       key={p.id}
                       type='button'
-                      className={`import-route-preset-item${isSelected ? ' selected' : ''}`}
+                      className={`${styles['import-route-preset-item']}${isSelected ? ` ${styles.selected}` : ''}`}
                       onClick={() => handleSelectPreset(p)}
                     >
-                      <img src={p.src} alt={p.name} className='import-route-preset-thumb' />
+                      <img src={p.src} alt={p.name} className={styles['import-route-preset-thumb']} />
                       {p.isGif && (
-                        <div className='import-preset-gif-badge' title='Animated GIF' aria-label='Animated GIF'>
+                        <div className={styles['import-preset-gif-badge']} title='Animated GIF' aria-label='Animated GIF'>
                           <Film size={14} strokeWidth={1.5} />
                         </div>
                       )}
-                      <span className='import-route-preset-label'>{p.name}</span>
+                      <span className={styles['import-route-preset-label']}>{p.name}</span>
                     </button>
                   );
                 })}
@@ -901,16 +903,16 @@ export default function ImportStudio() {
           </div>
           <div
             ref={resizeHandleRef}
-            className='resize-handle resize-handle--right'
+            className={`${styles['resize-handle']} resize-handle--right`}
             role='separator'
             aria-label='Resize media column'
           />
         </div>
 
         {/* COLUMN 2: SELECT TEMPLATE (Fixed 16rem Column to the left of Preview) */}
-        <div className='import-col import-col-templates'>
-          <div className='import-col-content'>
-            <div className='import-route-templates-list'>
+        <div className={`${styles['import-col']} ${styles['import-col-templates']}`}>
+          <div className={styles['import-col-content']}>
+            <div className={styles['import-route-templates-list']}>
               {templatesList.map((tpl) => (
                 <TemplateCard
                   key={tpl.id}
@@ -924,13 +926,13 @@ export default function ImportStudio() {
           </div>
         </div>
         {/* COLUMN 3: REALTIME PREVIEW & EDIT */}
-        <div className='import-col import-col-preview'>
-          <div className='import-preview-container'>
+        <div className={`${styles['import-col']} ${styles['import-col-preview']}`}>
+          <div className={styles['import-preview-container']}>
             {/* Top: Source / Original Media Preview */}
             {(sourceImg || webcamActive) && (
-              <div className='import-preview-source-wrap'>
-                <span className='import-preview-badge'>ORIGINAL</span>
-                <div className='import-preview-source-canvas'>
+              <div className={styles['import-preview-source-wrap']}>
+                <span className={styles['import-preview-badge']}>ORIGINAL</span>
+                <div className={styles['import-preview-source-canvas']}>
                   <ZoomableDiv
                     content={
                       <OriginalMediaPreview
@@ -949,22 +951,22 @@ export default function ImportStudio() {
             )}
 
             {/* Bottom: Realtime Processed / Dithered Preview */}
-            <div className='import-preview-canvas-wrap'>
+            <div className={styles['import-preview-canvas-wrap']}>
               {(sourceImg || webcamActive) && (
-                <span className='import-preview-badge'>DITHERED</span>
+                <span className={styles['import-preview-badge']}>DITHERED</span>
               )}
-              <div className='import-preview-dither-canvas'>
+              <div className={styles['import-preview-dither-canvas']}>
                 <PopupMessage />
                 {hasValidMedia ? (
                   <ZoomableDiv content={<ImageShader sourceImg={sourceImg} />} />
                 ) : (
-                  <div className='import-preview-empty-state'>
+                  <div className={styles['import-preview-empty-state']}>
                     <p>NO MEDIA LOADED</p>
                     <span>DROP AN IMAGE OR SELECT A PRESET</span>
                   </div>
                 )}
                 {viewerLoading && !webcamActive && (
-                  <div className='zoomable-loading-overlay' role='status' aria-live='polite' aria-label='Loading preview'>
+                  <div className={zoomableStyles['zoomable-loading-overlay']} role='status' aria-live='polite' aria-label='Loading preview'>
                     <WaveGridSpinner />
                   </div>
                 )}

@@ -1,6 +1,7 @@
 import SliderBundle from "../ui/shared/SliderBundle";
 import OptionGroup from "../ui/shared/OptionGroup";
 import useParamsStore, { BLUR_CONTROLS } from "../../stores/data/paramsStore";
+import controlStyles from "../../styles/controls.module.css";
 
 const ENABLED_OPTIONS = [
     { value: true, label: "ON" },
@@ -41,11 +42,11 @@ export default function BlurControls({ showLabel = true }) {
     const setBlurEnabled = useParamsStore(s => s.setBlurEnabled);
 
     return (
-        <div className="bv-section">
-            {showLabel && <p className="bv-label">BLUR</p>}
+        <div className={controlStyles['bv-section']}>
+            {showLabel && <p className={controlStyles['bv-label']}>BLUR</p>}
 
-            <div className="bv-controls-row">
-                <span className="bv-label">ENABLED</span>
+            <div className={controlStyles['bv-controls-row']}>
+                <span className={controlStyles['bv-label']}>ENABLED</span>
                 <OptionGroup
                     options={ENABLED_OPTIONS}
                     value={blurEnabled}

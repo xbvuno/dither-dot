@@ -6,6 +6,7 @@ import useAccordion from '../hooks/useAccordion';
 import useParamsStore from '../stores/data/paramsStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
+import controlStyles from '../styles/controls.module.css';
 
 export default function SettingsPage() {
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-settings', {
@@ -53,9 +54,9 @@ export default function SettingsPage() {
         isOpen={openSections.settings}
         onToggle={() => toggleSection('settings')}
       >
-        <div className='bv-section pipeline-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>PIPELINE</span>
+        <div className={`${controlStyles['bv-section']} pipeline-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>PIPELINE</span>
             <OptionGroup
               options={[
                 { value: true, label: 'SHOW' },
@@ -68,9 +69,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className='bv-section preview-scrollbars-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>PREVIEW SCROLLBARS</span>
+        <div className={`${controlStyles['bv-section']} preview-scrollbars-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>PREVIEW SCROLLBARS</span>
             <OptionGroup
               options={[
                 { value: true, label: 'SHOW' },
@@ -83,9 +84,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className='bv-section force-cpu-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>FORCE CPU</span>
+        <div className={`${controlStyles['bv-section']} force-cpu-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>FORCE CPU</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },
@@ -98,9 +99,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className='bv-section exclude-alpha-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>EXCLUDE ALPHA</span>
+        <div className={`${controlStyles['bv-section']} exclude-alpha-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>EXCLUDE ALPHA</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },
@@ -113,9 +114,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className='bv-section watermark-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>WATERMARK</span>
+        <div className={`${controlStyles['bv-section']} watermark-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>WATERMARK</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },
@@ -136,9 +137,9 @@ export default function SettingsPage() {
         isOpen={openSections.splitView}
         onToggle={() => toggleSection('splitView')}
       >
-        <div className='bv-section split-view-enabled-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>ENABLED</span>
+        <div className={`${controlStyles['bv-section']} split-view-enabled-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>ENABLED</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },
@@ -151,9 +152,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className='bv-section split-view-direction-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>DIRECTION</span>
+        <div className={`${controlStyles['bv-section']} split-view-direction-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>DIRECTION</span>
             <OptionGroup
               options={[
                 { value: 'vertical', label: 'VERT.' },
@@ -167,9 +168,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className='bv-section split-view-first-view-section'>
-          <div className='bv-controls-row'>
-            <span className='bv-label'>FIRST VIEW</span>
+        <div className={`${controlStyles['bv-section']} split-view-first-view-section`}>
+          <div className={controlStyles['bv-controls-row']}>
+            <span className={controlStyles['bv-label']}>FIRST VIEW</span>
             <OptionGroup
               options={[
                 { value: 'original', label: 'ORIGINAL' },
@@ -191,15 +192,15 @@ export default function SettingsPage() {
         isOpen={openSections.storage}
         onToggle={() => toggleSection('storage')}
       >
-        <div className='bv-section'>
-          <p className='bv-label' style={{ margin: 0, textTransform: 'uppercase', lineHeight: 1.4 }}>
+        <div className={controlStyles['bv-section']}>
+          <p className={controlStyles['bv-label']} style={{ margin: 0, textTransform: 'uppercase', lineHeight: 1.4 }}>
             CLEAR LOCAL WORKSPACE STORAGE, CUSTOM PALETTES, AND TEMPLATE HISTORY TO RESET TO FACTORY STATE.
           </p>
 
-          <div className='bv-controls-row' style={{ marginTop: '0.4rem' }}>
+          <div className={controlStyles['bv-controls-row']} style={{ marginTop: '0.4rem' }}>
             <button
               type="button"
-              className="bv-option-btn danger-btn"
+              className={`${controlStyles['bv-option-btn']} ${controlStyles['danger-btn']}`}
               onClick={handleClearCache}
               style={{
                 display: 'inline-flex',
@@ -221,22 +222,22 @@ export default function SettingsPage() {
         isOpen={openSections.about}
         onToggle={() => toggleSection('about')}
       >
-        <div className='bv-section' style={{ gap: '0.75rem' }}>
+        <div className={controlStyles['bv-section']} style={{ gap: '0.75rem' }}>
           <div>
-            <span className='bv-label' style={{ fontWeight: 600, color: 'var(--color-text)' }}>
+            <span className={controlStyles['bv-label']} style={{ fontWeight: 600, color: 'var(--color-text)' }}>
               DITHER-DOT v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.4'}
             </span>
-            <p className='bv-label' style={{ margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
+            <p className={controlStyles['bv-label']} style={{ margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
               A FAST, OPEN-SOURCE BROWSER DITHERING STUDIO FOR IMAGES AND GIFS — RUNNING ENTIRELY IN YOUR BROWSER WITH CLIENT-SIDE WEBGL SHADERS AND WEBASSEMBLY. 10+ ALGORITHMS, PALETTES &amp; WEBCAM SUPPORT.
             </p>
           </div>
 
-          <div className='bv-option-group'>
+          <div className={controlStyles['bv-option-group']}>
             <a
               href="https://ko-fi.com/xbvuno"
               target="_blank"
               rel="noopener noreferrer"
-              className="bv-option-btn"
+              className={controlStyles['bv-option-btn']}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -252,7 +253,7 @@ export default function SettingsPage() {
               href="https://github.com/xbvuno/dither-dot"
               target="_blank"
               rel="noopener noreferrer"
-              className="bv-option-btn"
+              className={controlStyles['bv-option-btn']}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',

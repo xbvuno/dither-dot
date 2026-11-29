@@ -115,7 +115,7 @@
   color: var(--color-text-subtle);
 }
 
-.palette-modal-dropzone .bv-option-btn {
+.palette-modal-dropzone .palette-modal-dropzone-btn {
   font-size: 0.7rem;
   padding: 0.25rem 0.6rem;
   display: inline-flex;
@@ -232,7 +232,7 @@
   padding-top: 0.8rem;
 }
 
-.palette-modal-actions .bv-option-btn {
+.palette-modal-actions .palette-modal-action-btn {
   padding: 0.4rem 0.9rem;
   font-size: 0.74rem;
 }

@@ -9,7 +9,7 @@
   pointer-events: none;
 }
 
-.pipeline-timing-tooltip .bv-label {
+.pipeline-timing-tooltip :global(.bv-label) {
   margin-bottom: 0.6rem;
 }
 
@@ -113,5 +113,3 @@
     background-position: 20px 0;
   }
 }
-
-

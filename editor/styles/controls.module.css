@@ -36,13 +36,36 @@
 }
 
 .bv-option-btn {
+  border: 1px solid var(--btn-border-default);
   background: var(--input-surface);
+  color: var(--btn-color-default);
   padding: 0.44rem 0.8rem;
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.2;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.bv-option-btn:hover {
+  background: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
+  color: var(--btn-color-hover);
+}
+
+.bv-option-btn.active,
+.bv-option-btn[data-selected='true'] {
+  background: var(--btn-bg-active);
+  color: var(--btn-color-active);
+  border-color: var(--btn-border-active);
+  font-weight: 600;
+}
+
+.bv-option-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .bv-option-btn.icon-btn {

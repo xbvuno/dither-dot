@@ -1,7 +1,8 @@
 import useDitherStore, { DITHER_METHOD } from '../../stores/engine/ditherStore';
 import usePaletteStore, { EXTRACT_METHOD } from '../../stores/data/paletteStore';
 import useParamsStore from '../../stores/data/paramsStore';
-import './styles/PipelineTimingTooltip.css';
+import styles from './styles/PipelineTimingTooltip.module.css';
+import controlStyles from '../../styles/controls.module.css';
 
 function formatMs(value) {
   if (!Number.isFinite(value) || value <= 0) return '0ms';
@@ -139,27 +140,27 @@ export default function PipelineTimingTooltip({ isVisible, timing, currentPhase,
   const maxValue = Math.max(...visiblePhases.map((phase) => phase.value), 1);
 
   const renderChart = () => (
-    <div className="timing-chart">
-      <div className="timing-bars">
+    <div className={styles['timing-chart']}>
+      <div className={styles['timing-bars']}>
         {visiblePhases.map((phase) => {
           const isActive = phase.key === currentPhase;
 
           return (
-            <div key={phase.label} className={`timing-bar-row${isActive ? ' timing-bar-row--active' : ''}`}>
-              <div className="timing-meta">
-                <span className="timing-label">{phase.label}</span>
-                {phase.detail ? <span className="timing-detail"> - {phase.detail}</span> : null}
+            <div key={phase.label} className={`${styles['timing-bar-row']}${isActive ? ` ${styles['timing-bar-row--active']}` : ''}`}>
+              <div className={styles['timing-meta']}>
+                <span className={styles['timing-label']}>{phase.label}</span>
+                {phase.detail ? <span className={styles['timing-detail']}> - {phase.detail}</span> : null}
               </div>
-              <div className="timing-bar-container">
+              <div className={styles['timing-bar-container']}>
                 <div
-                  className={`timing-bar${isActive ? ' timing-bar--active' : ''}`}
+                  className={`${styles['timing-bar']}${isActive ? ` ${styles['timing-bar--active']}` : ''}`}
                   style={{
                     width: `${Math.max((phase.value / maxValue) * 100, isActive ? 18 : 0)}%`,
                     backgroundColor: phase.color,
                   }}
                 />
               </div>
-              <div className="timing-value">
+              <div className={styles['timing-value']}>
                 {phase.key === 'palette' && phase.cached
                   ? 'CACHED'
                   : (isActive && phase.value <= 0 ? '...' : formatMs(phase.value))}
@@ -176,9 +177,9 @@ export default function PipelineTimingTooltip({ isVisible, timing, currentPhase,
   }
 
   return (
-    <div className="pipeline-timing-tooltip" style={position}>
-      <p className="bv-label">PIPELINE</p>
-      {visiblePhases.length > 0 ? renderChart() : <div className="no-data">No timing data</div>}
+    <div className={styles['pipeline-timing-tooltip']} style={position}>
+      <p className={controlStyles['bv-label']}>PIPELINE</p>
+      {visiblePhases.length > 0 ? renderChart() : <div className={styles['no-data']}>No timing data</div>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useId } from "react";
 import useViewStore from "../../../stores/ui/viewStore";
-import "./styles/ZoomableDiv.css";
+import styles from "./styles/ZoomableDiv.module.css";
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -461,9 +461,9 @@ export default function ZoomableDiv({ content }) {
   return (
     <div
       ref={outerRef}
-      className={`zoomable-outer${!previewScrollbars ? ' no-scrollbars' : ''}`}
+      className={`${styles['zoomable-outer']}${!previewScrollbars ? ` ${styles['no-scrollbars']}` : ''}`}
     >
-      <div ref={innerRef} className="zoomable-inner">
+      <div ref={innerRef} className={styles['zoomable-inner']}>
         {content}
       </div>
     </div>

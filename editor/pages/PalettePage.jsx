@@ -8,6 +8,10 @@ import PaletteImportModal from '../components/palette/PaletteImportModal';
 import PaletteExportModal from '../components/palette/PaletteExportModal';
 import PaletteEditorPanel from '../components/palette/PaletteEditorPanel';
 import useAccordion from '../hooks/useAccordion';
+import styles from '../styles/palette.module.css';
+import controlStyles from '../styles/controls.module.css';
+import editorStyles from '../components/palette/styles/PaletteEditorPanel.module.css';
+import modalStyles from '../components/palette/styles/PaletteImportModal.module.css';
 
 /* ---------------------------------- */
 /* PALETTE SIZE                        */
@@ -18,8 +22,8 @@ function ColorCountSection() {
   const setColorCount = usePaletteStore(s => s.setColorCount);
 
   return (
-    <div className="bv-section">
-      <p className="bv-label">PALETTE SIZE</p>
+    <div className={controlStyles['bv-section']}>
+      <p className={controlStyles['bv-label']}>PALETTE SIZE</p>
       <SliderBundle
         label="COLORS"
         min={2}
@@ -68,9 +72,9 @@ function PaletteTypeAndMethodSection() {
 
   return (
     <>
-      <div className="bv-section">
-        <div className="bv-controls-row">
-          <span className="bv-label">TYPE</span>
+      <div className={controlStyles['bv-section']}>
+        <div className={controlStyles['bv-controls-row']}>
+          <span className={controlStyles['bv-label']}>TYPE</span>
           <OptionGroup
             options={PALETTE_TYPE_OPTIONS}
             value={isCustom ? 'custom' : 'generated'}
@@ -81,8 +85,8 @@ function PaletteTypeAndMethodSection() {
       </div>
 
       {!isCustom && (
-        <div className="bv-section">
-          <p className="bv-label">METHOD</p>
+        <div className={controlStyles['bv-section']}>
+          <p className={controlStyles['bv-label']}>METHOD</p>
           <OptionGroup
             options={GENERATED_METHODS}
             value={method}
@@ -111,7 +115,7 @@ function ColorEntry({ color }) {
 
   return (
     <div
-      className={`palette-color-chip${color.hidden ? ' palette-color-chip--hidden' : ''}`}
+      className={`${styles['palette-color-chip']}${color.hidden ? ` ${styles['palette-color-chip--hidden']}` : ''}`}
       style={{ backgroundColor: color.hex, color: textColor }}
       title={color.hidden ? `${color.hex} (hidden)` : color.hex}
     >
@@ -127,7 +131,7 @@ function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropCol
     <div
       role="button"
       tabIndex={0}
-      className={`palette-custom-swatch${selected ? ' palette-custom-swatch--selected' : ''}${color.hidden ? ' palette-custom-swatch--hidden' : ''}`}
+      className={`${styles['palette-custom-swatch']}${selected ? ` ${styles['palette-custom-swatch--selected']}` : ''}${color.hidden ? ` ${styles['palette-custom-swatch--hidden']}` : ''}`}
       style={{ backgroundColor: color.hex, color: textColor }}
       draggable
       onClick={(e) => onSelect(color.id, e)}
@@ -151,12 +155,12 @@ function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropCol
         onDropColor(Number(fromId), color.id);
       }}
     >
-      <span className="palette-custom-swatch-text">{color.hex.toUpperCase()}</span>
-      <span className="palette-custom-swatch-hint">DRAG</span>
-      <span className="palette-custom-swatch-delete-wrap">
+      <span className={styles['palette-custom-swatch-text']}>{color.hex.toUpperCase()}</span>
+      <span className={styles['palette-custom-swatch-hint']}>DRAG</span>
+      <span className={styles['palette-custom-swatch-delete-wrap']}>
         <button
           type="button"
-          className="palette-custom-swatch-delete"
+          className={styles['palette-custom-swatch-delete']}
           title={`Delete ${color.hex.toUpperCase()}`}
           aria-label={`Delete ${color.hex.toUpperCase()}`}
           onClick={(event) => {
@@ -192,13 +196,13 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
   };
 
   return (
-    <div className="bv-section">
-      <div className="palette-row-inline">
-        <p className="bv-label">COLORS</p>
+    <div className={controlStyles['bv-section']}>
+      <div className={styles['palette-row-inline']}>
+        <p className={controlStyles['bv-label']}>COLORS</p>
         {isCustom && (
           <button
             type="button"
-            className="palette-add-color-btn"
+            className={styles['palette-add-color-btn']}
             onClick={addColor}
             aria-label="Add Color"
             title="Add Color"
@@ -210,13 +214,13 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
 
       {!isCustom && (
         <>
-          <div className="palette-color-grid">
+          <div className={styles['palette-color-grid']}>
             {active.map(c => <ColorEntry key={c.id} color={c} />)}
           </div>
           {hidden.length > 0 && (
             <>
-              <div className="color-list-divider">NOT USED</div>
-              <div className="palette-color-grid palette-color-grid--hidden">
+              <div className={styles['color-list-divider']}>NOT USED</div>
+              <div className={`${styles['palette-color-grid']} ${styles['palette-color-grid--hidden']}`}>
                 {hidden.map(c => <ColorEntry key={c.id} color={c} />)}
               </div>
             </>
@@ -226,7 +230,7 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
 
       {isCustom && (
         <>
-          <div className="palette-color-grid">
+          <div className={styles['palette-color-grid']}>
             {active.map((c) => (
               <CustomColorSwatch
                 key={c.id}
@@ -241,8 +245,8 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
 
           {hidden.length > 0 && (
             <>
-              <div className="color-list-divider">NOT USED</div>
-              <div className="palette-color-grid palette-color-grid--hidden">
+              <div className={styles['color-list-divider']}>NOT USED</div>
+              <div className={`${styles['palette-color-grid']} ${styles['palette-color-grid--hidden']}`}>
                 {hidden.map((c) => (
                   <CustomColorSwatch
                     key={c.id}
@@ -272,41 +276,41 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
   if (method !== EXTRACT_METHOD.CUSTOM) return null;
 
   return (
-    <div className="bv-section">
-      <div className="bv-option-group">
+    <div className={controlStyles['bv-section']}>
+      <div className={controlStyles['bv-option-group']}>
         <button
           type="button"
-          className="bv-option-btn"
+          className={controlStyles['bv-option-btn']}
           onClick={onOpenImport}
         >
           IMPORT PALETTE
         </button>
         <button
           type="button"
-          className="bv-option-btn"
+          className={controlStyles['bv-option-btn']}
           onClick={onOpenExport}
         >
           EXPORT PALETTE
         </button>
       </div>
 
-      <div className="palette-library-list">
+      <div className={styles['palette-library-list']}>
         {userPalettes.length > 0 && (
-          <div className="palette-library-group">
-            <p className="palette-library-group-title">IMPORTED</p>
+          <div className={styles['palette-library-group']}>
+            <p className={styles['palette-library-group-title']}>IMPORTED</p>
             {userPalettes.map((entry) => (
-              <div key={entry.id} className="palette-library-card">
+              <div key={entry.id} className={styles['palette-library-card']}>
                 <button
                   type="button"
-                  className="palette-library-item"
+                  className={styles['palette-library-item']}
                   onClick={() => applyLibraryPaletteById(entry.id)}
                   title={entry.name}
                 >
-                  <div className="palette-library-head">
-                    <span className="palette-library-name">{entry.name}</span>
-                    <span className="palette-library-count">({entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'})</span>
+                  <div className={styles['palette-library-head']}>
+                    <span className={styles['palette-library-name']}>{entry.name}</span>
+                    <span className={styles['palette-library-count']}>({entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'})</span>
                   </div>
-                  <div className="palette-library-swatches">
+                  <div className={styles['palette-library-swatches']}>
                     {entry.colors.map((hex, index) => (
                       <span key={`${entry.id}-${index}`} style={{ backgroundColor: hex }} />
                     ))}
@@ -314,7 +318,7 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
                 </button>
                 <button
                   type="button"
-                  className="palette-library-delete"
+                  className={styles['palette-library-delete']}
                   onClick={() => removeUserPalette(entry.id)}
                   title={`Delete ${entry.name}`}
                   aria-label={`Delete ${entry.name}`}
@@ -326,21 +330,21 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
           </div>
         )}
 
-        <div className="palette-library-group">
-          <p className="palette-library-group-title">PRESETS</p>
+        <div className={styles['palette-library-group']}>
+          <p className={styles['palette-library-group-title']}>PRESETS</p>
           {builtinPalettes.map((entry) => (
-            <div key={entry.id} className="palette-library-card">
+            <div key={entry.id} className={styles['palette-library-card']}>
               <button
                 type="button"
-                className="palette-library-item"
+                className={styles['palette-library-item']}
                 onClick={() => applyLibraryPaletteById(entry.id)}
                 title={entry.name}
               >
-                <div className="palette-library-head">
-                  <span className="palette-library-name">{entry.name}</span>
-                  <span className="palette-library-count">({entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'})</span>
+                <div className={styles['palette-library-head']}>
+                  <span className={styles['palette-library-name']}>{entry.name}</span>
+                  <span className={styles['palette-library-count']}>({entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'})</span>
                 </div>
-                <div className="palette-library-swatches">
+                <div className={styles['palette-library-swatches']}>
                   {entry.colors.map((hex, index) => (
                     <span key={`${entry.id}-${index}`} style={{ backgroundColor: hex }} />
                   ))}
@@ -425,15 +429,15 @@ export default function PalettePage() {
 
     const handleOutsidePointerDown = (e) => {
       // Check if click is inside the editor panel
-      if (e.target.closest?.('.palette-editor-panel')) {
+      if (e.target.closest?.(`.${editorStyles['palette-editor-panel']}`)) {
         return;
       }
       // Check if click is on a color swatch or add color button
-      if (e.target.closest?.('.palette-custom-swatch, .palette-color-chip, .palette-add-color-btn')) {
+      if (e.target.closest?.(`.${styles['palette-custom-swatch']}, .${styles['palette-color-chip']}, .${styles['palette-add-color-btn']}`)) {
         return;
       }
       // Check if click is inside modal or toast
-      if (e.target.closest?.('.modal-overlay, .palette-import-modal, .palette-export-modal')) {
+      if (e.target.closest?.(`.modal-overlay, .${modalStyles['palette-modal-overlay']}, .palette-import-modal, .palette-export-modal`)) {
         return;
       }
 

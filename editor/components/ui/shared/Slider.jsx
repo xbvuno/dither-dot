@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo } from "react";
 import { triggerHapticPulse } from "../../../utils/haptics";
-import "./styles/Slider.css";
+import styles from "./styles/Slider.module.css";
 
 /* ---------------- utils ---------------- */
 
@@ -449,7 +449,7 @@ export default function Slider({
   return (
     <div
       ref={containerRef}
-      className={`bv slider${isSelected ? ' selected' : ''}${disabled ? ' disabled' : ''}`}
+      className={`${styles.bv} ${styles.slider}${isSelected ? ` ${styles.selected}` : ''}${disabled ? ` ${styles.disabled}` : ''}`}
       role="slider"
       aria-label={ariaLabel}
       aria-valuemin={numMin}
@@ -462,22 +462,22 @@ export default function Slider({
       onPointerDown={handleSelect}
     >
       <div
-        className="track"
+        className={styles.track}
         ref={trackRef}
         onDoubleClick={disabled ? undefined : handleReset}
       >
-        <div className="slider-ticks" aria-hidden="true">
+        <div className={styles['slider-ticks']} aria-hidden="true">
           {ticks.map((pct, idx) => (
             <div
               key={idx}
-              className="slider-tick"
+              className={styles['slider-tick']}
               style={{ left: `${pct}%` }}
             />
           ))}
         </div>
-        <div className={`thumb${defaultValue !== undefined && numValue !== Number(defaultValue) ? ' modified' : ''}`} ref={thumbRef} />
+        <div className={`${styles.thumb}${defaultValue !== undefined && numValue !== Number(defaultValue) ? ` ${styles.modified}` : ''}`} ref={thumbRef} />
         {defaultValue !== undefined && (
-          <div className="thumb default" ref={defaultThumbRef} />
+          <div className={`${styles.thumb} ${styles.default}`} ref={defaultThumbRef} />
         )}
       </div>
     </div>

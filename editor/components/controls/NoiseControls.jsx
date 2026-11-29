@@ -1,6 +1,7 @@
 import SliderBundle from "../ui/shared/SliderBundle";
 import OptionGroup from "../ui/shared/OptionGroup";
 import useParamsStore, { NOISE_CONTROLS } from "../../stores/data/paramsStore";
+import controlStyles from "../../styles/controls.module.css";
 
 const ENABLED_OPTIONS = [
   { value: true, label: "ON" },
@@ -40,11 +41,11 @@ export default function NoiseControls({ showLabel = true }) {
   const setNoiseEnabled = useParamsStore(s => s.setNoiseEnabled);
 
   return (
-    <div className="bv-section">
-      {showLabel && <p className="bv-label">NOISE</p>}
+    <div className={controlStyles['bv-section']}>
+      {showLabel && <p className={controlStyles['bv-label']}>NOISE</p>}
 
-      <div className="bv-controls-row">
-        <span className="bv-label">ENABLED</span>
+      <div className={controlStyles['bv-controls-row']}>
+        <span className={controlStyles['bv-label']}>ENABLED</span>
         <OptionGroup
           options={ENABLED_OPTIONS}
           value={noiseEnabled}
