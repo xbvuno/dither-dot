@@ -1,12 +1,12 @@
 import { useRef, useCallback, useEffect, useId } from "react";
 import { Minus, Plus, RotateCcw, Pin, PinOff } from "lucide-react";
-import { triggerHapticPulse } from "../../../utils/haptics";
-import usePinnedStore from "../../../stores/ui/pinnedStore";
-import useViewStore from "../../../stores/ui/viewStore";
+import { triggerHapticPulse } from "../../utils/haptics";
+import usePinnedStore from "../../stores/ui/pinnedStore";
+import useViewStore from "../../stores/ui/viewStore";
 import Slider from "./Slider";
 import AutoResizingInput from "./AutoResizingInput";
 import sliderStyles from "./style/SliderBundle.module.css";
-import controlStyles from "../../../styles/controls.module.css";
+import controlStyles from "../../style/controls.module.css";
 
 function formatBound(val) {
     if (val === undefined || val === null) return '';

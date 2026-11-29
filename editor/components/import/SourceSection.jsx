@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore from '../../stores/data/galleryStore';
 import { getExportBaseName } from '../../utils/importUtils';
-import controlStyles from '../../styles/controls.module.css';
+import controlStyles from '../../style/controls.module.css';
 import styles from './style/SourceSection.module.css';
 
 export default function SourceSection() {

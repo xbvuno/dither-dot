@@ -1,12 +1,12 @@
 import React from 'react';
 import { Heart, Cat, Trash2 } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import OptionGroup from '../components/ui/OptionGroup';
 import useAccordion from '../hooks/useAccordion';
 import useParamsStore from '../stores/data/paramsStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
-import controlStyles from '../styles/controls.module.css';
+import controlStyles from '../style/controls.module.css';
 
 export default function SettingsPage() {
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-settings', {

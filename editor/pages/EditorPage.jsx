@@ -13,16 +13,16 @@ import {
 } from 'lucide-react';
 import Aside from '../components/layout/Aside';
 import watermarkMini from '../assets/watermark/watermark-mini.png';
-import ZoomableDiv from '../components/ui/shared/ZoomableDiv';
+import ZoomableDiv from '../components/ui/ZoomableDiv';
 import ImageShader from '../components/canvas/ImageShader';
 import PostProcessShader from '../components/canvas/PostProcessShader';
-import OriginalMediaPreview from '../components/ui/shared/OriginalMediaPreview';
+import OriginalMediaPreview from '../components/ui/OriginalMediaPreview';
 import AsideRouter from '../components/layout/AsideRouter';
 import GifTimeline from '../components/timeline/GifTimeline';
 import CameraControlsBar from '../components/camera/CameraControlsBar';
 import Footer from '../components/layout/Footer';
-import WaveGridSpinner from '../components/ui/shared/WaveGridSpinner';
-import PopupMessage from '../components/ui/shared/PopupMessage';
+import WaveGridSpinner from '../components/ui/WaveGridSpinner';
+import PopupMessage from '../components/ui/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
 import usePageStore, { PAGE } from '../stores/ui/pageStore';
 import useImageStore, { fetchAutoDefaultImage } from '../stores/media/imageStore';
@@ -31,9 +31,9 @@ import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
 import styles from './style/EditorPage.module.css';
-import zoomStyles from '../components/ui/shared/style/ZoomableDiv.module.css';
+import zoomStyles from '../components/ui/style/ZoomableDiv.module.css';
 import importStudioStyles from '../components/import/style/ImportStudio.module.css';
-import controlStyles from '../styles/controls.module.css';
+import controlStyles from '../style/controls.module.css';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 

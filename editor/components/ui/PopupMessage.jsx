@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import usePopupStore from '../../../stores/ui/popupStore';
+import usePopupStore from '../../stores/ui/popupStore';
 import styles from './style/PopupMessage.module.css';
 
 export default function PopupMessage() {

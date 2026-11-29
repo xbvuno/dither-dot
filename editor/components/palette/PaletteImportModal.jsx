@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Upload, FileCode } from 'lucide-react';
 import { detectAndParsePalette } from '../../utils/paletteFormatUtils';
 import styles from './style/PaletteImportModal.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import controlStyles from '../../style/controls.module.css';
 
 function getHexTextColor(hex) {
   const clean = hex.replace('#', '');

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import MacroSection from '../components/ui/MacroSection';
-import SliderBundle from '../components/ui/shared/SliderBundle';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import SliderBundle from '../components/ui/SliderBundle';
+import OptionGroup from '../components/ui/OptionGroup';
 import useAccordion from '../hooks/useAccordion';
 import useDitherStore, {
   DITHER_CONTROLS,
@@ -10,7 +10,7 @@ import useDitherStore, {
 } from '../stores/engine/ditherStore';
 import { getDitherPreview } from '../utils/ditherGradientPreview';
 import styles from './style/DitherPage.module.css';
-import controlStyles from '../styles/controls.module.css';
+import controlStyles from '../style/controls.module.css';
 
 const ALL_DITHER_METHODS = [
   {

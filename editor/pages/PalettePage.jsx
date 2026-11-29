@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { X, Plus } from 'lucide-react';
 import usePaletteStore, { EXTRACT_METHOD } from '../stores/data/paletteStore';
-import SliderBundle from '../components/ui/shared/SliderBundle';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import SliderBundle from '../components/ui/SliderBundle';
+import OptionGroup from '../components/ui/OptionGroup';
 import MacroSection from '../components/ui/MacroSection';
 import PaletteImportModal from '../components/palette/PaletteImportModal';
 import PaletteExportModal from '../components/palette/PaletteExportModal';
 import PaletteEditorPanel from '../components/palette/PaletteEditorPanel';
 import useAccordion from '../hooks/useAccordion';
 import styles from './style/PalettePage.module.css';
-import controlStyles from '../styles/controls.module.css';
+import controlStyles from '../style/controls.module.css';
 import editorStyles from '../components/palette/style/PaletteEditorPanel.module.css';
 import modalStyles from '../components/palette/style/PaletteImportModal.module.css';
 import asideStyles from '../components/layout/style/Aside.module.css';

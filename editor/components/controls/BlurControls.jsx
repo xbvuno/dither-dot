@@ -1,7 +1,7 @@
-import SliderBundle from "../ui/shared/SliderBundle";
-import OptionGroup from "../ui/shared/OptionGroup";
+import SliderBundle from "../ui/SliderBundle";
+import OptionGroup from "../ui/OptionGroup";
 import useParamsStore, { BLUR_CONTROLS } from "../../stores/data/paramsStore";
-import controlStyles from "../../styles/controls.module.css";
+import controlStyles from "../../style/controls.module.css";
 
 const ENABLED_OPTIONS = [
     { value: true, label: "ON" },

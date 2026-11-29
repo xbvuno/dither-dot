@@ -2,7 +2,7 @@ import useDitherStore, { DITHER_METHOD } from '../../stores/engine/ditherStore';
 import usePaletteStore, { EXTRACT_METHOD } from '../../stores/data/paletteStore';
 import useParamsStore from '../../stores/data/paramsStore';
 import styles from './style/PipelineTimingTooltip.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import controlStyles from '../../style/controls.module.css';
 
 function formatMs(value) {
   if (!Number.isFinite(value) || value <= 0) return '0ms';

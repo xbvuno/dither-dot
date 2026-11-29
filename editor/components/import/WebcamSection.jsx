@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Save, Copy, FlipHorizontal, SwitchCamera, Zap } from 'lucide-react';
-import OptionGroup from '../ui/shared/OptionGroup';
+import OptionGroup from '../ui/OptionGroup';
 import useWebcamStore from '../../stores/media/webcamStore';
 import {
   compositeWithWatermark,
@@ -8,7 +8,7 @@ import {
   saveCanvasAsPng,
   copyCanvasToClipboard,
 } from '../../utils/importUtils';
-import controlStyles from '../../styles/controls.module.css';
+import controlStyles from '../../style/controls.module.css';
 import styles from './style/WebcamSection.module.css';
 
 const FPS_OPTIONS = [5, 10, 15, 20, 30];

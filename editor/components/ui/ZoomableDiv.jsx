@@ -1,5 +1,5 @@
 import { useEffect, useRef, useId } from "react";
-import useViewStore from "../../../stores/ui/viewStore";
+import useViewStore from "../../stores/ui/viewStore";
 import styles from "./style/ZoomableDiv.module.css";
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));

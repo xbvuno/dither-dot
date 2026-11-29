@@ -10,7 +10,7 @@ import useParamsStore, {
     selectIsNoiseModified,
     selectIsBlurModified,
 } from "../stores/data/paramsStore";
-import controlStyles from "../styles/controls.module.css";
+import controlStyles from "../style/controls.module.css";
 import histogramStyles from "../components/analytics/style/Histogram.module.css";
 
 export default function AdjustmentsPage() {

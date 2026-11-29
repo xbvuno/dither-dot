@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Save, Copy, Eye, Trash2 } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import OptionGroup from '../components/ui/OptionGroup';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
 import useWebcamStore from '../stores/media/webcamStore';
 import { getOutputCanvas } from '../utils/canvasRegistry';
 import { exportCurrentGif } from '../utils/exportGif';
-import SliderBundle from '../components/ui/shared/SliderBundle';
-import controlStyles from '../styles/controls.module.css';
+import SliderBundle from '../components/ui/SliderBundle';
+import controlStyles from '../style/controls.module.css';
 import styles from './style/ExportPage.module.css';
 
 const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';

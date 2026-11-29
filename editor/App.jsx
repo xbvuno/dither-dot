@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import WaveGridSpinner from './components/ui/shared/WaveGridSpinner';
+import WaveGridSpinner from './components/ui/WaveGridSpinner';
 import useImageStore from './stores/media/imageStore';
 
 const EditorPage = lazy(() => import('./pages/EditorPage'));

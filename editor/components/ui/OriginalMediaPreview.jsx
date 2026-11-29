@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import useImageStore from '../../../stores/media/imageStore';
-import useGifStore from '../../../stores/media/gifStore';
-import useWebcamStore from '../../../stores/media/webcamStore';
-import { drawWebcamFrameToCanvas } from '../../../utils/shaderHelpers';
+import useImageStore from '../../stores/media/imageStore';
+import useGifStore from '../../stores/media/gifStore';
+import useWebcamStore from '../../stores/media/webcamStore';
+import { drawWebcamFrameToCanvas } from '../../utils/shaderHelpers';
 
 export default function OriginalMediaPreview({
   sourceImg: propSourceImg,

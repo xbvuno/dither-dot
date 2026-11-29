@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileUp, Clipboard, Camera, CameraOff, Dices } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import OptionGroup from '../components/ui/OptionGroup';
 import useImageStore from '../stores/media/imageStore';
 import useGalleryStore from '../stores/data/galleryStore';
 import useGifStore from '../stores/media/gifStore';
@@ -31,7 +31,7 @@ import WebcamSection from '../components/import/WebcamSection';
 import SourceSection from '../components/import/SourceSection';
 import GallerySection from '../components/import/GallerySection';
 import LargeImageDialog from '../components/import/LargeImageDialog';
-import controlStyles from '../styles/controls.module.css';
+import controlStyles from '../style/controls.module.css';
 import styles from './style/ImportPage.module.css';
 
 export default function ImportPage() {

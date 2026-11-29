@@ -17,17 +17,17 @@ import useTemplateStore, { buildCurrentTemplate } from '../../stores/data/templa
 import { TEMPLATES } from '../../constants/templates';
 import { generateTemplatePreview } from '../../utils/templatePreviewGenerator';
 import { notify } from '../../stores/ui/popupStore';
-import ZoomableDiv from '../ui/shared/ZoomableDiv';
+import ZoomableDiv from '../ui/ZoomableDiv';
 import ImageShader from '../canvas/ImageShader';
-import WaveGridSpinner from '../ui/shared/WaveGridSpinner';
-import PopupMessage from '../ui/shared/PopupMessage';
+import WaveGridSpinner from '../ui/WaveGridSpinner';
+import PopupMessage from '../ui/PopupMessage';
 import WebcamSection from './WebcamSection';
 import LargeImageDialog from './LargeImageDialog';
 import statuePreviewUrl from '../../assets/STATUE_PREVIEW.png';
-import OriginalMediaPreview from '../ui/shared/OriginalMediaPreview';
+import OriginalMediaPreview from '../ui/OriginalMediaPreview';
 import styles from './style/ImportStudio.module.css';
-import controlStyles from '../../styles/controls.module.css';
-import zoomableStyles from '../ui/shared/style/ZoomableDiv.module.css';
+import controlStyles from '../../style/controls.module.css';
+import zoomableStyles from '../ui/style/ZoomableDiv.module.css';
 
 function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
   const menuRef = useRef(null);

@@ -1,6 +1,6 @@
 import MacroSection from "../ui/MacroSection";
-import SliderBundle from "../ui/shared/SliderBundle";
-import OptionGroup from "../ui/shared/OptionGroup";
+import SliderBundle from "../ui/SliderBundle";
+import OptionGroup from "../ui/OptionGroup";
 import useSizeStore, {
   getAspectCroppedAxis,
   selectIsAspectModified,
@@ -8,7 +8,7 @@ import useSizeStore, {
   selectIsResizeModified,
 } from "../../stores/media/sizeStore";
 import useAccordion from "../../hooks/useAccordion";
-import controlStyles from "../../styles/controls.module.css";
+import controlStyles from "../../style/controls.module.css";
 import styles from "./style/SizeControls.module.css";
 
 const ASPECT_PRESET_OPTIONS = ['free', '1:1', '4:3', '16:9'];
