@@ -16,7 +16,7 @@
   align-items: center;
 }
 
-.palette-save-row :global(.bv-option-btn) {
+.palette-save-row > button {
   flex-shrink: 0;
   height: 2.2rem;
   display: inline-flex;

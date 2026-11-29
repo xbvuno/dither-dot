@@ -262,7 +262,7 @@
   flex-shrink: 0;
 }
 
-.palette-editor-footer :global(.bv-option-btn) {
+.palette-editor-footer > button {
   flex: 1;
   text-align: center;
   justify-content: center;

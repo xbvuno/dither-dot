@@ -9,7 +9,7 @@
   pointer-events: none;
 }
 
-.pipeline-timing-tooltip :global(.bv-label) {
+.pipeline-timing-tooltip > p {
   margin-bottom: 0.6rem;
 }
 

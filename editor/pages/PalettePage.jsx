@@ -12,6 +12,7 @@ import styles from './style/PalettePage.module.css';
 import controlStyles from '../styles/controls.module.css';
 import editorStyles from '../components/palette/style/PaletteEditorPanel.module.css';
 import modalStyles from '../components/palette/style/PaletteImportModal.module.css';
+import asideStyles from '../components/layout/style/Aside.module.css';
 
 /* ---------------------------------- */
 /* PALETTE SIZE                        */
@@ -381,7 +382,7 @@ export default function PalettePage() {
 
   const setRootNode = useCallback((node) => {
     if (!node) return;
-    setShellHost(node.closest('.resizable-shell') || null);
+    setShellHost(node.closest(`.${asideStyles['resizable-shell']}`) || null);
   }, []);
 
   useEffect(() => {
@@ -437,7 +438,7 @@ export default function PalettePage() {
         return;
       }
       // Check if click is inside modal or toast
-      if (e.target.closest?.(`.modal-overlay, .${modalStyles['palette-modal-overlay']}, .palette-import-modal, .palette-export-modal`)) {
+      if (e.target.closest?.(`.${modalStyles['palette-modal-overlay']}`)) {
         return;
       }
 

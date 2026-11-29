@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getPaletteReference, subscribePaletteReference } from "../../utils/canvasRegistry";
+import styles from "./style/CanvasLayer.module.css";
 
 export default function PostProcessShader() {
   const canvasRef = useRef(null);
@@ -61,15 +62,13 @@ export default function PostProcessShader() {
   }, []);
 
   return (
-    <div ref={containerRef} style={{ position: 'relative' }} id='render'>
+    <div ref={containerRef} className={styles['render-host']} id='render'>
       <div
         ref={hostRef}
-        className="render-canvas-layer"
+        className={styles['render-canvas-layer']}
         style={{
           visibility: 'visible',
           opacity: 1,
-          position: 'absolute',
-          inset: '0',
         }}
       >
         <canvas

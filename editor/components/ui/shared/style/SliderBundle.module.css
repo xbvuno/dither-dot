@@ -48,7 +48,9 @@
     display: flex;
     align-items: center;
     white-space: nowrap;
+    flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
     z-index: 1;
 }
 
@@ -58,6 +60,8 @@
     margin-bottom: 0;
     color: var(--color-text);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .bv.slider-bundle .slider-bundle-label.modified::after {
@@ -76,6 +80,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.35rem;
     width: 100%;
     position: relative;
 }

@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useMemo, useCallback } from "react";
 import { triggerHapticPulse } from "../../../utils/haptics";
 import styles from "./style/Slider.module.css";
 
@@ -187,7 +187,7 @@ export default function Slider({
 
   /* ---------- internal setter ---------- */
 
-  const setInternalValue = (next) => {
+  const setInternalValue = useCallback((next) => {
     if (stateRef.current.disabled) return;
     const s = stateRef.current;
     const currVal = Number(s.value);
@@ -209,25 +209,25 @@ export default function Slider({
       s.value = clamped;
       s.onChange(clamped);
     }
-  };
+  }, []);
 
-  const stepUp = (t = 1) => {
+  const stepUp = useCallback((t = 1) => {
     const s = stateRef.current;
     const curr = Number(s.value);
     const mx = Number(s.max);
     const stp = Number(s.step);
     if (!Number.isNaN(curr) && !Number.isNaN(mx) && curr >= mx - 1e-5) return;
     setInternalValue(curr + stp * t);
-  };
+  }, [setInternalValue]);
 
-  const stepDown = (t = 1) => {
+  const stepDown = useCallback((t = 1) => {
     const s = stateRef.current;
     const curr = Number(s.value);
     const mn = Number(s.min);
     const stp = Number(s.step);
     if (!Number.isNaN(curr) && !Number.isNaN(mn) && curr <= mn + 1e-5) return;
     setInternalValue(curr - stp * t);
-  };
+  }, [setInternalValue]);
 
   /* ---------- thumb position ---------- */
 
@@ -265,13 +265,13 @@ export default function Slider({
     dt.style.left = `calc(${pct}% - 1px)`;
   }, [defaultValue, min, max, step]);
 
-  const handleSelect = () => {
+  const handleSelect = useCallback(() => {
     if (disabled) return;
     selectedRef.current = true;
     setInternalSelected(true);
     onSelect?.();
     containerRef.current?.focus();
-  };
+  }, [disabled, onSelect]);
 
   const handleDeselect = () => {
     selectedRef.current = false;
@@ -413,7 +413,7 @@ export default function Slider({
       window.removeEventListener("pointercancel", onPointerCancel);
       container.removeEventListener("wheel", onWheel);
     };
-  }, []);
+  }, [handleSelect, setInternalValue]);
 
   /* ---------- keyboard navigation & reset key ---------- */
 
@@ -437,7 +437,7 @@ export default function Slider({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [defaultValue, max, min, numMax, numMin, step]);
+  }, [defaultValue, max, min, numMax, numMin, setInternalValue, step, stepDown, stepUp]);
 
   /* ---------- UI ---------- */
 

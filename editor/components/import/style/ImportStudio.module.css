@@ -135,9 +135,9 @@ main.import-3col-layout,
   gap: 14px;
 }
 
-.import-col-content :global(.bv-label),
-.import-media-gallery-group :global(.bv-label),
-.import-media-bottom-group :global(.bv-label) {
+.import-col-content p,
+.import-media-gallery-group p,
+.import-media-bottom-group p {
   font-size: 14px !important;
   font-weight: 400;
   letter-spacing: 0.08em;

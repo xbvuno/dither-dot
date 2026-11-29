@@ -456,7 +456,7 @@ export default function ZoomableDiv({ content }) {
       mutationObserver.disconnect();
       resizeObserver.disconnect();
     };
-  }, []);
+  }, [instanceId]);
 
   return (
     <div

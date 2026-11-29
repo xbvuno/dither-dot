@@ -54,7 +54,7 @@
   gap: 0.35rem;
 }
 
-.large-file-dialog-actions :global(.bv-option-btn) {
+.large-file-dialog-actions > button {
   text-align: center;
   justify-content: center;
   width: 100%;

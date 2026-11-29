@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "ddot-wasm": "^0.1.2",
@@ -34,6 +35,7 @@
     "vite": "^8.0.3",
     "vite-plugin-top-level-await": "^1.2.2",
     "vite-plugin-wasm": "^3.6.0",
+    "vitest": "^5.1.2",
     "workbox-build": "^7.0.0"
   }
 }

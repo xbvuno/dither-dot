@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ditherEngine } from "../../engine/DitherEngine";
+import styles from "./style/CanvasLayer.module.css";
 
 export default function ShaderImage({ sourceImg }) {
   const canvasHostRef = useRef(null);
@@ -17,15 +18,13 @@ export default function ShaderImage({ sourceImg }) {
   }, [sourceImg]);
 
   return (
-    <div style={{ position: 'relative' }} id='render'>
+    <div className={styles['render-host']} id='render'>
       <div
         ref={canvasHostRef}
-        className="render-canvas-layer"
+        className={styles['render-canvas-layer']}
         style={{
           visibility: 'visible',
           opacity: 1,
-          position: 'absolute',
-          inset: '0',
         }}
       />
     </div>
