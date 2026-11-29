@@ -18,18 +18,20 @@ export function isVideoFile(file) {
 export function snapFps(fps) {
   if (!fps || !Number.isFinite(fps) || fps <= 0) return 24;
 
-  // Exact standard broadcast and cinema frame rates (preserve 23.976, 29.97, 59.94)
-  if (Math.abs(fps - 23.976) < 0.05 || Math.abs(fps - (24000 / 1001)) < 0.05) return 23.976;
-  if (Math.abs(fps - 24) < 0.05) return 24;
-  if (Math.abs(fps - 25) < 0.05) return 25;
-  if (Math.abs(fps - 29.97) < 0.05 || Math.abs(fps - (30000 / 1001)) < 0.05) return 29.97;
-  if (Math.abs(fps - 30) < 0.05) return 30;
-  if (Math.abs(fps - 48) < 0.05) return 48;
-  if (Math.abs(fps - 50) < 0.05) return 50;
-  if (Math.abs(fps - 59.94) < 0.05 || Math.abs(fps - (60000 / 1001)) < 0.05) return 59.94;
-  if (Math.abs(fps - 60) < 0.05) return 60;
-  if (Math.abs(fps - 119.88) < 0.1 || Math.abs(fps - (120000 / 1001)) < 0.1) return 119.88;
-  if (Math.abs(fps - 120) < 0.1) return 120;
+  // Standard broadcast and cinema frame rates (preserve 23.976, 29.97, 59.94).
+  // Pick the NEAREST standard within tolerance, so exact 24/30 are not swallowed
+  // by their NTSC neighbours (24 vs 23.976 are only 0.024 apart).
+  const standards = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 119.88, 120];
+  let best = null;
+  let bestDiff = Infinity;
+  for (const s of standards) {
+    const diff = Math.abs(fps - s);
+    if (diff < bestDiff) {
+      best = s;
+      bestDiff = diff;
+    }
+  }
+  if (best !== null && bestDiff < (best > 100 ? 0.1 : 0.05)) return best;
 
   // Other common low-framerate video / GIF / screen-recording integer standards
   const common = [8, 10, 12, 15, 18, 20, 75, 90, 144];

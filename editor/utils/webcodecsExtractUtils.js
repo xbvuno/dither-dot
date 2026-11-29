@@ -35,14 +35,15 @@ export async function extractFramesWithWebCodecs(
   // Point to local public WASM file served by the application
   const wasmFilePath = `${window.location.origin}/wasm/web-demuxer.wasm`;
   const demuxer = new WebDemuxer({ wasmFilePath });
+  let decoder = null;
 
   try {
     await demuxer.load(fileOrBlob);
 
     const mediaInfo = await demuxer.getMediaInfo();
     const videoStream = mediaInfo?.streams?.find((s) => s.codec_type_string === 'video');
-    const naturalWidth = videoStream?.width || 640;
-    const naturalHeight = videoStream?.height || 480;
+    const fallbackWidth = videoStream?.width || 640;
+    const fallbackHeight = videoStream?.height || 480;
     const totalDuration = Number.isFinite(mediaInfo?.duration) && mediaInfo.duration > 0
       ? mediaInfo.duration
       : 1;
@@ -69,6 +70,8 @@ export async function extractFramesWithWebCodecs(
         codedHeight: decoderConfig.codedHeight,
         ...(decoderConfig.description ? { description: decoderConfig.description } : {}),
         ...(decoderConfig.colorSpace ? { colorSpace: decoderConfig.colorSpace } : {}),
+        ...(decoderConfig.rotation != null ? { rotation: decoderConfig.rotation } : {}),
+        ...(decoderConfig.flip != null ? { flip: decoderConfig.flip } : {}),
       };
       const check = await VideoDecoder.isConfigSupported(cleanConfig);
       if (!check?.supported) {
@@ -90,21 +93,41 @@ export async function extractFramesWithWebCodecs(
     }
 
     const clampedScale = Math.max(0.05, Math.min(1, Number(scale) || 1));
-    const cropX = crop ? Math.max(0, Math.min(naturalWidth - 1, Math.round(crop.x))) : 0;
-    const cropY = crop ? Math.max(0, Math.min(naturalHeight - 1, Math.round(crop.y))) : 0;
-    const cropW = crop ? Math.max(1, Math.min(naturalWidth - cropX, Math.round(crop.width))) : naturalWidth;
-    const cropH = crop ? Math.max(1, Math.min(naturalHeight - cropY, Math.round(crop.height))) : naturalHeight;
 
-    const targetWidth = Math.max(1, Math.round(cropW * clampedScale));
-    const targetHeight = Math.max(1, Math.round(cropH * clampedScale));
+    // Output geometry is resolved from the first decoded frame, not from the container:
+    // rotated videos (e.g. portrait phone footage) are decoded and drawn already oriented,
+    // and the frame's display size reflects that orientation while the container's
+    // width/height do not. The display size is also the coordinate space of the
+    // <video> preview the crop was drawn on.
+    let canvas = null;
+    let ctx = null;
+    let cropX = 0;
+    let cropY = 0;
+    let cropW = 0;
+    let cropH = 0;
+    let targetWidth = 0;
+    let targetHeight = 0;
 
-    const canvas = document.createElement('canvas');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) {
-      throw new Error('Canvas 2D context creation failed.');
-    }
+    const setupTarget = (videoFrame) => {
+      const naturalWidth = videoFrame.displayWidth || fallbackWidth;
+      const naturalHeight = videoFrame.displayHeight || fallbackHeight;
+
+      cropX = crop ? Math.max(0, Math.min(naturalWidth - 1, Math.round(crop.x))) : 0;
+      cropY = crop ? Math.max(0, Math.min(naturalHeight - 1, Math.round(crop.y))) : 0;
+      cropW = crop ? Math.max(1, Math.min(naturalWidth - cropX, Math.round(crop.width))) : naturalWidth;
+      cropH = crop ? Math.max(1, Math.min(naturalHeight - cropY, Math.round(crop.height))) : naturalHeight;
+
+      targetWidth = Math.max(1, Math.round(cropW * clampedScale));
+      targetHeight = Math.max(1, Math.round(cropH * clampedScale));
+
+      canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        throw new Error('Canvas 2D context creation failed.');
+      }
+    };
 
     const frameDelay = Math.max(20, Math.round(1000 / effectiveFps));
     const frames = [];
@@ -115,8 +138,10 @@ export async function extractFramesWithWebCodecs(
     let nextTargetUs = startUs;
 
     let decoderError = null;
+    let wakeBackpressure = null;
+    let rangeDone = false;
 
-    const decoder = new VideoDecoder({
+    decoder = new VideoDecoder({
       output: (videoFrame) => {
         try {
           const ts = videoFrame.timestamp;
@@ -126,8 +151,15 @@ export async function extractFramesWithWebCodecs(
             return;
           }
 
-          // Stop if past end time or maxFrames reached
-          if (ts > endUs + 2000 || frames.length >= maxFrames) {
+          // Stop at the (exclusive) end time or once maxFrames is reached
+          if (ts >= endUs - 1000 || frames.length >= maxFrames) {
+            // Frames are output in presentation order: nothing later belongs to the range
+            rangeDone = true;
+            return;
+          }
+
+          // No sampling slot left inside the range (avoids one extra trailing frame)
+          if (frames.length > 0 && nextTargetUs >= endUs - 1000) {
             return;
           }
 
@@ -135,6 +167,7 @@ export async function extractFramesWithWebCodecs(
           const shouldCapture = frames.length === 0 || ts >= nextTargetUs - (targetStepUs * 0.45);
 
           if (shouldCapture) {
+            if (!ctx) setupTarget(videoFrame);
             ctx.clearRect(0, 0, targetWidth, targetHeight);
             ctx.drawImage(
               videoFrame,
@@ -166,19 +199,27 @@ export async function extractFramesWithWebCodecs(
               percent: Math.min(100, Math.round((frames.length / estimatedCount) * 100)),
             });
           }
+        } catch (err) {
+          decoderError = decoderError || err;
+          wakeBackpressure?.();
         } finally {
           // VideoFrame must be closed immediately to prevent GPU memory starvation
           videoFrame.close();
         }
       },
       error: (e) => {
-        decoderError = e;
+        decoderError = decoderError || e;
+        // Unblock the read loop if it is waiting on the decode queue
+        wakeBackpressure?.();
       },
     });
 
     decoder.configure(decoderConfig);
 
-    const stream = demuxer.read('video', startSec, endSec);
+    // The demuxer applies the end bound in decode order, which drops the last frames of
+    // the range on streams with B-frames. Read past the end and stop on presentation time.
+    const readEndSec = Math.min(totalDuration, endSec + 1);
+    const stream = demuxer.read('video', startSec, readEndSec);
     const reader = stream.getReader();
 
     while (true) {
@@ -187,11 +228,14 @@ export async function extractFramesWithWebCodecs(
       // Natural backpressure: wait if decoder queue has more than 30 frames pending
       if (decoder.decodeQueueSize > 30) {
         await new Promise((resolve) => {
-          decoder.ondequeue = () => {
+          wakeBackpressure = () => {
+            wakeBackpressure = null;
             decoder.ondequeue = null;
             resolve();
           };
+          decoder.ondequeue = wakeBackpressure;
         });
+        if (decoderError) throw decoderError;
       }
 
       const { done, value: chunk } = await reader.read();
@@ -199,7 +243,7 @@ export async function extractFramesWithWebCodecs(
       if (chunk) {
         decoder.decode(chunk);
       }
-      if (frames.length >= maxFrames) {
+      if (frames.length >= maxFrames || rangeDone) {
         try {
           await reader.cancel();
         } catch {
@@ -210,7 +254,6 @@ export async function extractFramesWithWebCodecs(
     }
 
     await decoder.flush();
-    decoder.close();
 
     if (decoderError) throw decoderError;
 
@@ -226,6 +269,11 @@ export async function extractFramesWithWebCodecs(
       fps: effectiveFps,
     };
   } finally {
+    try {
+      if (decoder && decoder.state !== 'closed') decoder.close();
+    } catch {
+      // ignore
+    }
     try {
       demuxer.destroy();
     } catch {
