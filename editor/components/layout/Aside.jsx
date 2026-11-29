@@ -1,19 +1,13 @@
-import { useEffect, useRef, lazy, Suspense } from "react";
-import { setupMobileResize } from "../../utils/mobileResize";
-import usePageStore, { PAGE } from "../../stores/ui/pageStore";
+import { useEffect, useRef } from "react";
 import "./styles/Aside.css";
-
-const SettingsPage = lazy(() => import("../../pages/SettingsPage"));
 
 const ASIDE_WIDTH_STORAGE_KEY_LEFT = 'dither-dot:aside-width';
 const ASIDE_WIDTH_STORAGE_KEY_RIGHT = 'dither-dot:export-aside-width';
 
 export default function Aside({ children, side = "left", storageKey, className = "" }) {
-  const currentPage = usePageStore((s) => s.currentPage);
   const shellRef = useRef(null);
   const asideRef = useRef(null);
   const resizeHandleRef = useRef(null);
-  const mobileHandleRef = useRef(null);
 
   const key = storageKey || (side === "right" ? ASIDE_WIDTH_STORAGE_KEY_RIGHT : ASIDE_WIDTH_STORAGE_KEY_LEFT);
 
@@ -110,31 +104,10 @@ export default function Aside({ children, side = "left", storageKey, className =
     };
   }, [key, side]);
 
-  useEffect(() => {
-    if (!mobileHandleRef.current) return;
-    const cleanup = setupMobileResize(mobileHandleRef.current, () => shellRef.current);
-    return () => cleanup();
-  }, []);
-
   return (
     <div ref={shellRef} className={`resizable-shell resizable-shell--${side} ${className}`.trim()}>
-      <div
-        ref={mobileHandleRef}
-        className="mobile-resize-handle"
-        role="separator"
-        aria-label="Resize control panel height"
-      >
-        <span className="mobile-resize-pill" />
-      </div>
       <aside ref={asideRef}>
         {children}
-        {side === "left" && currentPage !== PAGE.SETTINGS && (
-          <div className="aside-mobile-settings">
-            <Suspense fallback={null}>
-              <SettingsPage />
-            </Suspense>
-          </div>
-        )}
       </aside>
       <div
         ref={resizeHandleRef}

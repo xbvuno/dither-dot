@@ -367,98 +367,6 @@ export default function ZoomableDiv({ content }) {
       zoomTo(1, outerWidth / 2, outerHeight / 2);
     };
 
-    let initialPinchDist = null;
-    let initialPinchScale = 1;
-    let lastTapTime = 0;
-
-    const getTouchDist = (t1, t2) => {
-      const dx = t1.clientX - t2.clientX;
-      const dy = t1.clientY - t2.clientY;
-      return Math.hypot(dx, dy);
-    };
-
-    const getTouchCenter = (t1, t2) => {
-      const rect = outer.getBoundingClientRect();
-      return {
-        x: (t1.clientX + t2.clientX) / 2 - rect.left,
-        y: (t1.clientY + t2.clientY) / 2 - rect.top,
-      };
-    };
-
-    const handleTouchStart = (e) => {
-      if (e.touches.length === 2) {
-        if (e.cancelable) e.preventDefault();
-        state.current.dragging = false;
-        initialPinchDist = getTouchDist(e.touches[0], e.touches[1]);
-        initialPinchScale = state.current.scale;
-      } else if (e.touches.length === 1) {
-        const now = Date.now();
-        if (now - lastTapTime < 300) {
-          const outerWidth = outer.clientWidth;
-          const outerHeight = outer.clientHeight;
-          zoomTo(1, outerWidth / 2, outerHeight / 2);
-          lastTapTime = 0;
-          return;
-        }
-        lastTapTime = now;
-
-        initialPinchDist = null;
-        state.current.dragging = true;
-        state.current.startX = e.touches[0].clientX;
-        state.current.startY = e.touches[0].clientY;
-        state.current.startScrollLeft = outer.scrollLeft;
-        state.current.startScrollTop = outer.scrollTop;
-      }
-    };
-
-    const handleTouchMove = (e) => {
-      if (e.touches.length === 2 && initialPinchDist) {
-        if (e.cancelable) e.preventDefault();
-        state.current.dragging = false;
-        const currentDist = getTouchDist(e.touches[0], e.touches[1]);
-        const center = getTouchCenter(e.touches[0], e.touches[1]);
-
-        if (currentDist > 0) {
-          const factor = currentDist / initialPinchDist;
-          const targetScale = initialPinchScale * factor;
-          zoomTo(targetScale, center.x, center.y);
-        }
-      } else if (e.touches.length === 1) {
-        if (!state.current.dragging || initialPinchDist !== null) {
-          initialPinchDist = null;
-          state.current.dragging = true;
-          state.current.startX = e.touches[0].clientX;
-          state.current.startY = e.touches[0].clientY;
-          state.current.startScrollLeft = outer.scrollLeft;
-          state.current.startScrollTop = outer.scrollTop;
-          return;
-        }
-
-        if (e.cancelable) e.preventDefault();
-
-        const dx = e.touches[0].clientX - state.current.startX;
-        const dy = e.touches[0].clientY - state.current.startY;
-        outer.scrollLeft = state.current.startScrollLeft - dx;
-        outer.scrollTop = state.current.startScrollTop - dy;
-        window.dispatchEvent(new CustomEvent('split-compare-layout-changed'));
-        dispatchSync();
-      }
-    };
-
-    const handleTouchEnd = (e) => {
-      if (e.touches.length === 1) {
-        initialPinchDist = null;
-        state.current.dragging = true;
-        state.current.startX = e.touches[0].clientX;
-        state.current.startY = e.touches[0].clientY;
-        state.current.startScrollLeft = outer.scrollLeft;
-        state.current.startScrollTop = outer.scrollTop;
-      } else if (e.touches.length === 0) {
-        initialPinchDist = null;
-        state.current.dragging = false;
-      }
-    };
-
     const handleSyncView = (e) => {
       if (!e.detail || e.detail.id === instanceId) return;
       isSyncing.current = true;
@@ -478,10 +386,6 @@ export default function ZoomableDiv({ content }) {
     outer.addEventListener('dblclick', handleDoubleClick);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
-    outer.addEventListener('touchstart', handleTouchStart, { passive: false });
-    outer.addEventListener('touchmove', handleTouchMove, { passive: false });
-    outer.addEventListener('touchend', handleTouchEnd);
-    outer.addEventListener('touchcancel', handleTouchEnd);
     window.addEventListener('zoomable-sync-view', handleSyncView);
 
     const handleRenderReady = () => {
@@ -546,10 +450,6 @@ export default function ZoomableDiv({ content }) {
       outer.removeEventListener('dblclick', handleDoubleClick);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
-      outer.removeEventListener('touchstart', handleTouchStart);
-      outer.removeEventListener('touchmove', handleTouchMove);
-      outer.removeEventListener('touchend', handleTouchEnd);
-      outer.removeEventListener('touchcancel', handleTouchEnd);
       window.removeEventListener('zoomable-sync-view', handleSyncView);
       window.removeEventListener('dither-render-ready', handleRenderReady);
       window.removeEventListener('split-compare-layout-changed', handleRenderReady);

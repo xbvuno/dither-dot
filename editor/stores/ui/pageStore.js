@@ -27,8 +27,7 @@ const usePageStore = create(
             exportOpen: false,
 
             setPage: (page) => {
-                const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
-                if (page === PAGE.EXPORT && !isMobile) {
+                if (page === PAGE.EXPORT) {
                     set((s) => ({ exportOpen: !s.exportOpen }));
                     return;
                 }

@@ -324,30 +324,5 @@
     cursor: not-allowed;
 }
 
-@media (max-width: 768px) {
-    .bv.slider {
-        height: 1.8rem;
-        align-items: center;
-        touch-action: pan-y;
-    }
-
-    .bv.slider .track {
-        height: 1.8rem;
-        touch-action: pan-y;
-    }
-
-    .bv.slider .thumb {
-        height: 1.8rem;
-        width: 3px;
-        top: 50%;
-        transform: translateY(-50%);
-    }
-
-    .slider-tick::before,
-    .slider-tick::after {
-        height: 5px;
-    }
-}
-
 
 

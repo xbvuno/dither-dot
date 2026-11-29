@@ -194,19 +194,6 @@ export default function Footer() {
           onMouseDown={() => setPreviewingOriginal(true)}
           onMouseUp={() => setPreviewingOriginal(false)}
           onMouseLeave={() => setPreviewingOriginal(false)}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            setPreviewingOriginal(true);
-          }}
-          onPointerUp={() => setPreviewingOriginal(false)}
-          onPointerLeave={() => setPreviewingOriginal(false)}
-          onPointerCancel={() => setPreviewingOriginal(false)}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            setPreviewingOriginal(true);
-          }}
-          onTouchEnd={() => setPreviewingOriginal(false)}
-          onTouchCancel={() => setPreviewingOriginal(false)}
         >
           COMPARE
         </button>
@@ -223,8 +210,7 @@ export default function Footer() {
               <>
                 {' | '}
                 <span className={activePhaseLabel ? 'pipeline-timing-active-phase' : ''}>
-                  <span className="phase-label-desktop">{statusSuffix}</span>
-                  <span className="phase-label-mobile">{statusSuffix.replace('DITHERING', 'D')}</span>
+                  {statusSuffix}
                 </span>
               </>
             )}

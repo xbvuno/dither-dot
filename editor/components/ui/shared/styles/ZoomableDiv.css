@@ -106,12 +106,6 @@
   height: 0 !important;
 }
 
-@media (max-width: 768px) {
-  .zoomable-outer {
-    touch-action: none;
-  }
-}
-
 
 .zoomable-inner {
   transform-origin: top left;

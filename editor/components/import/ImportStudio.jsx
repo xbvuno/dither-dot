@@ -24,7 +24,6 @@ import PopupMessage from '../ui/shared/PopupMessage';
 import WebcamSection from './WebcamSection';
 import LargeImageDialog from './LargeImageDialog';
 import statuePreviewUrl from '../../assets/STATUE_PREVIEW.png';
-import { setupMobileResize } from '../../utils/mobileResize';
 import OriginalMediaPreview from '../ui/shared/OriginalMediaPreview';
 import '../../styles/ImportRoute.css';
 
@@ -291,18 +290,6 @@ export default function ImportStudio() {
 
   const mediaColRef = useRef(null);
   const resizeHandleRef = useRef(null);
-  const mobileShellRef = useRef(null);
-  const mobileHandleRef = useRef(null);
-
-  useEffect(() => {
-    if (!mobileHandleRef.current) return;
-    const cleanup = setupMobileResize(
-      mobileHandleRef.current,
-      () => mobileShellRef.current,
-      'dither-dot:mobile-import-height'
-    );
-    return () => cleanup();
-  }, []);
 
   // Automatically fetch fresh Picsum image on initial load if using default image, fallback to RANDOM 4
   useEffect(() => {
@@ -697,18 +684,7 @@ export default function ImportStudio() {
   return (
     <>
       <div className='import-3col-layout'>
-        {/* MOBILE BOTTOM SHELL: wraps media + templates on mobile (display: contents on desktop) */}
-        <div ref={mobileShellRef} className='import-bottom-shell'>
-          <div
-            ref={mobileHandleRef}
-            className='mobile-resize-handle'
-            role='separator'
-            aria-label='Resize import panel height'
-          >
-            <span className='mobile-resize-pill' />
-          </div>
-          <div className='import-bottom-content'>
-            {/* COLUMN 1: SELECT MEDIA (Resizable) */}
+        {/* COLUMN 1: SELECT MEDIA (Resizable) */}
         <div
           ref={mediaColRef}
           className='import-col import-col-media'
@@ -947,9 +923,6 @@ export default function ImportStudio() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
         {/* COLUMN 3: REALTIME PREVIEW & EDIT */}
         <div className='import-col import-col-preview'>
           <div className='import-preview-container'>

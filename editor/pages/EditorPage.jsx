@@ -9,8 +9,6 @@ import {
   SprayCan,
   Settings,
   Download,
-  Maximize,
-  Minimize,
   FolderOpen,
 } from 'lucide-react';
 import Aside from '../components/layout/Aside';
@@ -43,12 +41,10 @@ const MAIN_NAV_ITEMS = [
   { id: PAGE.PALETTE, label: 'Palette', Icon: Palette },
   { id: PAGE.DITHER, label: 'Dither', Icon: SprayCan },
   { id: PAGE.SETTINGS, label: 'Settings', Icon: Settings },
-  { id: PAGE.EXPORT, label: 'Export', Icon: Download, mobileOnly: true },
 ];
 
 export default function EditorPage() {
   const [modalType, setModalType] = useState(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const currentPage = usePageStore((s) => s.currentPage);
   const setPage = usePageStore((s) => s.setPage);
@@ -107,17 +103,6 @@ export default function EditorPage() {
   }, [sourceName]);
 
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, []);
-
-  useEffect(() => {
     const handleKeyDown = (e) => {
       const target = e.target;
       const tagName = target?.tagName?.toUpperCase();
@@ -130,12 +115,11 @@ export default function EditorPage() {
         return;
       }
 
-      const desktopNavItems = MAIN_NAV_ITEMS.filter((item) => !item.mobileOnly);
       const keyNum = parseInt(e.key, 10);
       if (!isNaN(keyNum)) {
-        if (keyNum >= 1 && keyNum <= desktopNavItems.length) {
+        if (keyNum >= 1 && keyNum <= MAIN_NAV_ITEMS.length) {
           e.preventDefault();
-          setPage(desktopNavItems[keyNum - 1].id);
+          setPage(MAIN_NAV_ITEMS[keyNum - 1].id);
           return;
         }
       }
@@ -180,16 +164,6 @@ export default function EditorPage() {
     };
   }, [setPage, toggleExportOpen]);
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-  };
-
   useEffect(() => {
     currentPageRef.current = currentPage;
   }, [currentPage]);
@@ -206,7 +180,7 @@ export default function EditorPage() {
       const delta = event.deltaY;
       if (delta === 0) return;
 
-      const editorPages = MAIN_NAV_ITEMS.filter((item) => !item.mobileOnly).map((item) => item.id);
+      const editorPages = MAIN_NAV_ITEMS.map((item) => item.id);
       const currentIndex = editorPages.indexOf(currentPageRef.current);
       if (currentIndex === -1) return;
 
@@ -265,20 +239,6 @@ export default function EditorPage() {
             <Cat size={14} strokeWidth={2} aria-hidden='true' />
             <span className='header-link-label'>GITHUB</span>
           </a>
-          <button
-            type='button'
-            className='header-link-btn header-btn--mobile-only'
-            onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            title={isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
-          >
-            {isFullscreen ? (
-              <Minimize size={14} strokeWidth={2} aria-hidden='true' />
-            ) : (
-              <Maximize size={14} strokeWidth={2} aria-hidden='true' />
-            )}
-            <span className='header-link-label'>FULLSCREEN</span>
-          </button>
         </div>
       </header>
 
@@ -293,7 +253,7 @@ export default function EditorPage() {
                 <button
                   key={item.id}
                   type='button'
-                  className={`nav-icon-btn${isSelected ? ' selected' : ''}${item.mobileOnly ? ' nav-icon-btn--mobile-only' : ''}`}
+                  className={`nav-icon-btn${isSelected ? ' selected' : ''}`}
                   onClick={() => setPage(item.id)}
                   onDragEnter={(event) => handleNavDragOver(event, item.id)}
                   onDragOver={(event) => handleNavDragOver(event, item.id)}
