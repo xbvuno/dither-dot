@@ -4,6 +4,7 @@ import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore, { GALLERY_PRESETS } from '../../stores/data/galleryStore';
 import useGifStore from '../../stores/media/gifStore';
 import { isAnimatedSource, getSourceExtension } from '../../utils/importUtils';
+import { notify } from '../../stores/ui/popupStore';
 import { decodeGifWithWorker, rgbaFrameToPngBlob, getStaticPreviewFromBlob } from '../../utils/gifDecodeUtils';
 import GalleryThumbItem from './GalleryThumbItem';
 import styles from './style/GallerySection.module.css';
@@ -96,7 +97,7 @@ export default function GallerySection() {
         await setSourceFromBlob(firstFrameBlob, item.name, { skipHistory: true });
       } catch (error) {
         setDecoding(false);
-        alert(error instanceof Error ? error.message : 'FAILED TO LOAD GIF FROM GALLERY.');
+        notify(error instanceof Error ? error.message : 'FAILED TO LOAD GIF FROM GALLERY.', 'error');
       }
       return;
     }
@@ -146,7 +147,7 @@ export default function GallerySection() {
         }
       }
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'FAILED TO LOAD ANIMATED PRESET.');
+      notify(error instanceof Error ? error.message : 'FAILED TO LOAD ANIMATED PRESET.', 'error');
     }
   };
 

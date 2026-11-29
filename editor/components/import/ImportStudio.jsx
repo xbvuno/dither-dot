@@ -9,7 +9,7 @@ import {
   Trash2,
   Film,
 } from 'lucide-react';
-import useImageStore, { fetchAutoDefaultImage } from '../../stores/media/imageStore';
+import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore, { GALLERY_PRESETS } from '../../stores/data/galleryStore';
 import useGifStore from '../../stores/media/gifStore';
 import useWebcamStore, { WEBCAM_SOURCE } from '../../stores/media/webcamStore';
@@ -293,14 +293,6 @@ export default function ImportStudio() {
   const mediaColRef = useRef(null);
   const resizeHandleRef = useRef(null);
 
-  // Automatically fetch fresh Picsum image on initial load if using default image, fallback to RANDOM 4
-  useEffect(() => {
-    const { sourceKind: currKind, sourceName: currName } = useImageStore.getState();
-    if (currKind === 'default' || currName === 'STATUE' || currName === 'RANDOM 1') {
-      fetchAutoDefaultImage();
-    }
-  }, []);
-
   // Ensure loaded GIFs are set to playing on mount
   useEffect(() => {
     if (frames.length > 1 && !playing) {
@@ -494,7 +486,7 @@ export default function ImportStudio() {
         const name = stripExtension(file.name).toUpperCase();
         await importWithSizeCheck(file, name);
       } catch (error) {
-        alert(error instanceof Error ? error.message : 'Image import failed.');
+        notify(error instanceof Error ? error.message : 'Image import failed.', 'error');
       }
     },
     [importWithSizeCheck]
@@ -547,7 +539,7 @@ export default function ImportStudio() {
 
   const importFromClipboardButton = async () => {
     if (!navigator.clipboard?.read) {
-      alert('Clipboard read API is not available in this browser. Try Ctrl+V instead.');
+      notify('Clipboard read API is not available in this browser. Try Ctrl+V instead.', 'warning');
       return;
     }
 
@@ -556,7 +548,7 @@ export default function ImportStudio() {
       const imageItem = items.find((item) => item.types.some((type) => type.startsWith('image/')));
 
       if (!imageItem) {
-        alert('No image found in clipboard.');
+        notify('No image found in clipboard.', 'warning');
         return;
       }
 
@@ -568,7 +560,7 @@ export default function ImportStudio() {
       await validateImageFile(blob);
       await importWithSizeCheck(blob, buildClipboardFileName(imageType));
     } catch {
-      alert('Failed to read image from clipboard.');
+      notify('Failed to read image from clipboard.', 'error');
     }
   };
 

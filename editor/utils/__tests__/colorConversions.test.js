@@ -11,6 +11,7 @@ describe('colorConversions', () => {
   it('converts between hex and rgb', () => {
     expect(hexToRgb('#FF8000')).toEqual({ r: 255, g: 128, b: 0 });
     expect(rgbToHex(255, 128, 0)).toBe('#FF8000');
+    expect(rgbToHex(255, 128, 0, { lowercase: true })).toBe('#ff8000');
     expect(rgbToHex(-10, 300, 12.6)).toBe('#00FF0D');
   });
 

@@ -9,6 +9,7 @@ import useImageStore from '../stores/media/imageStore';
 import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
+import { notify } from '../stores/ui/popupStore';
 
 import {
   registerPaletteReference,
@@ -22,12 +23,13 @@ import {
   captureThumbnailDataUrl,
   drawWebcamFrameToCanvas,
   getTargetDisplaySize,
-  getPaletteExtremes,
   getDrawableDimensions,
   loadTexture,
   countUniqueColorsFromImageSource,
-  generateRecoloredWatermark,
 } from '../utils/shaderHelpers';
+
+import { EngineLogger } from './EngineLogger';
+import { WatermarkRenderer } from './WatermarkRenderer';
 
 import watermarkImage from "../assets/watermark/watermark.png";
 import watermarkMiniImage from "../assets/watermark/watermark-mini.png";
@@ -36,24 +38,6 @@ import wallpaperImageInline from "../assets/wallpaper-mini.png?inline";
 const DITHER_WORKER_TIMEOUT_MS = 10000;
 const PROCESSING_VISIBILITY_DELAY_MS = 100;
 const VIEWER_LOADING_VISIBILITY_DELAY_MS = 100;
-const WATERMARK_MARGIN_NORMAL = 4;
-const WATERMARK_MARGIN_MINI = 2;
-
-const getEngineCategoryColor = (category) => {
-  const cat = String(category || '').toLowerCase();
-  switch (cat) {
-    case 'lifecycle': return '#1e40af'; // Indigo/Dark Blue
-    case 'canvas': return '#0284c7';    // Sky Blue
-    case 'pipeline': return '#2563eb';  // Royal Blue
-    case 'webcam': return '#0369a1';    // Deep Cyan/Steel Blue
-    case 'palette':
-    case 'colors': return '#4f46e5';    // Indigo
-    case 'watermark': return '#6366f1'; // Violet-Indigo
-    case 'subscription':
-    case 'store': return '#0891b2';      // Cyan-Blue
-    default: return '#1d4ed8';          // Classic Blue
-  }
-};
 
 
 
@@ -98,11 +82,8 @@ class DitherEngine {
     this.pendingPaletteRefresh = false;
     
     this.noiseFrame = 0;
-    
-    this.recoloredWatermarkCanvas = null;
-    this.recoloredWatermarkMiniCanvas = null;
-    this.watermarkImg = null;
-    this.watermarkMiniImg = null;
+
+    this.watermarkRenderer = new WatermarkRenderer();
     
     this.webcamVideo = null;
     this.webcamCanvas = null;
@@ -120,7 +101,8 @@ class DitherEngine {
 
     // Initialize logging preference
     const storedDebug = typeof localStorage !== 'undefined' ? localStorage.getItem('dither-dot:debug') : null;
-    this.debugEnabled = storedDebug === 'true'; // false by default
+    this.logger = new EngineLogger(storedDebug === 'true');
+    this.debugEnabled = this.logger.debugEnabled;
 
     // Expose engine to Chrome Console
     if (typeof window !== 'undefined') {
@@ -150,50 +132,22 @@ const action = this.debugEnabled ? "disable" : "enable";
   }
 
   log(category, message, ...args) {
-    if (!this.debugEnabled) return;
-    const color = getEngineCategoryColor(category);
-    console.log(
-      `%c[DitherEngine][${category}]%c\u00A0${message}`,
-      `color: ${color}; font-weight: bold;`,
-      'color: inherit;',
-      ...args
-    );
+    this.logger.log(category, message, ...args);
   }
 
   warn(category, message, ...args) {
-    const color = getEngineCategoryColor(category);
-    console.warn(
-      `%c[DitherEngine][${category}]%c\u00A0${message}`,
-      `color: ${color}; font-weight: bold;`,
-      'color: inherit;',
-      ...args
-    );
+    this.logger.warn(category, message, ...args);
   }
 
   error(category, message, ...args) {
-    const color = getEngineCategoryColor(category);
-    console.error(
-      `%c[DitherEngine][${category}]%c\u00A0${message}`,
-      `color: ${color}; font-weight: bold;`,
-      'color: inherit;',
-      ...args
-    );
+    this.logger.error(category, message, ...args);
   }
 
   setLogging(enabled) {
-    if (enabled === undefined) enabled = !this.debugEnabled
-    this.debugEnabled = Boolean(enabled);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('dither-dot:debug', enabled ? 'true' : 'false');
-    }
+    this.debugEnabled = this.logger.setLogging(enabled);
     if (this.worker) {
       this.worker.postMessage({ type: 'setLogging', enabled: this.debugEnabled });
     }
-    console.log(
-      `%c[DitherEngine]%c\u00A0Debug logging has been ${enabled ? 'ENABLED' : 'DISABLED'}.`,
-      'color: #1d4ed8; font-weight: bold;',
-      'color: inherit;'
-    );
   }
 
   setEngineState(nextState) {
@@ -293,8 +247,8 @@ const action = this.debugEnabled ? "disable" : "enable";
         this.splitOverlayImage = texture;
       }
 
-      this.watermarkImg = watermarkTexture;
-      this.watermarkMiniImg = watermarkMiniTexture;
+      this.watermarkRenderer.normalImg = watermarkTexture;
+      this.watermarkRenderer.miniImg = watermarkMiniTexture;
       this.syncWatermarkPalette();
 
       const initialDisplaySize = getTargetDisplaySize();
@@ -332,7 +286,7 @@ const action = this.debugEnabled ? "disable" : "enable";
         useImageStore.getState().setEngineReady(true);
         this.setEngineState('ERROR');
         this.error('Pipeline', 'Error during initialization: %o', error);
-        alert('Unable to load the selected image. Please try another file.');
+        notify('Unable to load the selected image. Please try another file.', 'error');
       }
     }
   }
@@ -1283,17 +1237,7 @@ const action = this.debugEnabled ? "disable" : "enable";
     context.putImageData(new ImageData(data, safeWidth, safeHeight), 0, 0);
 
     if (this.watermarkEnabled) {
-      const useMiniWatermark = safeWidth < 64 || safeHeight < 64;
-      const watermarkCanvas = useMiniWatermark 
-        ? this.recoloredWatermarkMiniCanvas 
-        : this.recoloredWatermarkCanvas;
-
-      if (watermarkCanvas) {
-        const margin = useMiniWatermark ? WATERMARK_MARGIN_MINI : WATERMARK_MARGIN_NORMAL;
-        const x = safeWidth - margin - watermarkCanvas.width;
-        const y = safeHeight - margin - watermarkCanvas.height;
-        context.drawImage(watermarkCanvas, x, y);
-      }
+      this.watermarkRenderer.drawToContext(context, safeWidth, safeHeight);
     }
 
     registerOutputCanvas(this.outputCanvas);
@@ -1391,24 +1335,10 @@ const action = this.debugEnabled ? "disable" : "enable";
 
   syncWatermarkPalette() {
     const paletteState = usePaletteStore.getState();
-    const { darkColor, lightColor } = getPaletteExtremes(
+    const { normalCanvas, miniCanvas } = this.watermarkRenderer.syncPalette(
       paletteState.colors,
       paletteState.colorCount,
     );
-
-    const normalCanvas = generateRecoloredWatermark(
-      this.watermarkImg,
-      darkColor,
-      lightColor
-    );
-    const miniCanvas = generateRecoloredWatermark(
-      this.watermarkMiniImg,
-      darkColor,
-      lightColor
-    );
-
-    this.recoloredWatermarkCanvas = normalCanvas;
-    this.recoloredWatermarkMiniCanvas = miniCanvas;
 
     const worker = this.worker;
     if (worker && normalCanvas && miniCanvas) {

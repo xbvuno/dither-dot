@@ -137,7 +137,7 @@ export default function ImportPage() {
         const name = stripExtension(rawName);
         await importWithSizeCheck(file, name);
       } catch (error) {
-        alert(error instanceof Error ? error.message : 'Image import failed.');
+        notify(error instanceof Error ? error.message : 'Image import failed.', 'error');
       }
     },
     [importWithSizeCheck],
@@ -146,7 +146,7 @@ export default function ImportPage() {
   const handleFilePickerChange = async (event) => {
     const file = event.target.files?.[0];
     if (!file) {
-      alert('No file selected. Please choose an image file.');
+      notify('No file selected. Please choose an image file.', 'warning');
       return;
     }
     await importFromFile(file);
@@ -160,7 +160,7 @@ export default function ImportPage() {
 
       const item = Array.from(clipboardData.items || []).find((entry) => entry.type.startsWith('image/'));
       if (!item) {
-        alert('Clipboard does not contain an image.');
+        notify('Clipboard does not contain an image.', 'warning');
         return;
       }
 
@@ -168,7 +168,7 @@ export default function ImportPage() {
 
       const blob = item.getAsFile();
       if (!blob) {
-        alert('Clipboard image data is not readable.');
+        notify('Clipboard image data is not readable.', 'error');
         return;
       }
 
@@ -179,7 +179,7 @@ export default function ImportPage() {
 
   const importFromClipboardButton = async () => {
     if (!navigator.clipboard?.read) {
-      alert('Clipboard read API is not available in this browser. Try Ctrl+V instead.');
+      notify('Clipboard read API is not available in this browser. Try Ctrl+V instead.', 'warning');
       return;
     }
 
@@ -188,13 +188,13 @@ export default function ImportPage() {
       const imageItem = items.find((item) => item.types.some((type) => type.startsWith('image/')));
 
       if (!imageItem) {
-        alert('No image found in clipboard.');
+        notify('No image found in clipboard.', 'warning');
         return;
       }
 
       const imageType = imageItem.types.find((type) => type.startsWith('image/'));
       if (!imageType) {
-        alert('No supported image type found in clipboard.');
+        notify('No supported image type found in clipboard.', 'warning');
         return;
       }
 
@@ -203,10 +203,10 @@ export default function ImportPage() {
       await importWithSizeCheck(blob, buildClipboardFileName(imageType));
     } catch (error) {
       if (error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) {
-        alert('Clipboard permission denied. Allow clipboard access and try again.');
+        notify('Clipboard permission denied. Allow clipboard access and try again.', 'error');
         return;
       }
-      alert('Failed to read image from clipboard.');
+      notify('Failed to read image from clipboard.', 'error');
     }
   };
 
@@ -218,7 +218,7 @@ export default function ImportPage() {
     const file = files[0];
 
     if (!file) {
-      alert('No file detected in drop payload.');
+      notify('No file detected in drop payload.', 'warning');
       return;
     }
 
@@ -258,7 +258,7 @@ export default function ImportPage() {
       const name = `lorem-picsum-${w}x${h}`;
       await importWithSizeCheck(blob, name);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Random image import failed.');
+      notify(error instanceof Error ? error.message : 'Random image import failed.', 'error');
     } finally {
       setIsRandomLoading(false);
     }
