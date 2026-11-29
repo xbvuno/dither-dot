@@ -30,9 +30,9 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
-import styles from './EditorPage.module.css';
-import zoomStyles from '../components/ui/shared/styles/ZoomableDiv.module.css';
-import importStudioStyles from '../components/import/styles/ImportStudio.module.css';
+import styles from './style/EditorPage.module.css';
+import zoomStyles from '../components/ui/shared/style/ZoomableDiv.module.css';
+import importStudioStyles from '../components/import/style/ImportStudio.module.css';
 import controlStyles from '../styles/controls.module.css';
 
 const ExportPage = lazy(() => import('./ExportPage'));

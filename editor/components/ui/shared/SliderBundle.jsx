@@ -5,7 +5,7 @@ import usePinnedStore from "../../../stores/ui/pinnedStore";
 import useViewStore from "../../../stores/ui/viewStore";
 import Slider from "./Slider";
 import AutoResizingInput from "./AutoResizingInput";
-import sliderStyles from "./styles/Slider.module.css";
+import sliderStyles from "./style/SliderBundle.module.css";
 import controlStyles from "../../../styles/controls.module.css";
 
 function formatBound(val) {

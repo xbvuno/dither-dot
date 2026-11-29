@@ -1,4 +1,4 @@
-import styles from './styles/WaveGridSpinner.module.css';
+import styles from './style/WaveGridSpinner.module.css';
 
 export default function WaveGridSpinner() {
   return (

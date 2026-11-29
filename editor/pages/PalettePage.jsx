@@ -8,10 +8,10 @@ import PaletteImportModal from '../components/palette/PaletteImportModal';
 import PaletteExportModal from '../components/palette/PaletteExportModal';
 import PaletteEditorPanel from '../components/palette/PaletteEditorPanel';
 import useAccordion from '../hooks/useAccordion';
-import styles from '../styles/palette.module.css';
+import styles from './style/PalettePage.module.css';
 import controlStyles from '../styles/controls.module.css';
-import editorStyles from '../components/palette/styles/PaletteEditorPanel.module.css';
-import modalStyles from '../components/palette/styles/PaletteImportModal.module.css';
+import editorStyles from '../components/palette/style/PaletteEditorPanel.module.css';
+import modalStyles from '../components/palette/style/PaletteImportModal.module.css';
 
 /* ---------------------------------- */
 /* PALETTE SIZE                        */

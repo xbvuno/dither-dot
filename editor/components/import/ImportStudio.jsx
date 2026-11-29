@@ -25,9 +25,9 @@ import WebcamSection from './WebcamSection';
 import LargeImageDialog from './LargeImageDialog';
 import statuePreviewUrl from '../../assets/STATUE_PREVIEW.png';
 import OriginalMediaPreview from '../ui/shared/OriginalMediaPreview';
-import styles from './styles/ImportStudio.module.css';
+import styles from './style/ImportStudio.module.css';
 import controlStyles from '../../styles/controls.module.css';
-import zoomableStyles from '../ui/shared/styles/ZoomableDiv.module.css';
+import zoomableStyles from '../ui/shared/style/ZoomableDiv.module.css';
 
 function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
   const menuRef = useRef(null);

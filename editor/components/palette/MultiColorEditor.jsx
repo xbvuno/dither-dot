@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import PaletteColorSlider from './PaletteColorSlider';
-import styles from './styles/PaletteEditorPanel.module.css';
+import styles from './style/PaletteEditorPanel.module.css';
 import {
   hexToHsv,
   hsvToHex,

@@ -1,0 +1,66 @@
+/* Component-level styles for Import components */
+
+.import-component-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 1rem);
+}
+
+.large-file-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--color-backdrop);
+  backdrop-filter: var(--filter-floating-blur);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.large-file-dialog {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  padding: 1.35rem 1.5rem 1.25rem;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: var(--shadow-floating);
+}
+
+.large-file-dialog-title {
+  font-size: 1.1rem;
+  letter-spacing: 0.09em;
+  color: var(--color-text);
+  margin-bottom: 0.7rem;
+}
+
+.large-file-dialog-dims {
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  margin-bottom: 0.55rem;
+}
+
+.large-file-dialog-body {
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-text-subtle);
+  margin-bottom: 1.1rem;
+}
+
+.large-file-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.large-file-dialog-actions :global(.bv-option-btn) {
+  text-align: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.large-file-btn-reduce {
+  border-color: var(--color-border-hover);
+  color: var(--color-text);
+}

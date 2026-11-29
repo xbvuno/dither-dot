@@ -88,27 +88,10 @@
   outline: 1px solid var(--color-success);
 }
 
-.size-controls-ratio-buttons {
-  flex-wrap: nowrap;
-}
-
 /* --- Slider tooltip wrapper --- */
 
 .slider-label-wrap {
   position: relative;
   display: flex;
   align-items: center;
-}
-
-/* --- Crop Preview --- */
-.crop-preview-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 0.75rem 0 1.25rem 0;
-}
-
-.crop-preview-frame {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
-  border: 1px solid #3c3c3c;
 }

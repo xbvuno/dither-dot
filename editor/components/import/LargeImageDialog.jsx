@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isGifFile, getReducedDimensions, scaleDownBlob, getExportBaseName } from '../../utils/importUtils';
-import './styles/LargeImageDialog.module.css';
+import styles from './style/LargeImageDialog.module.css';
 import controlStyles from '../../styles/controls.module.css';
-import importExportStyles from '../../styles/importExport.module.css';
 
 export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel }) {
   const gif = isGifFile(file);
@@ -29,19 +28,19 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
   };
 
   return createPortal(
-    <div className={importExportStyles['large-file-overlay']} onClick={onCancel}>
-      <div className={importExportStyles['large-file-dialog']} onClick={(event) => event.stopPropagation()}>
-        <p className={importExportStyles['large-file-dialog-title']}>LARGE IMAGE DETECTED</p>
-        <p className={importExportStyles['large-file-dialog-dims']}>CURRENT SIZE: {dims.width} x {dims.height}</p>
-        <p className={importExportStyles['large-file-dialog-body']}>
+    <div className={styles['large-file-overlay']} onClick={onCancel}>
+      <div className={styles['large-file-dialog']} onClick={(event) => event.stopPropagation()}>
+        <p className={styles['large-file-dialog-title']}>LARGE IMAGE DETECTED</p>
+        <p className={styles['large-file-dialog-dims']}>CURRENT SIZE: {dims.width} x {dims.height}</p>
+        <p className={styles['large-file-dialog-body']}>
           LARGE IMAGE. PROCESSING MAY BE SLOW.
           {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
         </p>
-        <div className={importExportStyles['large-file-dialog-actions']}>
+        <div className={styles['large-file-dialog-actions']}>
           {!gif && (
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${importExportStyles['large-file-btn-reduce']}`}
+              className={`${controlStyles['bv-option-btn']} ${styles['large-file-btn-reduce']}`}
               onClick={handleReduce}
               disabled={isReducing}
             >

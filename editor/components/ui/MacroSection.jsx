@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, RotateCcw, Dices } from 'lucide-react';
-import styles from './styles/MacroSection.module.css';
+import styles from './style/MacroSection.module.css';
 
 export default function MacroSection({
   title,

@@ -9,6 +9,7 @@ import useSizeStore, {
 } from "../../stores/media/sizeStore";
 import useAccordion from "../../hooks/useAccordion";
 import controlStyles from "../../styles/controls.module.css";
+import styles from "./style/SizeControls.module.css";
 
 const ASPECT_PRESET_OPTIONS = ['free', '1:1', '4:3', '16:9'];
 const ORIENTATION_OPTIONS = [
@@ -191,8 +192,8 @@ export default function SizeControls() {
         onReset={resetCrop}
       >
         <div className={controlStyles['bv-section']}>
-          <div className={controlStyles['crop-preview-container']}>
-            <div className={controlStyles['crop-preview-frame']} style={{ width: frameW, height: frameH, position: 'relative', border: '1px solid var(--color-border)', overflow: 'hidden', background: 'var(--color-surface)' }}>
+          <div className={styles['crop-preview-container']}>
+            <div className={styles['crop-preview-frame']} style={{ width: frameW, height: frameH, position: 'relative', border: '1px solid var(--color-border)', overflow: 'hidden', background: 'var(--color-surface)' }}>
               {/* Shaded cropped areas */}
               <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${pctTop}%`, background: 'var(--color-danger-bg-hover)' }} />
               <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pctBottom}%`, background: 'var(--color-danger-bg-hover)' }} />

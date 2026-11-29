@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Copy, Check, Download } from 'lucide-react';
 import { exportToHex } from '../../utils/paletteFormatUtils';
-import styles from './styles/PaletteImportModal.module.css';
-import paletteStyles from '../../styles/palette.module.css';
+import styles from './style/PaletteImportModal.module.css';
 import controlStyles from '../../styles/controls.module.css';
 
 function getHexTextColor(hex) {
@@ -162,7 +161,7 @@ export default function PaletteExportModal({
             <input
               type="text"
               id="palette-export-name-input"
-              className={paletteStyles['palette-name-input']}
+              className={styles['palette-name-input']}
               value={paletteName}
               onChange={(e) => setPaletteName(e.target.value)}
               spellCheck={false}

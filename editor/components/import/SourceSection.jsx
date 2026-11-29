@@ -3,7 +3,7 @@ import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore from '../../stores/data/galleryStore';
 import { getExportBaseName } from '../../utils/importUtils';
 import controlStyles from '../../styles/controls.module.css';
-import importExportStyles from '../../styles/importExport.module.css';
+import styles from './style/SourceSection.module.css';
 
 export default function SourceSection() {
   const sourceName = useImageStore((s) => s.sourceName);
@@ -69,7 +69,7 @@ export default function SourceSection() {
       {isDefault ? (
         <>
           <span className={controlStyles['bv-label']} style={{ display: 'block' }}>SOURCE</span>
-          <p className={importExportStyles['import-current-file']}>{label}</p>
+          <p className={styles['import-current-file']}>{label}</p>
         </>
       ) : (
         <>
@@ -78,7 +78,7 @@ export default function SourceSection() {
           </label>
           <input
             type='text'
-            className={importExportStyles['import-name-input']}
+            className={styles['import-name-input']}
             name='sourceName'
             id='source-name-input'
             value={editValue}

@@ -11,22 +11,9 @@
   gap: 0.6rem;
 }
 
-.palette-name-input {
-  width: 100%;
-  min-width: 0;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
-  padding: 0.35rem 0.6rem;
-}
-
 .palette-save-row {
   flex-wrap: nowrap;
   align-items: center;
-}
-
-.palette-save-row .palette-name-input {
-  flex: 1;
-  height: 2.2rem;
 }
 
 .palette-save-row :global(.bv-option-btn) {

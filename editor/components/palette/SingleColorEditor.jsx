@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import PaletteColorSlider from './PaletteColorSlider';
-import styles from './styles/PaletteEditorPanel.module.css';
+import styles from './style/PaletteEditorPanel.module.css';
 import {
   cleanHex,
   hexToRgb,

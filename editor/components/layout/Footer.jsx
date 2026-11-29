@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
-import styles from "./Footer.module.css";
-import asideStyles from "./Aside.module.css";
-import gifStyles from "../timeline/styles/GifTimeline.module.css";
+import styles from "./style/Footer.module.css";
+import asideStyles from "./style/Aside.module.css";
+import gifStyles from "../timeline/style/GifTimeline.module.css";
 import useSizeStore from "../../stores/media/sizeStore";
 import useProcessingStore from "../../stores/engine/processingStore";
 import useViewStore from "../../stores/ui/viewStore";

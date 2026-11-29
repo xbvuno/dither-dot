@@ -1,0 +1,26 @@
+.gallery-grid {
+  display: grid;
+  --gallery-thumb-size: 9.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(var(--gallery-thumb-size), var(--gallery-thumb-size)));
+  gap: 0.4rem;
+  justify-content: start;
+  contain: layout paint;
+}
+
+@container aside-panel (max-width: 34rem) {
+  .gallery-grid {
+    --gallery-thumb-size: 7.2rem;
+  }
+}
+
+@container aside-panel (max-width: 26rem) {
+  .gallery-grid {
+    --gallery-thumb-size: 5.8rem;
+  }
+}
+
+.import-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}

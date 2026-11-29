@@ -176,6 +176,14 @@
   color: var(--color-text-subtle);
 }
 
+.palette-name-input {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  padding: 0.35rem 0.6rem;
+}
+
 .palette-modal-preview-section {
   display: flex;
   flex-direction: column;

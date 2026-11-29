@@ -32,7 +32,7 @@ import SourceSection from '../components/import/SourceSection';
 import GallerySection from '../components/import/GallerySection';
 import LargeImageDialog from '../components/import/LargeImageDialog';
 import controlStyles from '../styles/controls.module.css';
-import importExportStyles from '../styles/importExport.module.css';
+import styles from './style/ImportPage.module.css';
 
 export default function ImportPage() {
   const inputRef = useRef(null);
@@ -276,7 +276,7 @@ export default function ImportPage() {
         <div className={`${controlStyles['bv-section']} import-dropzone-section`}>
           <p className={controlStyles['bv-label']}>DROP OR PASTE</p>
           <div
-            className={`${importExportStyles['import-dropzone']}${isDropActive ? ` ${importExportStyles.active}` : ''}`}
+            className={`${styles['import-dropzone']}${isDropActive ? ` ${styles.active}` : ''}`}
             onDragEnter={(event) => {
               event.preventDefault();
               setIsDropActive(true);
@@ -300,7 +300,7 @@ export default function ImportPage() {
           <div className={controlStyles['bv-option-group']}>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
+              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
               onClick={() => inputRef.current?.click()}
             >
               <FileUp size={13} strokeWidth={1.5} />
@@ -308,7 +308,7 @@ export default function ImportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
+              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
               onClick={importFromClipboardButton}
             >
               <Clipboard size={13} strokeWidth={1.5} />
@@ -316,7 +316,7 @@ export default function ImportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}`}
+              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
               onClick={handleRandomImage}
               disabled={isRandomLoading}
             >
@@ -325,7 +325,7 @@ export default function ImportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${importExportStyles['import-btn']}${webcamActive ? ` ${controlStyles['danger-btn']}` : ''}`}
+              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}${webcamActive ? ` ${controlStyles['danger-btn']}` : ''}`}
               onClick={handleWebcamToggle}
               disabled={webcamStarting}
             >
@@ -334,7 +334,7 @@ export default function ImportPage() {
             </button>
           </div>
           {webcamError && (
-            <p className={importExportStyles['import-export-status']}>{webcamError}</p>
+            <p className={styles['import-export-status']}>{webcamError}</p>
           )}
           <input
             ref={inputRef}
