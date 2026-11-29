@@ -227,11 +227,11 @@ export default function PinnedPage() {
   return (
     <div>
       <MacroSection title="PINNED">
-        <div className={controlStyles['bv-section']}>
+        <div className={controlStyles.section}>
           {pinnedIds.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '1.75rem 0.5rem 1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <Pin size={36} strokeWidth={1.3} style={{ opacity: 0.35, marginBottom: '1.35rem' }} />
-              <p className={controlStyles['bv-label']} style={{ opacity: 0.75, margin: '0 0 0.65rem', letterSpacing: '0.06em' }}>
+              <p className={controlStyles.label} style={{ opacity: 0.75, margin: '0 0 0.65rem', letterSpacing: '0.06em' }}>
                 NO PINNED SLIDERS
               </p>
               <p
@@ -249,8 +249,8 @@ export default function PinnedPage() {
               </p>
             </div>
           ) : (
-            <div className={controlStyles['bv-controls-row']}>
-              <span className={controlStyles['bv-label']}>ACTIVE CONTROLS</span>
+            <div className={controlStyles.row}>
+              <span className={controlStyles.label}>ACTIVE CONTROLS</span>
               <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
                 {pinnedIds.length} {pinnedIds.length === 1 ? 'SLIDER' : 'SLIDERS'}
               </span>
@@ -269,7 +269,7 @@ export default function PinnedPage() {
           isModified={isColorsModified}
           onReset={handleResetColors}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {pinnedColors.map(([key, cfg]) => {
               const val = paramsState[key];
               const setter = paramsState['set' + capitalize(key)];
@@ -303,7 +303,7 @@ export default function PinnedPage() {
           isModified={isNoiseModified}
           onReset={handleResetNoise}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {pinnedNoise.map(([key, cfg]) => {
               const val = paramsState[key];
               const setter = paramsState['set' + capitalize(key)];
@@ -338,7 +338,7 @@ export default function PinnedPage() {
           isModified={isBlurModified}
           onReset={handleResetBlur}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {pinnedBlur.map(([key, cfg]) => {
               const val = paramsState[key];
               const setter = paramsState['set' + capitalize(key)];
@@ -373,7 +373,7 @@ export default function PinnedPage() {
           isModified={isAspectModified}
           onReset={handleResetAspect}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             <SliderBundle
               label="POSITION"
               min={0}
@@ -400,7 +400,7 @@ export default function PinnedPage() {
           isModified={isCroppingModified}
           onReset={handleResetCropping}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {hasCropTop && (
               <SliderBundle
                 min={0}
@@ -471,7 +471,7 @@ export default function PinnedPage() {
           isModified={isResizeModified}
           onReset={handleResetResize}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {hasResizeScale && (
               <SliderBundle
                 min={0}
@@ -528,7 +528,7 @@ export default function PinnedPage() {
           isModified={isPaletteModified}
           onReset={handleResetPalette}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             <SliderBundle
               label="COLORS"
               min={2}
@@ -555,7 +555,7 @@ export default function PinnedPage() {
           isModified={isDitherModified}
           onReset={handleResetDither}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {hasDitherAmount && (
               <SliderBundle
                 label="DITHER AMOUNT"
@@ -615,7 +615,7 @@ export default function PinnedPage() {
           isModified={isExportModified}
           onReset={handleResetExport}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             <SliderBundle
               label="UPSCALE"
               min={1}

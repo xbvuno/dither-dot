@@ -84,21 +84,21 @@ export default function PaletteExportModal({
   };
 
   return createPortal(
-    <div className={styles['palette-modal-overlay']} onClick={onClose}>
+    <div className={styles.overlay} onClick={onClose}>
       <div
-        className={styles['palette-modal-dialog']}
+        className={styles.dialog}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={styles['palette-modal-header']}>
-          <div className={styles['palette-modal-badge-group']}>
-            <h3 className={styles['palette-modal-title']}>EXPORT PALETTE</h3>
-            <span className={`${styles['palette-modal-format-badge']} ${styles.detected}`}>
+        <div className={styles.header}>
+          <div className={styles['badge-group']}>
+            <h3 className={styles.title}>EXPORT PALETTE</h3>
+            <span className={`${styles['format-badge']} ${styles.detected}`}>
               .HEX
             </span>
           </div>
           <button
             type="button"
-            className={styles['palette-modal-close-btn']}
+            className={styles['close-btn']}
             onClick={onClose}
             aria-label="Close"
           >
@@ -108,16 +108,16 @@ export default function PaletteExportModal({
 
         {/* Swatches preview */}
         {colors.length > 0 && (
-          <div className={styles['palette-modal-preview-section']} style={{ borderTop: 'none', paddingTop: 0 }}>
-            <div className={styles['palette-modal-preview-head']}>
+          <div className={styles['preview-section']} style={{ borderTop: 'none', paddingTop: 0 }}>
+            <div className={styles['preview-head']}>
               <span>PALETTE SWATCHES</span>
               <span>{colors.length} COLORS</span>
             </div>
-            <div className={styles['palette-modal-swatches-grid']}>
+            <div className={styles['swatches-grid']}>
               {colors.map((hex, idx) => (
                 <div
                   key={`${hex}-${idx}`}
-                  className={styles['palette-modal-swatch']}
+                  className={styles.swatch}
                   style={{ backgroundColor: hex, color: getHexTextColor(hex) }}
                   title={hex.toUpperCase()}
                 >
@@ -129,7 +129,7 @@ export default function PaletteExportModal({
         )}
 
         {/* Text Area with formatted hex data */}
-        <div className={styles['palette-modal-textarea-wrap']}>
+        <div className={styles['textarea-wrap']}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
             <span style={{ fontSize: '0.68rem', color: 'var(--color-text-subtle)', letterSpacing: '0.05em' }}>
               HEX DATA
@@ -145,7 +145,7 @@ export default function PaletteExportModal({
             </label>
           </div>
           <textarea
-            className={styles['palette-modal-textarea']}
+            className={styles.textarea}
             value={hexLines}
             readOnly
             spellCheck={false}
@@ -155,13 +155,13 @@ export default function PaletteExportModal({
         </div>
 
         {/* File Name */}
-        <div className={styles['palette-modal-name-row']}>
+        <div className={styles['name-row']}>
           <label htmlFor="palette-export-name-input">FILE NAME</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <input
               type="text"
               id="palette-export-name-input"
-              className={styles['palette-name-input']}
+              className={styles['name-input']}
               value={paletteName}
               onChange={(e) => setPaletteName(e.target.value)}
               spellCheck={false}
@@ -175,17 +175,17 @@ export default function PaletteExportModal({
         </div>
 
         {/* Footer Actions */}
-        <div className={styles['palette-modal-actions']}>
+        <div className={styles.actions}>
           <button
             type="button"
-            className={`${controlStyles['bv-option-btn']} ${styles['palette-modal-action-btn']}`}
+            className={`${controlStyles.btn} ${styles['action-btn']}`}
             onClick={onClose}
           >
             CANCEL
           </button>
           <button
             type="button"
-            className={`${controlStyles['bv-option-btn']} ${styles['palette-modal-action-btn']}`}
+            className={`${controlStyles.btn} ${styles['action-btn']}`}
             onClick={handleCopy}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
           >
@@ -194,7 +194,7 @@ export default function PaletteExportModal({
           </button>
           <button
             type="button"
-            className={`${controlStyles['bv-option-btn']} ${styles['palette-modal-action-btn']}`}
+            className={`${controlStyles.btn} ${styles['action-btn']}`}
             onClick={handleDownload}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
           >

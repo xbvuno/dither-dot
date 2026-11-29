@@ -1,4 +1,4 @@
-.import-name-input {
+.name-input {
   width: 100%;
   height: 2.2rem;
   font-family: var(--font-mono, 'Sono', monospace);
@@ -8,18 +8,18 @@
   outline: none;
 }
 
-.export-name-input-row {
+.name-row {
   display: flex;
   align-items: center;
   gap: 0.55rem;
 }
 
-.export-name-input-row .import-name-input {
+.name-row .name-input {
   min-width: 0;
   flex: 1;
 }
 
-.export-name-format {
+.name-format {
   font-size: 1rem;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
@@ -32,13 +32,13 @@
   gap: 0.4rem;
 }
 
-.import-export-status {
+.status {
   font-size: 0.76rem;
   color: var(--color-text-subtle);
   margin-top: 0.2rem;
 }
 
-.export-preview-floating {
+.preview {
   display: block;
   width: 100%;
   height: auto;
@@ -47,7 +47,7 @@
   image-rendering: pixelated;
 }
 
-.export-preview-hint {
+.preview-hint {
   font-size: 0.74rem;
   color: var(--color-text-muted);
   margin-top: 0.4rem;
@@ -55,42 +55,42 @@
   letter-spacing: 0.03em;
 }
 
-.camera-shoots-section {
+.shoots-section {
   margin-top: 1.5rem;
 }
 
-.camera-shoots-header {
+.shoots-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.75rem;
 }
 
-.camera-shoots-vertical-list {
+.shoots-list {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
 }
 
-.camera-shoot-card {
+.shoot-card {
   border: 1px solid var(--color-border);
   padding: 0.85rem;
   background: var(--input-surface);
 }
 
-.camera-shoot-card-top {
+.shoot-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.5rem;
 }
 
-.camera-shoot-label {
+.shoot-label {
   font-size: 0.7rem;
   color: var(--color-text-muted);
 }
 
-.camera-shoot-img {
+.shoot-img {
   width: 100%;
   display: block;
   margin-bottom: 0.75rem;

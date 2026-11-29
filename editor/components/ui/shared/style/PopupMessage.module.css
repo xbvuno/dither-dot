@@ -1,5 +1,5 @@
 /* Popup Message Component Styles */
-.popup-message-overlay {
+.overlay {
   position: absolute;
   top: 0;
   left: 0;
@@ -22,18 +22,18 @@
   user-select: none;
 }
 
-.popup-message-overlay.popup-message--visible,
-.popup-message-overlay.popup-message--entering {
+.overlay.visible,
+.overlay.entering {
   transform: translateY(0);
   opacity: 1;
 }
 
-.popup-message-overlay.popup-message--exiting {
+.overlay.exiting {
   transform: translateY(-100%);
   opacity: 0;
 }
 
-.popup-message-text {
+.text {
   display: inline-block;
   max-width: 100%;
   word-break: break-word;

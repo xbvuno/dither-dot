@@ -1,22 +1,22 @@
-.bv-section {
+.section {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
   margin-bottom: 0.9rem;
 }
 
-.bv-section:last-child {
+.section:last-child {
   margin-bottom: 0;
 }
 
-.bv-label {
+.label {
   font-size: 0.875rem;
   letter-spacing: 0.08em;
   color: var(--color-text-subtle);
   text-transform: uppercase;
 }
 
-.bv-controls-row {
+.row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -24,18 +24,18 @@
   gap: 0.5rem;
 }
 
-.bv-controls-row > .bv-option-group {
+.row > .group {
   flex: 0 1 max-content;
   min-width: 0;
 }
 
-.bv-option-group {
+.group {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
 }
 
-.bv-option-btn {
+.btn {
   border: 1px solid var(--btn-border-default);
   background: var(--input-surface);
   color: var(--btn-color-default);
@@ -49,49 +49,41 @@
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
-.bv-option-btn:hover {
+.btn:hover {
   background: var(--btn-bg-hover);
   border-color: var(--btn-border-hover);
   color: var(--btn-color-hover);
 }
 
-.bv-option-btn.active,
-.bv-option-btn[data-selected='true'] {
+.btn.active,
+.btn[data-selected='true'] {
   background: var(--btn-bg-active);
   color: var(--btn-color-active);
   border-color: var(--btn-border-active);
   font-weight: 600;
 }
 
-.bv-option-btn:disabled {
+.btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.bv-option-btn.icon-btn {
+.btn.icon-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
 
-.danger-btn {
+.danger {
   border-color: var(--color-danger);
   color: var(--color-danger-text, var(--color-danger));
 }
 
-.danger-btn:hover:not(:disabled) {
+.danger:hover:not(:disabled) {
   border-color: var(--color-danger-hover);
   color: var(--color-danger-hover);
 }
 
-.dither-toggle-btn[data-dither-enabled='true'][data-selected='true'] {
+.dither-toggle[data-dither-enabled='true'][data-selected='true'] {
   outline: 1px solid var(--color-success);
-}
-
-/* --- Slider tooltip wrapper --- */
-
-.slider-label-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
 }

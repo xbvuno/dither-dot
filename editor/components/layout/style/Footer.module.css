@@ -1,4 +1,4 @@
-.app-footer {
+.footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8,14 +8,14 @@
   background-color: var(--color-surface);
 }
 
-.app-footer-left {
+.left {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.pipeline-timing {
+.timing {
   font-size: 0.76rem;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
@@ -28,28 +28,28 @@
   flex: 0 0 auto;
 }
 
-.pipeline-timing:hover {
+.timing:hover {
   color: var(--color-text-subtle);
 }
 
-.pipeline-timing--busy {
+.busy {
   color: var(--color-text);
 }
 
-.pipeline-timing-active-phase {
+.active-phase {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2rem;
 }
 
-.app-footer-status {
+.status {
   font-size: 0.76rem;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
 
-.footer-preview-btn {
+.preview-btn {
   color: var(--color-text-subtle);
   background: transparent;
   border: none;
@@ -66,17 +66,17 @@
   transition: color 0.15s ease;
 }
 
-.footer-preview-btn:hover {
+.preview-btn:hover {
   color: var(--color-text);
 }
 
-.footer-preview-btn--active,
-.footer-preview-btn:active {
+.preview-active,
+.preview-btn:active {
   color: var(--color-text);
   font-weight: 600;
 }
 
-.footer-preview-btn:disabled {
+.preview-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

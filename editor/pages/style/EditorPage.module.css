@@ -1,4 +1,4 @@
-.app-header {
+.header {
     background-color: #000;
     display: flex;
     align-items: center;
@@ -12,7 +12,7 @@
     z-index: 20;
 }
 
-.app-header-title {
+.header-title {
     display: inline-flex;
     align-items: center;
     height: 100%;
@@ -23,7 +23,7 @@
     margin: 0;
 }
 
-.header-logo-img {
+.logo-img {
     display: block;
     height: 1.3rem;
     width: auto;
@@ -33,7 +33,7 @@
     margin: 0;
 }
 
-.app-header-title-name {
+.title-name {
     display: inline-flex;
     align-items: center;
     font-family: var(--font-mono, 'Sono', monospace);
@@ -45,14 +45,14 @@
     letter-spacing: 0.08em;
 }
 
-.app-header-links {
+.header-links {
     display: flex;
     align-items: center;
     height: 100%;
     gap: 0.5rem;
 }
 
-.header-link-btn {
+.header-btn {
     display: inline-flex;
     align-items: center;
     height: 100%;
@@ -72,23 +72,23 @@
     cursor: pointer;
 }
 
-.header-link-label {
+.header-label {
     display: inline-flex;
     align-items: center;
     line-height: normal;
 }
 
-.header-link-btn svg {
+.header-btn svg {
     width: 14px;
     height: 14px;
     flex-shrink: 0;
 }
 
-.header-link-btn:hover {
+.header-btn:hover {
     border-bottom-color: var(--color-text);
 }
 
-.header-modal-backdrop {
+.modal-backdrop {
     position: fixed;
     inset: 0;
     background: var(--color-backdrop);
@@ -98,7 +98,7 @@
     padding: 1rem;
 }
 
-.header-modal {
+.modal {
     width: min(36rem, 100%);
     border: 1px solid var(--color-border);
     background: var(--color-floating-bg);
@@ -107,26 +107,26 @@
     gap: 0.8rem;
 }
 
-.header-modal-top {
+.modal-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
 }
 
-.header-modal h2 {
+.modal h2 {
     margin: 0;
     font-size: 1.15rem;
     letter-spacing: 0.1em;
 }
 
-.header-modal p {
+.modal p {
     font-size: 1rem;
     line-height: 1.45;
     color: color-mix(in srgb, var(--color-text) 88%, transparent);
 }
 
-.header-modal-list {
+.modal-list {
     margin: 0;
     padding-left: 1.1rem;
     display: grid;
@@ -135,22 +135,22 @@
     user-select: text;
 }
 
-.header-modal-list li {
+.modal-list li {
     font-size: 1rem;
     line-height: 1.45;
 }
 
-.header-modal a {
+.modal a {
     color: var(--color-text);
 }
 
-.header-modal-support-block {
+.support-block {
     display: grid;
     gap: 0.45rem;
     user-select: text;
 }
 
-.header-modal-close {
+.modal-close {
     border: 1px solid var(--btn-border-default);
     background: var(--btn-bg-default);
     color: var(--btn-color-default);
@@ -162,25 +162,25 @@
     letter-spacing: 0.08em;
 }
 
-.header-modal-close:hover {
+.modal-close:hover {
     background: var(--btn-bg-hover);
     border-color: var(--btn-border-hover);
     color: var(--btn-color-hover);
 }
 
-.header-modal-close[aria-pressed='true'] {
+.modal-close[aria-pressed='true'] {
     background: var(--btn-bg-active);
     color: var(--btn-color-active);
     border-color: var(--btn-border-active);
     font-weight: 600;
 }
 
-.header-modal-close:disabled {
+.modal-close:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
 
-.header-modal-setting {
+.setting {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -190,13 +190,13 @@
     border-top: 1px solid color-mix(in srgb, var(--color-text) 28%, transparent);
 }
 
-.header-modal-setting-label {
+.setting-label {
     font-size: 0.9rem;
     letter-spacing: 0.11em;
     color: color-mix(in srgb, var(--color-text) 92%, transparent);
 }
 
-.header-modal-toggle {
+.toggle {
     min-width: 3.8rem;
     border: 1px solid var(--color-text);
     background: transparent;
@@ -207,18 +207,18 @@
     cursor: pointer;
 }
 
-.header-modal-toggle-group {
+.toggle-group {
     display: flex;
     align-items: center;
     gap: 0.35rem;
 }
 
-.header-modal-toggle[aria-pressed='true'] {
+.toggle[aria-pressed='true'] {
     background: var(--color-text);
     color: var(--color-bg);
 }
 
-.app-layout > main {
+.layout > main {
     display: flex;
     min-height: 0;
     min-width: 0;
@@ -227,7 +227,7 @@
     border-top: 1px solid var(--color-border);
 }
 
-.app-layout {
+.layout {
     display: flex;
     flex: 1;
     min-height: 0;
@@ -235,7 +235,7 @@
     overflow: hidden;
 }
 
-.app-nav {
+.nav {
     height: 100%;
     width: 3.2rem;
     background-color: #000;
@@ -252,7 +252,7 @@
     display: none;
 }
 
-.nav-top-wrap {
+.nav-top {
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -262,7 +262,7 @@
     margin-bottom: auto;
 }
 
-.nav-links-wrap {
+.nav-links {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -272,7 +272,7 @@
     width: 100%;
 }
 
-.nav-export-wrap {
+.nav-export {
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -281,7 +281,7 @@
     margin-top: auto;
 }
 
-.nav-icon-btn {
+.nav-btn {
     position: relative;
     box-sizing: content-box;
     padding: 0.8rem 0;
@@ -294,7 +294,7 @@
     transition: background-color 0.2s;
 }
 
-.nav-icon-btn::after {
+.nav-btn::after {
     content: attr(data-tooltip);
     position: absolute;
     left: calc(100% + 0.7rem);
@@ -315,38 +315,38 @@
 }
 
 @media (hover: hover) {
-    .nav-icon-btn:hover::after,
-    .nav-icon-btn:focus-visible::after,
-    .nav-icon-btn:focus-visible::after {
+    .nav-btn:hover::after,
+    .nav-btn:focus-visible::after,
+    .nav-btn:focus-visible::after {
         opacity: 1;
         visibility: visible;
         transition-delay: 0s;
     }
 
-    .nav-icon-btn:hover::after,
-    .nav-icon-btn:focus-visible::after {
+    .nav-btn:hover::after,
+    .nav-btn:focus-visible::after {
         transform: translateY(-50%) translateX(0);
     }
 }
 
-.nav-icon-btn:hover {
+.nav-btn:hover {
     background-color: var(--color-hover);
     cursor: pointer;
 }
 
-.nav-icon-btn:disabled,
-.nav-icon-btn.disabled {
+.nav-btn:disabled,
+.nav-btn.disabled {
     opacity: 0.25;
     cursor: not-allowed;
     pointer-events: none;
 }
 
-.nav-icon-btn.selected {
+.nav-btn.selected {
     background-color: var(--color-text);
     color: var(--color-bg);
 }
 
-.nav-icon-img {
+.nav-icon {
     width: 24px;
     height: 24px;
 }

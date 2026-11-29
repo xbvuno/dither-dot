@@ -18,9 +18,9 @@ export default function MacroSection({
 }) {
   if (!collapsible) {
     return (
-      <section className={`${styles['bv-macro-section']}${className ? ` ${className}` : ''}`}>
+      <section className={`${styles.root}${className ? ` ${className}` : ''}`}>
         <h2>{title}</h2>
-        <div className={styles['bv-macro-section-body']}>
+        <div className={styles.body}>
           {children}
         </div>
       </section>
@@ -28,9 +28,9 @@ export default function MacroSection({
   }
 
   return (
-    <section className={`${styles['bv-macro-section']}${className ? ` ${className}` : ''}`}>
+    <section className={`${styles.root}${className ? ` ${className}` : ''}`}>
       <div
-        className={`${styles['bv-macro-section-header']}${isModified ? ` ${styles.modified}` : ''}`}
+        className={`${styles.header}${isModified ? ` ${styles.modified}` : ''}`}
         onClick={onToggle}
         role="button"
         tabIndex={0}
@@ -42,20 +42,20 @@ export default function MacroSection({
         }}
         aria-expanded={isOpen}
       >
-        <div className={styles['bv-macro-section-title']}>
+        <div className={styles.title}>
           <ChevronDown
             size={16}
-            className={`${styles['bv-macro-section-chevron']}${isOpen ? '' : ` ${styles.collapsed}`}`}
+            className={`${styles.chevron}${isOpen ? '' : ` ${styles.collapsed}`}`}
           />
           <h2>{title}</h2>
         </div>
 
-        <div className={styles['bv-macro-section-actions']}>
+        <div className={styles.actions}>
           {actions}
           {isModified && onReset && (
             <button
               type="button"
-              className={styles['bv-macro-section-btn']}
+              className={styles.btn}
               title={resetTitle || `Reset ${title.toLowerCase()}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -68,7 +68,7 @@ export default function MacroSection({
           {isOpen && onRandomize && (
             <button
               type="button"
-              className={styles['bv-macro-section-btn']}
+              className={styles.btn}
               title={randomizeTitle || `Randomize ${title.toLowerCase()}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -81,8 +81,8 @@ export default function MacroSection({
         </div>
       </div>
 
-      <div className={`${styles['bv-macro-section-content']}${isOpen ? '' : ` ${styles.collapsed}`}`}>
-        <div className={styles['bv-macro-section-body']}>
+      <div className={`${styles.content}${isOpen ? '' : ` ${styles.collapsed}`}`}>
+        <div className={styles.body}>
           {children}
         </div>
       </div>

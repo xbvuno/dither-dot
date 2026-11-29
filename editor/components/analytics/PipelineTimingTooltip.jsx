@@ -140,27 +140,27 @@ export default function PipelineTimingTooltip({ isVisible, timing, currentPhase,
   const maxValue = Math.max(...visiblePhases.map((phase) => phase.value), 1);
 
   const renderChart = () => (
-    <div className={styles['timing-chart']}>
-      <div className={styles['timing-bars']}>
+    <div className={styles.chart}>
+      <div className={styles.bars}>
         {visiblePhases.map((phase) => {
           const isActive = phase.key === currentPhase;
 
           return (
-            <div key={phase.label} className={`${styles['timing-bar-row']}${isActive ? ` ${styles['timing-bar-row--active']}` : ''}`}>
-              <div className={styles['timing-meta']}>
-                <span className={styles['timing-label']}>{phase.label}</span>
-                {phase.detail ? <span className={styles['timing-detail']}> - {phase.detail}</span> : null}
+            <div key={phase.label} className={`${styles.row}${isActive ? ` ${styles['row-active']}` : ''}`}>
+              <div className={styles.meta}>
+                <span className={styles.label}>{phase.label}</span>
+                {phase.detail ? <span className={styles.detail}> - {phase.detail}</span> : null}
               </div>
-              <div className={styles['timing-bar-container']}>
+              <div className={styles['bar-wrap']}>
                 <div
-                  className={`${styles['timing-bar']}${isActive ? ` ${styles['timing-bar--active']}` : ''}`}
+                  className={`${styles.bar}${isActive ? ` ${styles['bar-active']}` : ''}`}
                   style={{
                     width: `${Math.max((phase.value / maxValue) * 100, isActive ? 18 : 0)}%`,
                     backgroundColor: phase.color,
                   }}
                 />
               </div>
-              <div className={styles['timing-value']}>
+              <div className={styles.value}>
                 {phase.key === 'palette' && phase.cached
                   ? 'CACHED'
                   : (isActive && phase.value <= 0 ? '...' : formatMs(phase.value))}
@@ -177,9 +177,9 @@ export default function PipelineTimingTooltip({ isVisible, timing, currentPhase,
   }
 
   return (
-    <div className={styles['pipeline-timing-tooltip']} style={position}>
-      <p className={controlStyles['bv-label']}>PIPELINE</p>
-      {visiblePhases.length > 0 ? renderChart() : <div className={styles['no-data']}>No timing data</div>}
+    <div className={styles.root} style={position}>
+      <p className={controlStyles.label}>PIPELINE</p>
+      {visiblePhases.length > 0 ? renderChart() : <div className={styles.empty}>No timing data</div>}
     </div>
   );
 }

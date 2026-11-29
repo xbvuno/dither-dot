@@ -62,10 +62,10 @@ export default function PostProcessShader() {
   }, []);
 
   return (
-    <div ref={containerRef} className={styles['render-host']} id='render'>
+    <div ref={containerRef} className={styles.host} id='render'>
       <div
         ref={hostRef}
-        className={styles['render-canvas-layer']}
+        className={styles.layer}
         style={{
           visibility: 'visible',
           opacity: 1,

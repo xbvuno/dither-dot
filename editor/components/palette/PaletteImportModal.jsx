@@ -127,30 +127,30 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
   if (!isOpen) return null;
 
   return createPortal(
-    <div className={styles['palette-modal-overlay']} onClick={onClose}>
+    <div className={styles.overlay} onClick={onClose}>
       <div
-        className={styles['palette-modal-dialog']}
+        className={styles.dialog}
         onClick={(e) => e.stopPropagation()}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <div className={styles['palette-modal-header']}>
-          <div className={styles['palette-modal-badge-group']}>
-            <h3 className={styles['palette-modal-title']}>IMPORT PALETTE</h3>
+        <div className={styles.header}>
+          <div className={styles['badge-group']}>
+            <h3 className={styles.title}>IMPORT PALETTE</h3>
             {detectedFormat ? (
-              <span className={`${styles['palette-modal-format-badge']} ${styles.detected}`}>
+              <span className={`${styles['format-badge']} ${styles.detected}`}>
                 {detectedFormat}
               </span>
             ) : (
-              <span className={styles['palette-modal-format-badge']}>
+              <span className={styles['format-badge']}>
                 AUTO DETECT
               </span>
             )}
           </div>
           <button
             type="button"
-            className={styles['palette-modal-close-btn']}
+            className={styles['close-btn']}
             onClick={onClose}
             aria-label="Close"
           >
@@ -160,16 +160,16 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
 
         {/* Dropzone & Browse button */}
         <div
-          className={`${styles['palette-modal-dropzone']}${isDragging ? ` ${styles.dragging}` : ''}`}
+          className={`${styles.dropzone}${isDragging ? ` ${styles.dragging}` : ''}`}
           onClick={() => fileInputRef.current?.click()}
         >
-          <div className={styles['palette-modal-drop-hint']}>
+          <div className={styles['drop-hint']}>
             <Upload size={14} />
             <span>Drop .hex, .pal, .gpl, .json, .act or click to open</span>
           </div>
           <button
             type="button"
-            className={`${controlStyles['bv-option-btn']} ${styles['palette-modal-dropzone-btn']}`}
+            className={`${controlStyles.btn} ${styles['dropzone-btn']}`}
             onClick={(e) => {
               e.stopPropagation();
               fileInputRef.current?.click();
@@ -190,17 +190,17 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         />
 
         {/* Text Area for Pasting */}
-        <div className={styles['palette-modal-textarea-wrap']}>
+        <div className={styles['textarea-wrap']}>
           <textarea
             ref={textareaRef}
-            className={styles['palette-modal-textarea']}
+            className={styles.textarea}
             placeholder="Paste .hex, .pal (JASC/Paint.NET), .gpl (GIMP), JSON or hex color list here..."
             value={rawText}
             onChange={handleTextChange}
             spellCheck={false}
             autoFocus
           />
-          <div className={styles['palette-modal-info-row']}>
+          <div className={styles['info-row']}>
             <span>Supports: .HEX, .PAL (JASC & Paint.NET), .GPL (GIMP), .JSON</span>
             {parsedColors.length > 0 && (
               <span>{parsedColors.length} COLORS DETECTED</span>
@@ -209,12 +209,12 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         </div>
 
         {/* Palette Name */}
-        <div className={styles['palette-modal-name-row']}>
+        <div className={styles['name-row']}>
           <label htmlFor="palette-import-name-input">PALETTE NAME</label>
           <input
             type="text"
             id="palette-import-name-input"
-            className={styles['palette-name-input']}
+            className={styles['name-input']}
             value={paletteName}
             onChange={(e) => setPaletteName(e.target.value)}
             spellCheck={false}
@@ -224,23 +224,23 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
 
         {/* Error notification if any */}
         {errorMsg && (
-          <div className={styles['palette-modal-error']}>
+          <div className={styles.error}>
             {errorMsg}
           </div>
         )}
 
         {/* Swatches preview */}
         {parsedColors.length > 0 && (
-          <div className={styles['palette-modal-preview-section']}>
-            <div className={styles['palette-modal-preview-head']}>
+          <div className={styles['preview-section']}>
+            <div className={styles['preview-head']}>
               <span>PREVIEW SWATCHES</span>
               <span>{parsedColors.length} / 64 max</span>
             </div>
-            <div className={styles['palette-modal-swatches-grid']}>
+            <div className={styles['swatches-grid']}>
               {parsedColors.map((hex, idx) => (
                 <div
                   key={`${hex}-${idx}`}
-                  className={styles['palette-modal-swatch']}
+                  className={styles.swatch}
                   style={{ backgroundColor: hex, color: getHexTextColor(hex) }}
                   title={hex.toUpperCase()}
                 >
@@ -252,17 +252,17 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         )}
 
         {/* Footer Actions */}
-        <div className={styles['palette-modal-actions']}>
+        <div className={styles.actions}>
           <button
             type="button"
-            className={`${controlStyles['bv-option-btn']} ${styles['palette-modal-action-btn']}`}
+            className={`${controlStyles.btn} ${styles['action-btn']}`}
             onClick={onClose}
           >
             CANCEL
           </button>
           <button
             type="button"
-            className={`${controlStyles['bv-option-btn']} ${styles['palette-modal-action-btn']}`}
+            className={`${controlStyles.btn} ${styles['action-btn']}`}
             disabled={parsedColors.length < 2}
             onClick={handleConfirm}
           >

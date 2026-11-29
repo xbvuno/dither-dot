@@ -30,8 +30,8 @@ function ParamSlider({ controlKey, config }) {
 export default function ColorControls({ showLabel = true }) {
 
     return (
-        <div className={controlStyles['bv-section']}>
-            {showLabel && <p className={controlStyles['bv-label']}>COLORS</p>}
+        <div className={controlStyles.section}>
+            {showLabel && <p className={controlStyles.label}>COLORS</p>}
             {COLOR_ENTRIES.map(([key, cfg]) => {
                 return (
                     <ParamSlider

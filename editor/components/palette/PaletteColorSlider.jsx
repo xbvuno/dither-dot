@@ -117,13 +117,13 @@ export default function PaletteColorSlider({
   };
 
   return (
-    <div className={styles['pe-slider-bundle']}>
-      <div className={styles['pe-slider-header']}>
-        <span className={styles['pe-slider-label']}>{label}</span>
-        <div className={`${styles['pe-slider-num-box']} ${isInvalid ? styles.invalid : ''}`}>
+    <div className={styles['slider-bundle']}>
+      <div className={styles['slider-header']}>
+        <span className={styles['slider-label']}>{label}</span>
+        <div className={`${styles['slider-num-box']} ${isInvalid ? styles.invalid : ''}`}>
           <input
             type="text"
-            className={styles['pe-slider-input']}
+            className={styles['slider-input']}
             value={displayedText}
             onChange={handleInputChange}
             onBlur={handleBlur}
@@ -131,18 +131,18 @@ export default function PaletteColorSlider({
             spellCheck={false}
             aria-label={label}
           />
-          {unit && <span className={styles['pe-slider-unit']}>{unit}</span>}
+          {unit && <span className={styles['slider-unit']}>{unit}</span>}
         </div>
       </div>
 
       <div
         ref={trackRef}
-        className={styles['pe-slider-track']}
+        className={styles['slider-track']}
         style={gradient ? { background: gradient } : undefined}
         onPointerDown={handlePointerDown}
       >
         <div
-          className={styles['pe-slider-thumb']}
+          className={styles['slider-thumb']}
           style={{ left: `clamp(2px, ${percent}%, calc(100% - 2px))` }}
         />
       </div>

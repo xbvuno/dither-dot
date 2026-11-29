@@ -9,20 +9,20 @@ export default function GalleryThumbItem({ item, isActive, onSelect, onDelete, s
 
   return (
     <div
-      className={`${styles['gallery-thumb-wrap']}${isActive ? ` ${styles['gallery-thumb-wrap--active']}` : ''}`}
+      className={`${styles.wrap}${isActive ? ` ${styles['wrap-active']}` : ''}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       <button
         type='button'
-        className={`${styles['gallery-thumb']}${isActive ? ` ${styles['gallery-thumb--active']}` : ''}`}
+        className={`${styles.thumb}${isActive ? ` ${styles['thumb-active']}` : ''}`}
         onClick={onSelect}
         title={item.name}
       >
         <img src={displaySrc} alt={item.name} draggable={false} />
-        <span className={styles['gallery-thumb-label']}>{item.name}</span>
+        <span className={styles.label}>{item.name}</span>
         {isAnimated && (
-          <span className={styles['gallery-thumb-anim-badge']} aria-hidden='true'>
+          <span className={styles['anim-badge']} aria-hidden='true'>
             <Film size={14} strokeWidth={1.5} />
           </span>
         )}
@@ -30,7 +30,7 @@ export default function GalleryThumbItem({ item, isActive, onSelect, onDelete, s
       {showDelete && (
         <button
           type='button'
-          className={styles['gallery-thumb-delete']}
+          className={styles['delete-btn']}
           onClick={onDelete}
           title={`Delete ${item.name}`}
           aria-label={`Delete ${item.name}`}

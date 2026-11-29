@@ -90,17 +90,17 @@ function DitherMethodPreview({ methodId }) {
   }, [methodId]);
 
   return (
-    <div className={styles['dither-method-preview-wrap']}>
+    <div className={styles['preview-wrap']}>
       {src ? (
         <img
           src={src}
           alt=""
-          className={styles['dither-method-preview-img']}
+          className={styles['preview-img']}
           loading="lazy"
           decoding="async"
         />
       ) : (
-        <div className={styles['dither-method-preview-placeholder']} />
+        <div className={styles['preview-placeholder']} />
       )}
     </div>
   );
@@ -160,9 +160,9 @@ export default function DitherPage() {
   return (
     <div>
       <MacroSection title="DITHER">
-        <div className={controlStyles['bv-section']}>
-          <div className={controlStyles['bv-controls-row']}>
-            <span className={controlStyles['bv-label']}>METHOD</span>
+        <div className={controlStyles.section}>
+          <div className={controlStyles.row}>
+            <span className={controlStyles.label}>METHOD</span>
             <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
               {getActiveMethodName()}
             </span>
@@ -179,10 +179,10 @@ export default function DitherPage() {
           isModified={isControlsModified}
           onReset={resetControls}
         >
-          <div className={controlStyles['bv-section']}>
+          <div className={controlStyles.section}>
             {showSierraVariants && (
-              <div className={controlStyles['bv-controls-row']}>
-                <span className={controlStyles['bv-label']}>TYPE</span>
+              <div className={controlStyles.row}>
+                <span className={controlStyles.label}>TYPE</span>
                 <OptionGroup
                   options={SIERRA_VARIANTS}
                   value={method}
@@ -240,8 +240,8 @@ export default function DitherPage() {
         isOpen={openSections.methods}
         onToggle={() => toggleSection('methods')}
       >
-        <div className={controlStyles['bv-section']}>
-          <div className={styles['dither-method-list']}>
+        <div className={controlStyles.section}>
+          <div className={styles['method-list']}>
             {ALL_DITHER_METHODS.map((item) => {
               const isSelected = item.id === 'disabled'
                 ? !enabled
@@ -257,13 +257,13 @@ export default function DitherPage() {
                 <button
                   key={item.id}
                   type="button"
-                  className={`${styles['dither-method-card']}${isSelected ? ` ${styles.active}` : ''}`}
+                  className={`${styles['method-card']}${isSelected ? ` ${styles.active}` : ''}`}
                   onClick={() => handleSelectMethod(item.id)}
                   title={item.name}
                 >
                   <DitherMethodPreview methodId={previewMethodId} />
-                  <div className={styles['dither-method-head']}>
-                    <span className={styles['dither-method-name']}>{item.name}</span>
+                  <div className={styles['method-head']}>
+                    <span className={styles['method-name']}>{item.name}</span>
                   </div>
                 </button>
               );

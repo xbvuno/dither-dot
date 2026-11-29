@@ -105,13 +105,13 @@ export default function Aside({ children, side = "left", storageKey, className =
   }, [key, side]);
 
   return (
-    <div ref={shellRef} className={`${styles['resizable-shell']} ${styles[`resizable-shell--${side}`]} ${className}`.trim()}>
+    <div ref={shellRef} className={`${styles.shell} ${styles[side]} ${className}`.trim()}>
       <aside ref={asideRef}>
         {children}
       </aside>
       <div
         ref={resizeHandleRef}
-        className={`${styles['resize-handle']} ${styles[`resize-handle--${side === "right" ? "left" : "right"}`]}`}
+        className={`${styles.handle} ${side === "right" ? styles['handle-left'] : styles['handle-right']}`}
         role="separator"
       />
     </div>

@@ -461,9 +461,9 @@ export default function ZoomableDiv({ content }) {
   return (
     <div
       ref={outerRef}
-      className={`${styles['zoomable-outer']}${!previewScrollbars ? ` ${styles['no-scrollbars']}` : ''}`}
+      className={`${styles.outer}${!previewScrollbars ? ` ${styles['no-scrollbars']}` : ''}`}
     >
-      <div ref={innerRef} className={styles['zoomable-inner']}>
+      <div ref={innerRef} className={styles.inner}>
         {content}
       </div>
     </div>

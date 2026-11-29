@@ -1,4 +1,4 @@
-.import-dropzone {
+.dropzone {
   border: 1px dashed var(--color-border-hover);
   background: var(--color-bg-subtle);
   padding: 0.85rem 0.6rem;
@@ -8,7 +8,7 @@
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.import-dropzone.active {
+.dropzone.active {
   background: var(--color-bg-subtle-hover);
   border-color: var(--color-border-focus);
 }
@@ -19,7 +19,7 @@
   gap: 0.4rem;
 }
 
-.import-export-status {
+.status {
   font-size: 0.76rem;
   color: var(--color-text-subtle);
   margin-top: 0.2rem;

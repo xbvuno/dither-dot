@@ -83,10 +83,10 @@ export default function CameraControlsBar() {
   if (!active) return null;
 
   return (
-    <div className={styles['camera-controls-bar']} role='toolbar' aria-label='Camera Actions'>
+    <div className={styles.bar} role='toolbar' aria-label='Camera Actions'>
       <button
         type='button'
-        className={`${controlStyles['bv-option-btn']} ${styles['camera-snap-btn']}`}
+        className={`${controlStyles.btn} ${styles['snap-btn']}`}
         onClick={handleTakeShoot}
         disabled={capturing}
         title='Snap photo (Space)'
@@ -97,7 +97,7 @@ export default function CameraControlsBar() {
       {torchSupported && (
         <button
           type='button'
-          className={`${controlStyles['bv-option-btn']} ${styles['camera-torch-btn']}${torchOn ? ` ${styles.active}` : ''}`}
+          className={`${controlStyles.btn} ${styles['torch-btn']}${torchOn ? ` ${styles.active}` : ''}`}
           onClick={toggleTorch}
           title='Toggle camera torch / flashlight'
         >
@@ -105,7 +105,7 @@ export default function CameraControlsBar() {
         </button>
       )}
 
-      <span className={`${controlStyles['bv-label']} ${styles['camera-shoots-label']}`}>
+      <span className={`${controlStyles.label} ${styles['shoots-label']}`}>
         SHOOTS: {shoots?.length || 0}
       </span>
     </div>

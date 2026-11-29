@@ -1,10 +1,10 @@
-.import-current-file {
+.current-file {
   font-size: 1rem;
   color: var(--color-text-subtle);
   overflow-wrap: anywhere;
 }
 
-.import-name-input {
+.name-input {
   width: 100%;
   height: 2.2rem;
   font-family: var(--font-mono, 'Sono', monospace);

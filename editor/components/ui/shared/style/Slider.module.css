@@ -1,4 +1,4 @@
-.bv.slider {
+.root {
     width: 100%;
     height: 1.5rem;
     display: flex;
@@ -6,7 +6,7 @@
     margin-top: 0.4rem;
 }
 
-.bv.slider .thumb {
+.root .thumb {
     position: absolute;
     height: 1.5rem;
     width: 2px;
@@ -16,11 +16,11 @@
     left: 0;
 }
 
-.bv.slider .thumb.modified {
+.root .thumb.modified {
     background-color: var(--color-modified);
 }
 
-.bv.slider .track {
+.root .track {
     position: relative;
     border-left: 1px solid var(--color-text);
     border-right: 1px solid var(--color-text);
@@ -35,7 +35,7 @@
     user-select: none;
 }
 
-.bv.slider .track::before {
+.root .track::before {
     content: '';
     position: absolute;
     top: 50%;
@@ -47,13 +47,13 @@
     pointer-events: none;
 }
 
-.slider-ticks {
+.ticks {
     position: absolute;
     inset: 0;
     pointer-events: none;
 }
 
-.slider-tick {
+.tick {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -62,8 +62,8 @@
     pointer-events: none;
 }
 
-.slider-tick::before,
-.slider-tick::after {
+.tick::before,
+.tick::after {
     content: '';
     position: absolute;
     left: 0;
@@ -73,34 +73,34 @@
     opacity: 0.5;
 }
 
-.slider-tick::before {
+.tick::before {
     top: 0;
 }
 
-.slider-tick::after {
+.tick::after {
     bottom: 0;
 }
 
-.bv.slider.selected:focus {
+.root.selected:focus {
     outline: none;
 }
 
-.bv.slider.selected .track {
+.root.selected .track {
     background-color: transparent;
 }
 
-.bv.slider .thumb.default {
+.root .thumb.default {
     background-color: var(--color-border-hover);
     opacity: 0.8;
     pointer-events: none;
 }
 
-.bv.slider.disabled {
+.root.disabled {
     opacity: 0.5;
     pointer-events: none;
     cursor: not-allowed;
 }
 
-.bv.slider.disabled .track {
+.root.disabled .track {
     cursor: not-allowed;
 }

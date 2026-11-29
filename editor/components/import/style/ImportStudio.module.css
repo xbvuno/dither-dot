@@ -1,6 +1,6 @@
 /* 3-Column Layout for Import Route: Resizable Media | Flex Preview | Fixed 16rem Templates */
-main.import-3col-layout,
-.import-3col-layout {
+main.layout-3col,
+.layout-3col {
   display: flex !important;
   flex-direction: row;
   flex: 1;
@@ -12,7 +12,7 @@ main.import-3col-layout,
   background-color: var(--color-bg);
 }
 
-.import-col {
+.col {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -24,11 +24,11 @@ main.import-3col-layout,
   position: relative;
 }
 
-.import-col:last-child {
+.col:last-child {
   border-right: none;
 }
 
-.import-col-media {
+.col-media {
   width: 32rem;
   min-width: 20rem;
   max-width: 48rem;
@@ -37,13 +37,13 @@ main.import-3col-layout,
   overflow: visible;
 }
 
-.import-col-preview {
+.col-preview {
   flex: 1 1 0%;
   min-width: 0;
   overflow: hidden;
 }
 
-.import-col-templates {
+.col-templates {
   width: 16rem;
   min-width: 16rem;
   max-width: 16rem;
@@ -52,7 +52,7 @@ main.import-3col-layout,
 }
 
 /* Column 1 Resize Handle (Internal) */
-.import-col-media .resize-handle {
+.col-media .resize-handle {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -67,23 +67,23 @@ main.import-3col-layout,
   justify-content: center;
 }
 
-.import-col-media .resize-handle::before {
+.col-media .resize-handle::before {
   content: '';
   width: 1px;
   height: 2.8rem;
   background: color-mix(in srgb, var(--color-text) 34%, transparent);
 }
 
-.import-col-media .resize-handle:hover {
+.col-media .resize-handle:hover {
   background-color: var(--color-hover);
 }
 
-.import-col-media .resize-handle:hover::before,
-.import-col-media .resize-handle.dragging::before {
+.col-media .resize-handle:hover::before,
+.col-media .resize-handle.dragging::before {
   opacity: 1;
 }
 
-.import-col-header {
+.col-header {
   height: 42px;
   padding: 0 14px;
   display: flex;
@@ -97,7 +97,7 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-col-title {
+.col-title {
   font-size: 16px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -111,7 +111,7 @@ main.import-3col-layout,
   flex: 1 1 auto;
 }
 
-.import-col-badge {
+.col-badge {
   font-size: 14px;
   color: var(--color-success);
   font-weight: 400;
@@ -124,7 +124,7 @@ main.import-3col-layout,
   flex-shrink: 0;
 }
 
-.import-col-content {
+.col-content {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -135,9 +135,9 @@ main.import-3col-layout,
   gap: 14px;
 }
 
-.import-col-content p,
-.import-media-gallery-group p,
-.import-media-bottom-group p {
+.col-content p,
+.gallery-group p,
+.bottom-group p {
   font-size: 14px !important;
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -145,7 +145,7 @@ main.import-3col-layout,
   text-transform: uppercase;
 }
 
-.import-col-content--media {
+.content-media {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -153,7 +153,7 @@ main.import-3col-layout,
   min-height: 0;
 }
 
-.import-media-top-group {
+.top-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -162,7 +162,7 @@ main.import-3col-layout,
 }
 
 /* Dropzone: fixed height 12rem */
-.import-route-dropzone {
+.dropzone {
   border: 2px dashed var(--color-border);
   padding: 14px;
   text-align: center;
@@ -182,14 +182,14 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-dropzone.active,
-.import-route-dropzone:hover {
+.dropzone.active,
+.dropzone:hover {
   border-color: var(--color-text);
   color: var(--color-text);
   background: var(--color-bg-subtle-hover);
 }
 
-.import-route-actions-grid {
+.actions-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
@@ -223,7 +223,7 @@ main.import-3col-layout,
 }
 
 /* Full-width Media Preview: Priority vertical expansion, complete image visibility (object-fit: contain), and clean footer */
-.import-route-media-preview-card {
+.media-card {
   display: flex;
   flex-direction: column;
   width: calc(100% + 28px);
@@ -238,7 +238,7 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-media-canvas-wrap {
+.media-canvas {
   position: relative;
   width: 100%;
   flex: 1 1 0%;
@@ -261,7 +261,7 @@ main.import-3col-layout,
   border: none;
 }
 
-.import-route-preview-large-img {
+.preview-img {
   position: absolute;
   top: 0;
   left: 0;
@@ -272,7 +272,7 @@ main.import-3col-layout,
   display: block;
 }
 
-.import-route-media-footer {
+.media-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -285,7 +285,7 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-media-name {
+.media-name {
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -296,7 +296,7 @@ main.import-3col-layout,
   min-width: 0;
 }
 
-.import-route-media-type {
+.media-type {
   font-size: 14px;
   font-weight: 400;
   color: var(--color-text-muted);
@@ -305,8 +305,8 @@ main.import-3col-layout,
   flex-shrink: 0;
 }
 
-.import-media-gallery-group,
-.import-media-bottom-group {
+.gallery-group,
+.bottom-group {
   margin-top: 0;
   display: flex;
   flex-direction: column;
@@ -316,15 +316,15 @@ main.import-3col-layout,
 }
 
 /* Preset & History Gallery Grid (Wrapped items placed right under input) */
-.import-route-presets-grid,
-.import-route-presets-row {
+.presets-grid,
+.presets-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 8px;
   width: 100%;
 }
 
-.import-route-preset-item {
+.preset-item {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -341,17 +341,17 @@ main.import-3col-layout,
   overflow: hidden;
 }
 
-.import-route-preset-item:hover {
+.preset-item:hover {
   border-color: var(--color-border-hover);
   background: var(--color-surface-hover);
 }
 
-.import-route-preset-item.selected {
+.preset-item.selected {
   border-color: var(--btn-border-active);
   background: var(--color-bg-subtle-hover);
 }
 
-.import-preset-gif-badge {
+.gif-badge {
   position: absolute;
   top: 3px;
   right: 3px;
@@ -369,7 +369,7 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-history-btn {
+.history-btn {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -385,7 +385,7 @@ main.import-3col-layout,
   overflow: hidden;
 }
 
-.import-route-preset-thumb {
+.preset-thumb {
   width: 100%;
   aspect-ratio: 1 / 1;
   height: auto;
@@ -396,7 +396,7 @@ main.import-3col-layout,
   display: block;
 }
 
-.import-route-preset-label {
+.preset-label {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -413,11 +413,11 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-history-item {
+.history-item {
   position: relative;
 }
 
-.import-history-delete-btn {
+.delete-btn {
   position: absolute;
   top: 3px;
   left: 3px;
@@ -438,29 +438,29 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-history-item:hover .import-history-delete-btn,
-.import-history-delete-btn:hover,
-.import-history-delete-btn:focus,
-.import-history-delete-btn:focus-visible {
+.history-item:hover .delete-btn,
+.delete-btn:hover,
+.delete-btn:focus,
+.delete-btn:focus-visible {
   opacity: 1 !important;
   pointer-events: auto;
 }
 
-.import-history-delete-btn:hover {
+.delete-btn:hover {
   background: var(--color-bg, #12120F);
   color: var(--color-text, #EEEEDF);
   border-color: var(--color-border-hover);
 }
 
 /* Templates List in Column 3 (16rem vertical stack) */
-.import-route-templates-list {
+.templates-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
 }
 
-.import-route-template-card {
+.template-card {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -476,18 +476,18 @@ main.import-3col-layout,
   overflow: hidden;
 }
 
-.import-route-template-card:hover {
+.template-card:hover {
   border-color: var(--color-border-hover);
   background: var(--color-surface-hover);
 }
 
-.import-route-template-card.selected {
+.template-card.selected {
   border-color: var(--color-text);
   box-shadow: 0 0 0 1px var(--color-text);
   background: var(--color-bg-subtle-hover);
 }
 
-.import-route-template-preview-wrap {
+.template-wrap {
   position: relative;
   width: 100%;
   height: 84px;
@@ -508,7 +508,7 @@ main.import-3col-layout,
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-.import-route-template-preview-img {
+.template-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -518,12 +518,12 @@ main.import-3col-layout,
   transition: opacity 0.2s ease, filter 0.2s ease;
 }
 
-.import-route-template-preview-img.placeholder {
+.template-img.placeholder {
   filter: grayscale(100%) contrast(1.15) brightness(0.85);
   opacity: 0.65;
 }
 
-.import-route-template-bottom {
+.template-bottom {
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
@@ -532,7 +532,7 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.import-route-template-name {
+.template-name {
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -545,7 +545,7 @@ main.import-3col-layout,
   text-transform: uppercase;
 }
 
-.import-route-template-author {
+.template-author {
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -558,7 +558,7 @@ main.import-3col-layout,
 }
 
 /* Template Card Context Menu */
-.template-context-menu {
+.ctx-menu {
   position: fixed;
   z-index: 10000;
   background: var(--color-floating-bg, rgba(0, 0, 0, 0.85));
@@ -573,10 +573,10 @@ main.import-3col-layout,
   gap: 2px;
   font-family: var(--font-mono);
   box-sizing: border-box;
-  animation: template-context-fade 0.08s ease-out;
+  animation: ctx-fade 0.08s ease-out;
 }
 
-@keyframes template-context-fade {
+@keyframes ctx-fade {
   from {
     opacity: 0;
     transform: scale(0.97);
@@ -587,7 +587,7 @@ main.import-3col-layout,
   }
 }
 
-.template-context-menu-item {
+.ctx-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -607,19 +607,19 @@ main.import-3col-layout,
   box-sizing: border-box;
 }
 
-.template-context-menu-item:hover,
-.template-context-menu-item:focus-visible {
+.ctx-item:hover,
+.ctx-item:focus-visible {
   background: var(--color-hover);
   color: var(--color-text);
   outline: none;
 }
 
-.template-context-menu-item svg {
+.ctx-item svg {
   flex-shrink: 0;
 }
 
 /* Column 2: Preview Container & Launch Footer */
-.import-preview-container {
+.preview-box {
   flex: 1;
   min-height: 0;
   position: relative;
@@ -628,7 +628,7 @@ main.import-3col-layout,
   background-color: var(--color-bg);
 }
 
-.import-preview-source-wrap {
+.source-wrap {
   flex: 1 1 50%;
   min-height: 0;
   display: flex;
@@ -638,8 +638,8 @@ main.import-3col-layout,
   overflow: hidden;
 }
 
-.import-preview-source-canvas,
-.import-preview-dither-canvas {
+.source-canvas,
+.dither-canvas {
   position: relative;
   width: 100%;
   flex: 1;
@@ -660,7 +660,7 @@ main.import-3col-layout,
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-.import-preview-badge {
+.preview-badge {
   position: absolute;
   top: 0.75rem;
   left: 0.75rem;
@@ -681,7 +681,7 @@ main.import-3col-layout,
   line-height: 1.2;
 }
 
-.import-preview-canvas-wrap {
+.canvas-wrap {
   flex: 1 1 50%;
   min-height: 0;
   position: relative;
@@ -690,7 +690,7 @@ main.import-3col-layout,
   flex-direction: column;
 }
 
-.import-preview-empty-state {
+.empty-state {
   position: absolute;
   inset: 0;
   display: flex;
@@ -704,20 +704,20 @@ main.import-3col-layout,
   font-family: var(--font-mono);
 }
 
-.import-preview-empty-state p {
+.empty-state p {
   font-size: 16px;
   font-weight: 400;
   letter-spacing: 0.1em;
   margin: 0;
 }
 
-.import-preview-empty-state span {
+.empty-state span {
   font-size: 14px;
   font-weight: 400;
   opacity: 0.7;
 }
 
-.import-recent-clear-btn {
+.clear-btn {
   background: none;
   border: none;
   color: var(--color-text-subtle);
@@ -731,16 +731,16 @@ main.import-3col-layout,
   transition: color 0.15s ease;
 }
 
-.import-recent-clear-btn span {
+.clear-btn span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.import-recent-clear-btn:hover {
+.clear-btn:hover {
   color: var(--color-text);
 }
 
-.import-preview-back-link {
+.back-link {
   background: none;
   border: none;
   color: var(--color-text-subtle);
@@ -756,6 +756,6 @@ main.import-3col-layout,
   flex-shrink: 0;
 }
 
-.import-preview-back-link:hover {
+.back-link:hover {
   color: var(--color-text);
 }

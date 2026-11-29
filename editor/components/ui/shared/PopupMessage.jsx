@@ -32,12 +32,12 @@ export default function PopupMessage() {
 
   return (
     <div
-      className={`${styles['popup-message-overlay']} ${styles[`popup-message--${type}`] || ''} ${styles[`popup-message--${animState}`] || ''}`}
+      className={`${styles.overlay} ${styles[type] || ''} ${styles[animState] || ''}`}
       role='status'
       aria-live='polite'
       onClick={hidePopup}
     >
-      <span className={styles['popup-message-text']}>{renderedMessage}</span>
+      <span className={styles.text}>{renderedMessage}</span>
     </div>
   );
 }

@@ -449,7 +449,7 @@ export default function Slider({
   return (
     <div
       ref={containerRef}
-      className={`${styles.bv} ${styles.slider}${isSelected ? ` ${styles.selected}` : ''}${disabled ? ` ${styles.disabled}` : ''}`}
+      className={`${styles.root}${isSelected ? ` ${styles.selected}` : ''}${disabled ? ` ${styles.disabled}` : ''}`}
       role="slider"
       aria-label={ariaLabel}
       aria-valuemin={numMin}
@@ -466,11 +466,11 @@ export default function Slider({
         ref={trackRef}
         onDoubleClick={disabled ? undefined : handleReset}
       >
-        <div className={styles['slider-ticks']} aria-hidden="true">
+        <div className={styles.ticks} aria-hidden="true">
           {ticks.map((pct, idx) => (
             <div
               key={idx}
-              className={styles['slider-tick']}
+              className={styles.tick}
               style={{ left: `${pct}%` }}
             />
           ))}

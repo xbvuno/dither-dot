@@ -181,14 +181,14 @@ export default function GifTimeline() {
       startY = e.clientY;
       startHeight = shell.getBoundingClientRect().height;
       handle.classList.add('dragging');
-      root?.classList.add(styles['is-resizing-timeline']);
+      root?.classList.add(styles.resizing);
     };
 
     const stopResize = () => {
       if (!isResizing) return;
       isResizing = false;
       handle.classList.remove('dragging');
-      root?.classList.remove(styles['is-resizing-timeline']);
+      root?.classList.remove(styles.resizing);
 
       if (frameId !== null) {
         window.cancelAnimationFrame(frameId);
@@ -249,7 +249,7 @@ export default function GifTimeline() {
         afterLayoutFrameId = null;
       }
       stopResize();
-      root?.classList.remove(styles['is-resizing-timeline']);
+      root?.classList.remove(styles.resizing);
     };
   }, [frames.length]);
 
@@ -285,7 +285,7 @@ export default function GifTimeline() {
     const strip = stripRef.current;
     if (!strip) return;
 
-    const activeFrame = strip.querySelector(`.${styles['gif-frame-btn']}.${styles.active}`);
+    const activeFrame = strip.querySelector(`.${styles['frame-btn']}.${styles.active}`);
     if (!activeFrame) return;
 
     const frameId = window.requestAnimationFrame(() => {
@@ -355,18 +355,18 @@ export default function GifTimeline() {
   };
 
   return (
-    <div ref={timelineRef} className={`${styles['gif-timeline-shell']}${decoding ? ` ${styles['gif-timeline-shell--decoding']}` : ''}`}>
-      <section ref={timelineContentRef} className={styles['gif-timeline']} aria-label='GIF TIMELINE'>
+    <div ref={timelineRef} className={`${styles.shell}${decoding ? ` ${styles['shell-decoding']}` : ''}`}>
+      <section ref={timelineContentRef} className={styles.root} aria-label='GIF TIMELINE'>
         <div
           ref={resizeHandleRef}
-          className={styles['gif-timeline-resize-handle']}
+          className={styles.handle}
           role='separator'
           aria-label='Resize GIF timeline'
         />
-        <div ref={controlsRef} className={styles['gif-timeline-controls']}>
+        <div ref={controlsRef} className={styles.controls}>
           <button
             type='button'
-            className={`${controlStyles['bv-option-btn']} ${styles['gif-timeline-btn']} ${styles['gif-timeline-icon-btn']}`}
+            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}`}
             onClick={goToPreviousFrame}
             aria-label='Previous frame'
             title='PREVIOUS FRAME'
@@ -377,7 +377,7 @@ export default function GifTimeline() {
 
           <button
             type='button'
-            className={`${controlStyles['bv-option-btn']} ${styles['gif-timeline-btn']} ${styles['gif-timeline-icon-btn']}`}
+            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}`}
             onClick={stopAndReset}
             aria-label='Stop and go to first frame'
             title='STOP AND RESET'
@@ -388,7 +388,7 @@ export default function GifTimeline() {
 
           <button
             type='button'
-            className={`${controlStyles['bv-option-btn']} ${styles['gif-timeline-btn']} ${styles['gif-timeline-icon-btn']}${playing ? ` ${controlStyles.active}` : ''}`}
+            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}${playing ? ` ${controlStyles.active}` : ''}`}
             onClick={() => setPlaying(!playing)}
             aria-label={playing ? 'Pause GIF playback' : 'Play GIF playback'}
             title={playing ? 'PAUSE' : 'PLAY'}
@@ -399,7 +399,7 @@ export default function GifTimeline() {
 
           <button
             type='button'
-            className={`${controlStyles['bv-option-btn']} ${styles['gif-timeline-btn']} ${styles['gif-timeline-icon-btn']}`}
+            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}`}
             onClick={goToNextFrame}
             aria-label='Next frame'
             title='NEXT FRAME'
@@ -408,14 +408,14 @@ export default function GifTimeline() {
             <SkipForward size={14} strokeWidth={2} />
           </button>
 
-          <span className={`${styles['gif-timeline-label']} ${styles['gif-frame-counter']}${decoding ? ` ${styles['gif-decoding-label']}` : ''}`}>
+          <span className={`${styles.label} ${styles.counter}${decoding ? ` ${styles['decoding-label']}` : ''}`}>
             {decoding ? 'DECODING...' : `${currentFrameIndex + 1} / ${totalFrames} | R: ${totalFrames > 0 ? Math.round((frameStates.filter((s) => s === 'done').length / totalFrames) * 100) : 0}%`}
           </span>
 
-          <label htmlFor='gif-playback-delay' className={`${styles['gif-delay-wrap']} ${styles['gif-delay-wrap--right']}${decoding ? ' disabled' : ''}`}>
-            <span className={styles['gif-timeline-label']}>DELAY (MS)</span>
+          <label htmlFor='gif-playback-delay' className={`${styles['delay-wrap']} ${styles['delay-right']}${decoding ? ' disabled' : ''}`}>
+            <span className={styles.label}>DELAY (MS)</span>
             <input
-              className={styles['gif-delay-input']}
+              className={styles['delay-input']}
               type='number'
               name='playbackDelay'
               id='gif-playback-delay'
@@ -431,7 +431,7 @@ export default function GifTimeline() {
         </div>
 
         {decoding ? null : (
-          <div ref={stripRef} className={styles['gif-frame-strip']}>
+          <div ref={stripRef} className={styles.strip}>
             {frames.map((_, index) => {
               const isLoaded = Boolean(frames[index]);
               const state = frameStates[index] || 'pending';
@@ -443,7 +443,7 @@ export default function GifTimeline() {
                 <button
                   key={`gif-frame-${index}`}
                   type='button'
-                  className={`${styles['gif-frame-btn']}${isActive ? ` ${styles.active}` : ''}${state === 'pending' ? ` ${styles['gif-frame-btn--pending']}` : ''}${!isLoaded ? ` ${styles['gif-frame-btn--unloaded']}` : ''}`}
+                  className={`${styles['frame-btn']}${isActive ? ` ${styles.active}` : ''}${state === 'pending' ? ` ${styles['frame-pending']}` : ''}${!isLoaded ? ` ${styles['frame-unloaded']}` : ''}`}
                   disabled={!isLoaded}
                   onClick={() => {
                     if (!isLoaded) return;
@@ -454,8 +454,8 @@ export default function GifTimeline() {
                   aria-label={`FRAME ${index + 1}`}
                 >
                   {thumb && <img src={thumb} alt='' draggable={false} />}
-                  <span className={styles['gif-frame-index']}>{index + 1}</span>
-                  <span className={`${styles['gif-frame-state']} ${styles[`gif-frame-state--${state}`] || ''}`} aria-label={stateLabel}>
+                  <span className={styles['frame-index']}>{index + 1}</span>
+                  <span className={`${styles['frame-state']} ${styles[`state-${state}`] || ''}`} aria-label={stateLabel}>
                     {state === 'done' ? <Check size={9} strokeWidth={3} /> : state === 'pending' ? 'P' : 'R'}
                   </span>
                 </button>

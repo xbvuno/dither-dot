@@ -1,15 +1,15 @@
-.histogram-section {
+.section {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
 
-.histogram-container {
+.wrap {
   width: 100%;
   box-sizing: border-box;
 }
 
-.histogram-canvas {
+.canvas {
   display: block;
   width: 100%;
   height: 64px;

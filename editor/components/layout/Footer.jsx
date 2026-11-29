@@ -91,7 +91,7 @@ export default function Footer() {
 
   const updateTooltipPosition = () => {
     const aside = document.querySelector('aside');
-    const timelineShell = document.querySelector(`.${gifStyles['gif-timeline-shell']}`);
+    const timelineShell = document.querySelector(`.${gifStyles.shell}`);
     const footerNode = timingRef.current?.closest('footer');
 
     const asideRect = aside?.getBoundingClientRect();
@@ -133,9 +133,9 @@ export default function Footer() {
     window.addEventListener('scroll', handleWindowChange, true);
 
     const aside = document.querySelector('aside');
-    const timelineShell = document.querySelector(`.${gifStyles['gif-timeline-shell']}`);
+    const timelineShell = document.querySelector(`.${gifStyles.shell}`);
     const footerNode = timingRef.current?.closest('footer');
-    const resizableShell = document.querySelector(`.${asideStyles['resizable-shell']}`);
+    const resizableShell = document.querySelector(`.${asideStyles.shell}`);
 
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -188,11 +188,11 @@ export default function Footer() {
       : (isProcessing ? (processingLabel || 'PROCESSING...') : ''));
 
   return (
-    <footer className={`${styles['app-footer']}${webcamActive ? ' is-camera-active' : ''}`}>
-      <div className={styles['app-footer-left']}>
+    <footer className={`${styles.footer}${webcamActive ? ` ${styles['camera-active']}` : ''}`}>
+      <div className={styles.left}>
         <button
           type="button"
-          className={`${styles['footer-preview-btn']}${previewingOriginal ? ` ${styles['footer-preview-btn--active']}` : ''}`}
+          className={`${styles['preview-btn']}${previewingOriginal ? ` ${styles['preview-active']}` : ''}`}
           onMouseDown={() => setPreviewingOriginal(true)}
           onMouseUp={() => setPreviewingOriginal(false)}
           onMouseLeave={() => setPreviewingOriginal(false)}
@@ -202,7 +202,7 @@ export default function Footer() {
 
         <div
           ref={timingRef}
-          className={`${styles['pipeline-timing']}${showBusyState ? ` ${styles['pipeline-timing--busy']}` : ''}`}
+          className={`${styles.timing}${showBusyState ? ` ${styles.busy}` : ''}`}
           onMouseEnter={handleTimingHover}
           onMouseLeave={handleTimingLeave}
         >
@@ -211,7 +211,7 @@ export default function Footer() {
             {statusSuffix && (
               <>
                 {' | '}
-                <span className={activePhaseLabel ? styles['pipeline-timing-active-phase'] : ''}>
+                <span className={activePhaseLabel ? styles['active-phase'] : ''}>
                   {statusSuffix}
                 </span>
               </>
@@ -220,7 +220,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <span className={styles['app-footer-status']}>
+      <span className={styles.status}>
         {previewingOriginal
           ? `${displayOriginalWidth} x ${displayOriginalHeight} | COLORS: ${displayColorCount}`
           : `${displayWidth} x ${displayHeight} | COLORS: ${displayColorCount}${webcamActive ? ` | FPS: ${webcamFps}` : ''}`}

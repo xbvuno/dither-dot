@@ -1,4 +1,4 @@
-.palette-modal-overlay {
+.overlay {
   position: fixed;
   inset: 0;
   background: var(--color-backdrop);
@@ -20,7 +20,7 @@
   }
 }
 
-.palette-modal-dialog {
+.dialog {
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   padding: 1.25rem 1.4rem;
@@ -34,7 +34,7 @@
   overflow-y: auto;
 }
 
-.palette-modal-header {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -43,7 +43,7 @@
   padding-bottom: 0.6rem;
 }
 
-.palette-modal-title {
+.title {
   margin: 0;
   font-size: 1.15rem;
   letter-spacing: 0.08em;
@@ -52,13 +52,13 @@
   color: var(--color-text);
 }
 
-.palette-modal-badge-group {
+.badge-group {
   display: flex;
   align-items: center;
   gap: 0.4rem;
 }
 
-.palette-modal-format-badge {
+.format-badge {
   font-size: 0.65rem;
   letter-spacing: 0.06em;
   padding: 0.18rem 0.45rem;
@@ -68,13 +68,13 @@
   text-transform: uppercase;
 }
 
-.palette-modal-format-badge.detected {
+.format-badge.detected {
   border-color: var(--color-text);
   color: var(--color-text);
   background: var(--color-bg-subtle-hover);
 }
 
-.palette-modal-close-btn {
+.close-btn {
   border: none;
   background: transparent;
   color: var(--color-text-muted);
@@ -85,11 +85,11 @@
   transition: color 0.15s ease;
 }
 
-.palette-modal-close-btn:hover {
+.close-btn:hover {
   color: var(--color-text);
 }
 
-.palette-modal-dropzone {
+.dropzone {
   border: 1px dashed var(--color-border);
   background: var(--color-bg-subtle);
   padding: 0.75rem 0.6rem;
@@ -101,12 +101,12 @@
   cursor: pointer;
 }
 
-.palette-modal-dropzone.dragging {
+.dropzone.dragging {
   background: var(--color-bg-subtle-hover);
   border-color: var(--color-border-focus);
 }
 
-.palette-modal-drop-hint {
+.drop-hint {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -115,7 +115,7 @@
   color: var(--color-text-subtle);
 }
 
-.palette-modal-dropzone .palette-modal-dropzone-btn {
+.dropzone .dropzone-btn {
   font-size: 0.7rem;
   padding: 0.25rem 0.6rem;
   display: inline-flex;
@@ -124,13 +124,13 @@
   flex-shrink: 0;
 }
 
-.palette-modal-textarea-wrap {
+.textarea-wrap {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
 }
 
-.palette-modal-textarea {
+.textarea {
   width: 100%;
   height: 6.5rem;
   background: var(--input-surface);
@@ -145,17 +145,17 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.palette-modal-textarea:focus {
+.textarea:focus {
   border-color: var(--color-border-focus);
   background: var(--input-surface-focus);
 }
 
-.palette-modal-textarea::placeholder {
+.textarea::placeholder {
   color: var(--color-text-muted);
   opacity: 0.6;
 }
 
-.palette-modal-info-row {
+.info-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -164,19 +164,19 @@
   color: var(--color-text-subtle);
 }
 
-.palette-modal-name-row {
+.name-row {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
 }
 
-.palette-modal-name-row label {
+.name-row label {
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   color: var(--color-text-subtle);
 }
 
-.palette-name-input {
+.name-input {
   width: 100%;
   min-width: 0;
   font-size: 1rem;
@@ -184,7 +184,7 @@
   padding: 0.35rem 0.6rem;
 }
 
-.palette-modal-preview-section {
+.preview-section {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -192,7 +192,7 @@
   padding-top: 0.6rem;
 }
 
-.palette-modal-preview-head {
+.preview-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -201,7 +201,7 @@
   color: var(--color-text-subtle);
 }
 
-.palette-modal-swatches-grid {
+.swatches-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
   gap: 0.3rem;
@@ -210,7 +210,7 @@
   padding: 0.2rem 0;
 }
 
-.palette-modal-swatch {
+.swatch {
   height: 1.6rem;
   border: 1px solid var(--color-border-subtle);
   display: flex;
@@ -222,7 +222,7 @@
   text-transform: uppercase;
 }
 
-.palette-modal-error {
+.error {
   font-size: 0.72rem;
   color: var(--color-danger-text);
   background: var(--color-danger-bg-hover);
@@ -230,7 +230,7 @@
   padding: 0.35rem 0.55rem;
 }
 
-.palette-modal-actions {
+.actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -240,7 +240,7 @@
   padding-top: 0.8rem;
 }
 
-.palette-modal-actions .palette-modal-action-btn {
+.actions .action-btn {
   padding: 0.4rem 0.9rem;
   font-size: 0.74rem;
 }

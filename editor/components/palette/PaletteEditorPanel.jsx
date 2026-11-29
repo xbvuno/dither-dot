@@ -18,11 +18,11 @@ export default function PaletteEditorPanel({
   const singleColor = isSingle ? selectedColors[0] : null;
 
   return createPortal(
-    <div className={styles['palette-editor-panel']}>
+    <div className={styles.panel}>
       {/* Header */}
-      <div className={styles['palette-editor-header']}>
-        <div className={styles['palette-editor-header-actions']}>
-          <span className={styles['palette-editor-title']}>
+      <div className={styles.header}>
+        <div className={styles['header-actions']}>
+          <span className={styles.title}>
             COLOR EDITOR
           </span>
         </div>
@@ -30,7 +30,7 @@ export default function PaletteEditorPanel({
           {onResetSelection && (
             <button
               type="button"
-              className={styles['palette-editor-close-btn']}
+              className={styles['close-btn']}
               onClick={onResetSelection}
               title="Reset selection"
               aria-label="Reset selection"
@@ -40,7 +40,7 @@ export default function PaletteEditorPanel({
           )}
           <button
             type="button"
-            className={styles['palette-editor-close-btn']}
+            className={styles['close-btn']}
             onClick={onClose}
             title="Close editor"
             aria-label="Close editor"
@@ -51,7 +51,7 @@ export default function PaletteEditorPanel({
       </div>
 
       {/* Scrollable Content (All tools visible directly) */}
-      <div className={styles['palette-editor-content']}>
+      <div className={styles.content}>
         {isSingle && singleColor && (
           <SingleColorEditor
             key={`${singleColor.id}-${singleColor.originalHex || singleColor.hex}`}

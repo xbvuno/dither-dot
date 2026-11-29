@@ -90,10 +90,10 @@ export default function Histogram() {
   }, []);
 
   return (
-    <div className={styles['histogram-container']}>
+    <div className={styles.wrap}>
       <canvas
         ref={canvasRef}
-        className={styles['histogram-canvas']}
+        className={styles.canvas}
         width={256}
         height={64}
         aria-label="RGB histogram of the processed image before dithering"

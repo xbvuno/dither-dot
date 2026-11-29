@@ -75,7 +75,7 @@ export default function OptionGroup({
 
   return (
     <div
-      className={`${controlStyles['bv-option-group']} ${className}`.trim()}
+      className={`${controlStyles.group} ${className}`.trim()}
       role="radiogroup"
       aria-label={ariaLabel}
     >
@@ -92,7 +92,7 @@ export default function OptionGroup({
             aria-checked={isActive}
             disabled={isOptDisabled}
             title={opt.title}
-            className={`${controlStyles['bv-option-btn']}${isActive ? ` ${controlStyles.active}` : ''}`}
+            className={`${controlStyles.btn}${isActive ? ` ${controlStyles.active}` : ''}`}
             onClick={() => {
               if (!isOptDisabled && onChange) {
                 onChange(opt.value);

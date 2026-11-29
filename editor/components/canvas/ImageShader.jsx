@@ -18,10 +18,10 @@ export default function ShaderImage({ sourceImg }) {
   }, [sourceImg]);
 
   return (
-    <div className={styles['render-host']} id='render'>
+    <div className={styles.host} id='render'>
       <div
         ref={canvasHostRef}
-        className={styles['render-canvas-layer']}
+        className={styles.layer}
         style={{
           visibility: 'visible',
           opacity: 1,

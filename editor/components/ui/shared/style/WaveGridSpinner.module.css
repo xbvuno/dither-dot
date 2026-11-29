@@ -1,4 +1,4 @@
-.dither-loader-spinner {
+.root {
   width: 140px;
   max-width: 80%;
   height: auto;
@@ -121,26 +121,26 @@
   95.652%, 100% { opacity: 1; visibility: visible; }
 }
 
-.dither-loader-spinner .gd-f-0 { animation: anim_frame_0 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-1 { animation: anim_frame_1 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-2 { animation: anim_frame_2 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-3 { animation: anim_frame_3 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-4 { animation: anim_frame_4 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-5 { animation: anim_frame_5 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-6 { animation: anim_frame_6 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-7 { animation: anim_frame_7 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-8 { animation: anim_frame_8 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-9 { animation: anim_frame_9 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-10 { animation: anim_frame_10 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-11 { animation: anim_frame_11 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-12 { animation: anim_frame_12 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-13 { animation: anim_frame_13 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-14 { animation: anim_frame_14 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-15 { animation: anim_frame_15 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-16 { animation: anim_frame_16 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-17 { animation: anim_frame_17 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-18 { animation: anim_frame_18 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-19 { animation: anim_frame_19 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-20 { animation: anim_frame_20 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-21 { animation: anim_frame_21 1.917s infinite step-end; opacity: 0; }
-.dither-loader-spinner .gd-f-22 { animation: anim_frame_22 1.917s infinite step-end; opacity: 0; }
+.root .f-0 { animation: anim_frame_0 1.917s infinite step-end; opacity: 0; }
+.root .f-1 { animation: anim_frame_1 1.917s infinite step-end; opacity: 0; }
+.root .f-2 { animation: anim_frame_2 1.917s infinite step-end; opacity: 0; }
+.root .f-3 { animation: anim_frame_3 1.917s infinite step-end; opacity: 0; }
+.root .f-4 { animation: anim_frame_4 1.917s infinite step-end; opacity: 0; }
+.root .f-5 { animation: anim_frame_5 1.917s infinite step-end; opacity: 0; }
+.root .f-6 { animation: anim_frame_6 1.917s infinite step-end; opacity: 0; }
+.root .f-7 { animation: anim_frame_7 1.917s infinite step-end; opacity: 0; }
+.root .f-8 { animation: anim_frame_8 1.917s infinite step-end; opacity: 0; }
+.root .f-9 { animation: anim_frame_9 1.917s infinite step-end; opacity: 0; }
+.root .f-10 { animation: anim_frame_10 1.917s infinite step-end; opacity: 0; }
+.root .f-11 { animation: anim_frame_11 1.917s infinite step-end; opacity: 0; }
+.root .f-12 { animation: anim_frame_12 1.917s infinite step-end; opacity: 0; }
+.root .f-13 { animation: anim_frame_13 1.917s infinite step-end; opacity: 0; }
+.root .f-14 { animation: anim_frame_14 1.917s infinite step-end; opacity: 0; }
+.root .f-15 { animation: anim_frame_15 1.917s infinite step-end; opacity: 0; }
+.root .f-16 { animation: anim_frame_16 1.917s infinite step-end; opacity: 0; }
+.root .f-17 { animation: anim_frame_17 1.917s infinite step-end; opacity: 0; }
+.root .f-18 { animation: anim_frame_18 1.917s infinite step-end; opacity: 0; }
+.root .f-19 { animation: anim_frame_19 1.917s infinite step-end; opacity: 0; }
+.root .f-20 { animation: anim_frame_20 1.917s infinite step-end; opacity: 0; }
+.root .f-21 { animation: anim_frame_21 1.917s infinite step-end; opacity: 0; }
+.root .f-22 { animation: anim_frame_22 1.917s infinite step-end; opacity: 0; }

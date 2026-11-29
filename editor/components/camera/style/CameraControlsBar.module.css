@@ -1,4 +1,4 @@
-.camera-controls-bar {
+.bar {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -13,7 +13,7 @@
   z-index: 10;
 }
 
-.camera-snap-btn {
+.snap-btn {
   height: 2.0rem;
   padding: 0 0.85rem;
   justify-content: center;
@@ -27,17 +27,17 @@
   order: 1;
 }
 
-.camera-snap-btn:hover:not(:disabled) {
+.snap-btn:hover:not(:disabled) {
   background-color: var(--btn-bg-hover);
   border-color: var(--color-border-hover);
 }
 
-.camera-snap-btn:disabled {
+.snap-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.camera-torch-btn {
+.torch-btn {
   height: 2.0rem;
   padding: 0 0.6rem;
   justify-content: center;
@@ -51,18 +51,18 @@
   order: 2;
 }
 
-.camera-torch-btn:hover {
+.torch-btn:hover {
   background-color: var(--btn-bg-hover);
   border-color: var(--color-border-hover);
 }
 
-.camera-torch-btn.active {
+.torch-btn.active {
   background-color: var(--btn-bg-hover);
   border-color: var(--color-text);
   color: #f59e0b;
 }
 
-.camera-shoots-label {
+.shoots-label {
   margin: 0;
   user-select: none;
   order: 3;

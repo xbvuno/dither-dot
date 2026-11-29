@@ -1,4 +1,4 @@
-.gallery-thumb {
+.thumb {
   position: relative;
   width: 100%;
   height: 100%;
@@ -10,17 +10,17 @@
   transition: border-color 0.12s ease;
 }
 
-.gallery-thumb-wrap {
+.wrap {
   position: relative;
   width: var(--gallery-thumb-size);
   height: var(--gallery-thumb-size);
 }
 
-.gallery-thumb:hover {
+.thumb:hover {
   border-color: var(--color-border-hover);
 }
 
-.gallery-thumb img {
+.thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -28,7 +28,7 @@
   image-rendering: pixelated;
 }
 
-.gallery-thumb-label {
+.label {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -46,17 +46,17 @@
   text-overflow: ellipsis;
 }
 
-.gallery-thumb:hover .gallery-thumb-label,
-.gallery-thumb--active .gallery-thumb-label {
+.thumb:hover .label,
+.thumb-active .label {
   opacity: 1;
 }
 
-.gallery-thumb--active {
+.thumb-active {
   border-color: var(--color-text);
   border-width: 2px;
 }
 
-.gallery-thumb-delete {
+.delete-btn {
   position: absolute;
   top: 0.22rem;
   right: 0.22rem;
@@ -74,28 +74,28 @@
   transition: opacity 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.gallery-thumb-wrap:hover .gallery-thumb-delete,
-.gallery-thumb-wrap--active .gallery-thumb-delete,
-.gallery-thumb-delete:hover,
-.gallery-thumb-delete:focus,
-.gallery-thumb-delete:focus-visible {
+.wrap:hover .delete-btn,
+.wrap-active .delete-btn,
+.delete-btn:hover,
+.delete-btn:focus,
+.delete-btn:focus-visible {
   opacity: 1 !important;
   pointer-events: auto;
 }
 
-.gallery-thumb-delete:hover {
+.delete-btn:hover {
   border-color: var(--color-border-hover);
   background: var(--color-bg, #12120F);
   color: var(--color-text, #EEEEDF);
 }
 
-:global(#root.is-resizing-aside) .gallery-thumb,
-:global(#root.is-resizing-aside) .gallery-thumb-label,
-:global(#root.is-resizing-aside) .gallery-thumb-delete {
+:global(#root.is-resizing-aside) .thumb,
+:global(#root.is-resizing-aside) .label,
+:global(#root.is-resizing-aside) .delete-btn {
   transition: none !important;
 }
 
-.gallery-thumb-anim-badge {
+.anim-badge {
   position: absolute;
   top: 0.2rem;
   left: 0.2rem;

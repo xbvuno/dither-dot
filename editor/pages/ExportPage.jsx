@@ -360,12 +360,12 @@ export default function ExportPage() {
   return (
     <div>
       <MacroSection title="EXPORT">
-        <div className={controlStyles['bv-section']}>
-          <label htmlFor='export-name-input' className={controlStyles['bv-label']} style={{ display: 'block' }}>EXPORT NAME</label>
-          <div className={styles['export-name-input-row']}>
+        <div className={controlStyles.section}>
+          <label htmlFor='export-name-input' className={controlStyles.label} style={{ display: 'block' }}>EXPORT NAME</label>
+          <div className={styles['name-row']}>
             <input
               type='text'
-              className={styles['import-name-input']}
+              className={styles['name-input']}
               name='exportName'
               id='export-name-input'
               value={exportName}
@@ -374,14 +374,14 @@ export default function ExportPage() {
               disabled={gifExporting}
               aria-label='Export Name'
             />
-            <span className={styles['export-name-format']}>{exportFormat}</span>
+            <span className={styles['name-format']}>{exportFormat}</span>
           </div>
         </div>
 
         {!isGifSource && (
-          <div className={controlStyles['bv-section']}>
-            <div className={controlStyles['bv-controls-row']}>
-              <span className={controlStyles['bv-label']}>LIVE PREVIEW</span>
+          <div className={controlStyles.section}>
+            <div className={controlStyles.row}>
+              <span className={controlStyles.label}>LIVE PREVIEW</span>
               <OptionGroup
                 options={[
                   { value: true, label: 'ON' },
@@ -395,7 +395,7 @@ export default function ExportPage() {
           </div>
         )}
 
-        <div className={controlStyles['bv-section']}>
+        <div className={controlStyles.section}>
           <SliderBundle
             label='UPSCALE'
             min={1}
@@ -409,11 +409,11 @@ export default function ExportPage() {
           />
         </div>
 
-        <div className={controlStyles['bv-section']}>
-          <div className={controlStyles['bv-option-group']}>
+        <div className={controlStyles.section}>
+          <div className={controlStyles.group}>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['export-btn']}`}
+              className={`${controlStyles.btn} ${styles['export-btn']}`}
               onClick={handleGeneratePreview}
               disabled={isLivePreviewActive || gifExporting || previewGenerating}
               title={isLivePreviewActive ? 'Disabled while Live Preview is active' : 'Generate preview'}
@@ -423,7 +423,7 @@ export default function ExportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['export-btn']}`}
+              className={`${controlStyles.btn} ${styles['export-btn']}`}
               onClick={handleSave}
               disabled={gifExporting || previewGenerating || !isPreviewValid}
             >
@@ -432,7 +432,7 @@ export default function ExportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['export-btn']}`}
+              className={`${controlStyles.btn} ${styles['export-btn']}`}
               onClick={handleCopy}
               disabled={gifExporting || previewGenerating || !isPreviewValid}
             >
@@ -440,11 +440,11 @@ export default function ExportPage() {
               COPY
             </button>
           </div>
-          {status && <p className={styles['import-export-status']}>{status}</p>}
+          {status && <p className={styles.status}>{status}</p>}
         </div>
 
         {isGifSource && !isPreviewValid && (
-          <div className={controlStyles['bv-section']} style={{ marginBottom: '14px' }}>
+          <div className={controlStyles.section} style={{ marginBottom: '14px' }}>
             <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: '12px', letterSpacing: '0.03em', margin: 0 }}>
               YOU MUST RENDER ALL THE FRAMES BEFORE EXPORT
             </p>
@@ -452,12 +452,12 @@ export default function ExportPage() {
         )}
 
         {shoots.length > 0 ? (
-          <div className={`${controlStyles['bv-section']} ${styles['camera-shoots-section']}`}>
-            <div className={`${controlStyles['bv-controls-row']} ${styles['camera-shoots-header']}`}>
-              <span className={controlStyles['bv-label']} style={{ margin: 0 }}>CAMERA SHOOTS ({shoots.length})</span>
+          <div className={`${controlStyles.section} ${styles['shoots-section']}`}>
+            <div className={`${controlStyles.row} ${styles['shoots-header']}`}>
+              <span className={controlStyles.label} style={{ margin: 0 }}>CAMERA SHOOTS ({shoots.length})</span>
               <button
                 type='button'
-                className={`${controlStyles['bv-option-btn']} ${styles['export-btn']} ${controlStyles['danger-btn']}`}
+                className={`${controlStyles.btn} ${styles['export-btn']} ${controlStyles.danger}`}
                 onClick={clearShoots}
               >
                 <Trash2 size={13} strokeWidth={1.5} />
@@ -465,16 +465,16 @@ export default function ExportPage() {
               </button>
             </div>
 
-            <div className={styles['camera-shoots-vertical-list']}>
+            <div className={styles['shoots-list']}>
               {shoots.map((shoot, index) => (
-                <div key={shoot.id} className={styles['camera-shoot-card']}>
-                  <div className={styles['camera-shoot-card-top']}>
-                    <span className={`${controlStyles['bv-label']} ${styles['camera-shoot-label']}`}>
+                <div key={shoot.id} className={styles['shoot-card']}>
+                  <div className={styles['shoot-top']}>
+                    <span className={`${controlStyles.label} ${styles['shoot-label']}`}>
                       SHOT #{shoots.length - index} • {new Date(shoot.timestamp).toLocaleTimeString()}
                     </span>
                     <button
                       type='button'
-                      className={`${controlStyles['bv-option-btn']} ${styles['export-btn']}`}
+                      className={`${controlStyles.btn} ${styles['export-btn']}`}
                       onClick={() => deleteShoot(shoot.id)}
                       title='Delete photo'
                     >
@@ -484,14 +484,14 @@ export default function ExportPage() {
 
                   <img
                     src={shoot.dataUrl}
-                    className={`${styles['export-preview-floating']} ${styles['camera-shoot-img']}`}
+                    className={`${styles.preview} ${styles['shoot-img']}`}
                     alt={`camera shoot ${index + 1}`}
                   />
 
-                  <div className={controlStyles['bv-option-group']}>
+                  <div className={controlStyles.group}>
                     <button
                       type='button'
-                      className={`${controlStyles['bv-option-btn']} ${styles['export-btn']}`}
+                      className={`${controlStyles.btn} ${styles['export-btn']}`}
                       onClick={() => handleSaveShoot(shoot)}
                     >
                       <Save size={13} strokeWidth={1.5} />
@@ -499,7 +499,7 @@ export default function ExportPage() {
                     </button>
                     <button
                       type='button'
-                      className={`${controlStyles['bv-option-btn']} ${styles['export-btn']}`}
+                      className={`${controlStyles.btn} ${styles['export-btn']}`}
                       onClick={() => handleCopyShoot(shoot)}
                     >
                       <Copy size={13} strokeWidth={1.5} />
@@ -512,14 +512,14 @@ export default function ExportPage() {
           </div>
         ) : (
           previewUrl && (
-            <div className={controlStyles['bv-section']}>
-              <p className={controlStyles['bv-label']}>PREVIEW ({finalWidth} x {finalHeight})</p>
+            <div className={controlStyles.section}>
+              <p className={controlStyles.label}>PREVIEW ({finalWidth} x {finalHeight})</p>
               <img
                 src={previewUrl}
-                className={styles['export-preview-floating']}
+                className={styles.preview}
                 alt='preview'
               />
-              <p className={styles['export-preview-hint']}>DRAG AND DROP IT EVERYWHERE</p>
+              <p className={styles['preview-hint']}>DRAG AND DROP IT EVERYWHERE</p>
             </div>
           )
         )}

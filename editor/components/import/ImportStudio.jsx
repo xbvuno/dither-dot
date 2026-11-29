@@ -123,7 +123,7 @@ function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
   return (
     <div
       ref={menuRef}
-      className={styles['template-context-menu']}
+      className={styles['ctx-menu']}
       style={{ left: `${coords.x}px`, top: `${coords.y}px` }}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
@@ -132,7 +132,7 @@ function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
     >
       <button
         type='button'
-        className={styles['template-context-menu-item']}
+        className={styles['ctx-item']}
         onClick={handleCopyJson}
         role='menuitem'
       >
@@ -143,7 +143,7 @@ function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
       {isCurrent && (
         <button
           type='button'
-          className={styles['template-context-menu-item']}
+          className={styles['ctx-item']}
           onClick={handlePasteJson}
           role='menuitem'
         >
@@ -174,7 +174,7 @@ function TemplateCard({ tpl, isSelected, onSelect, onContextMenu }) {
 
   return (
     <div
-      className={`${styles['import-route-template-card']}${isSelected ? ` ${styles.selected}` : ''}`}
+      className={`${styles['template-card']}${isSelected ? ` ${styles.selected}` : ''}`}
       onClick={() => onSelect(tpl.id)}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -202,18 +202,18 @@ function TemplateCard({ tpl, isSelected, onSelect, onContextMenu }) {
         }
       }}
     >
-      <div className={styles['import-route-template-preview-wrap']}>
+      <div className={styles['template-wrap']}>
         <img
           src={previewSrc || statuePreviewUrl}
           alt={tpl.name}
-          className={`${styles['import-route-template-preview-img']}${!previewSrc ? ` ${styles.placeholder}` : ''}`}
+          className={`${styles['template-img']}${!previewSrc ? ` ${styles.placeholder}` : ''}`}
           loading='lazy'
         />
       </div>
 
-      <div className={styles['import-route-template-bottom']}>
-        <span className={styles['import-route-template-name']}>{tpl.name}</span>
-        {tpl.author && <span className={styles['import-route-template-author']}>by {tpl.author}</span>}
+      <div className={styles['template-bottom']}>
+        <span className={styles['template-name']}>{tpl.name}</span>
+        {tpl.author && <span className={styles['template-author']}>by {tpl.author}</span>}
       </div>
     </div>
   );
@@ -685,11 +685,11 @@ export default function ImportStudio() {
 
   return (
     <>
-      <div className={styles['import-3col-layout']}>
+      <div className={styles['layout-3col']}>
         {/* COLUMN 1: SELECT MEDIA (Resizable) */}
         <div
           ref={mediaColRef}
-          className={`${styles['import-col']} ${styles['import-col-media']}`}
+          className={`${styles.col} ${styles['col-media']}`}
           onPaste={handlePaste}
           onDragOver={(e) => {
             e.preventDefault();
@@ -702,10 +702,10 @@ export default function ImportStudio() {
           }}
           onDrop={handleDrop}
         >
-          <div className={styles['import-col-content']}>
+          <div className={styles['col-content']}>
             {/* Drop Zone Box */}
             <div
-              className={`${styles['import-route-dropzone']}${isDropActive ? ` ${styles.active}` : ''}`}
+              className={`${styles.dropzone}${isDropActive ? ` ${styles.active}` : ''}`}
               onDragEnter={(e) => {
                 e.preventDefault();
                 setIsDropActive(true);
@@ -734,10 +734,10 @@ export default function ImportStudio() {
             </div>
 
             {/* Action Buttons */}
-            <div className={styles['import-route-actions-grid']}>
+            <div className={styles['actions-grid']}>
               <button
                 type='button'
-                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
+                className={`${controlStyles.btn} ${styles['import-btn']}`}
                 onClick={() => inputRef.current?.click()}
               >
                 <FileUp size={13} strokeWidth={1.5} />
@@ -745,7 +745,7 @@ export default function ImportStudio() {
               </button>
               <button
                 type='button'
-                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
+                className={`${controlStyles.btn} ${styles['import-btn']}`}
                 onClick={importFromClipboardButton}
               >
                 <Clipboard size={13} strokeWidth={1.5} />
@@ -753,7 +753,7 @@ export default function ImportStudio() {
               </button>
               <button
                 type='button'
-                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
+                className={`${controlStyles.btn} ${styles['import-btn']}`}
                 onClick={handleRandomImage}
                 disabled={isRandomLoading}
               >
@@ -762,7 +762,7 @@ export default function ImportStudio() {
               </button>
               <button
                 type='button'
-                className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}${webcamActive ? ` ${styles['danger-btn']}` : ''}`}
+                className={`${controlStyles.btn} ${styles['import-btn']}${webcamActive ? ` ${styles['danger-btn']}` : ''}`}
                 onClick={handleWebcamToggle}
                 disabled={webcamStarting}
               >
@@ -788,12 +788,12 @@ export default function ImportStudio() {
 
             {/* Gallery 1: Recent History */}
             {history.length > 0 && (
-              <div className={controlStyles['bv-section']} style={{ marginTop: 8 }}>
+              <div className={controlStyles.section} style={{ marginTop: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <p className={controlStyles['bv-label']} style={{ margin: 0 }}>RECENT IMPORTS</p>
+                  <p className={controlStyles.label} style={{ margin: 0 }}>RECENT IMPORTS</p>
                   <button
                     type='button'
-                    className={styles['import-recent-clear-btn']}
+                    className={styles['clear-btn']}
                     onClick={() => {
                       clearHistory();
                     }}
@@ -801,30 +801,30 @@ export default function ImportStudio() {
                     (<span>CLEAR</span>)
                   </button>
                 </div>
-                <div className={styles['import-route-presets-grid']} style={{ marginTop: 4 }}>
+                <div className={styles['presets-grid']} style={{ marginTop: 4 }}>
                   {history.map((h) => {
                     const isSelected = sourceName === h.name && !webcamActive;
                     return (
                       <div
                         key={h.id}
-                        className={`${styles['import-route-preset-item']} ${styles['import-route-history-item']}${isSelected ? ` ${styles.selected}` : ''}`}
+                        className={`${styles['preset-item']} ${styles['history-item']}${isSelected ? ` ${styles.selected}` : ''}`}
                       >
                         <button
                           type='button'
-                          className={styles['import-route-history-btn']}
+                          className={styles['history-btn']}
                           onClick={() => handleSelectHistory(h)}
                         >
-                          <img src={h.src} alt={h.name} className={styles['import-route-preset-thumb']} />
-                          <span className={styles['import-route-preset-label']}>{h.name}</span>
+                          <img src={h.src} alt={h.name} className={styles['preset-thumb']} />
+                          <span className={styles['preset-label']}>{h.name}</span>
                         </button>
                         {h.kind === 'gif' && (
-                          <div className={styles['import-preset-gif-badge']} title='Animated GIF' aria-label='Animated GIF'>
+                          <div className={styles['gif-badge']} title='Animated GIF' aria-label='Animated GIF'>
                             <Film size={14} strokeWidth={1.5} />
                           </div>
                         )}
                         <button
                           type='button'
-                          className={styles['import-history-delete-btn']}
+                          className={styles['delete-btn']}
                           onClick={(e) => {
                             e.stopPropagation();
                             removeHistoryItem(h.id);
@@ -842,8 +842,8 @@ export default function ImportStudio() {
             )}
 
             {/* Gallery 2: Random Images */}
-            <div className={controlStyles['bv-section']} style={{ marginTop: 8 }}>
-              <p className={controlStyles['bv-label']} style={{ margin: 0 }}>
+            <div className={controlStyles.section} style={{ marginTop: 8 }}>
+              <p className={controlStyles.label} style={{ margin: 0 }}>
                 RANDOM IMAGES (<a
                   href='https://picsum.photos/'
                   target='_blank'
@@ -851,24 +851,24 @@ export default function ImportStudio() {
                   style={{ textDecoration: 'underline', color: 'inherit' }}
                 >LOREM-PICSUM</a>)
               </p>
-              <div className={styles['import-route-presets-grid']} style={{ marginTop: 4 }}>
+              <div className={styles['presets-grid']} style={{ marginTop: 4 }}>
                 {randomImages.map((p) => {
                   const isSelected = (sourceName === p.name || sourceImg === p.src) && !webcamActive;
                   return (
                     <button
                       key={p.id}
                       type='button'
-                      className={`${styles['import-route-preset-item']}${isSelected ? ` ${styles.selected}` : ''}`}
+                      className={`${styles['preset-item']}${isSelected ? ` ${styles.selected}` : ''}`}
                       onClick={() => handleSelectPreset(p)}
                     >
                       <img
                         src={p.thumb || p.src}
                         alt={p.name}
-                        className={styles['import-route-preset-thumb']}
+                        className={styles['preset-thumb']}
                         loading='lazy'
                         decoding='async'
                       />
-                      <span className={styles['import-route-preset-label']}>{p.name}</span>
+                      <span className={styles['preset-label']}>{p.name}</span>
                     </button>
                   );
                 })}
@@ -876,25 +876,25 @@ export default function ImportStudio() {
             </div>
 
             {/* Gallery 3: Presets Library */}
-            <div className={controlStyles['bv-section']} style={{ marginTop: 8 }}>
-              <p className={controlStyles['bv-label']} style={{ margin: 0 }}>PRESETS LIBRARY</p>
-              <div className={styles['import-route-presets-grid']} style={{ marginTop: 4 }}>
+            <div className={controlStyles.section} style={{ marginTop: 8 }}>
+              <p className={controlStyles.label} style={{ margin: 0 }}>PRESETS LIBRARY</p>
+              <div className={styles['presets-grid']} style={{ marginTop: 4 }}>
                 {GALLERY_PRESETS.map((p) => {
                   const isSelected = sourceName === p.name && !webcamActive;
                   return (
                     <button
                       key={p.id}
                       type='button'
-                      className={`${styles['import-route-preset-item']}${isSelected ? ` ${styles.selected}` : ''}`}
+                      className={`${styles['preset-item']}${isSelected ? ` ${styles.selected}` : ''}`}
                       onClick={() => handleSelectPreset(p)}
                     >
-                      <img src={p.src} alt={p.name} className={styles['import-route-preset-thumb']} />
+                      <img src={p.src} alt={p.name} className={styles['preset-thumb']} />
                       {p.isGif && (
-                        <div className={styles['import-preset-gif-badge']} title='Animated GIF' aria-label='Animated GIF'>
+                        <div className={styles['gif-badge']} title='Animated GIF' aria-label='Animated GIF'>
                           <Film size={14} strokeWidth={1.5} />
                         </div>
                       )}
-                      <span className={styles['import-route-preset-label']}>{p.name}</span>
+                      <span className={styles['preset-label']}>{p.name}</span>
                     </button>
                   );
                 })}
@@ -910,9 +910,9 @@ export default function ImportStudio() {
         </div>
 
         {/* COLUMN 2: SELECT TEMPLATE (Fixed 16rem Column to the left of Preview) */}
-        <div className={`${styles['import-col']} ${styles['import-col-templates']}`}>
-          <div className={styles['import-col-content']}>
-            <div className={styles['import-route-templates-list']}>
+        <div className={`${styles.col} ${styles['col-templates']}`}>
+          <div className={styles['col-content']}>
+            <div className={styles['templates-list']}>
               {templatesList.map((tpl) => (
                 <TemplateCard
                   key={tpl.id}
@@ -926,13 +926,13 @@ export default function ImportStudio() {
           </div>
         </div>
         {/* COLUMN 3: REALTIME PREVIEW & EDIT */}
-        <div className={`${styles['import-col']} ${styles['import-col-preview']}`}>
-          <div className={styles['import-preview-container']}>
+        <div className={`${styles.col} ${styles['col-preview']}`}>
+          <div className={styles['preview-box']}>
             {/* Top: Source / Original Media Preview */}
             {(sourceImg || webcamActive) && (
-              <div className={styles['import-preview-source-wrap']}>
-                <span className={styles['import-preview-badge']}>ORIGINAL</span>
-                <div className={styles['import-preview-source-canvas']}>
+              <div className={styles['source-wrap']}>
+                <span className={styles['preview-badge']}>ORIGINAL</span>
+                <div className={styles['source-canvas']}>
                   <ZoomableDiv
                     content={
                       <OriginalMediaPreview
@@ -951,22 +951,22 @@ export default function ImportStudio() {
             )}
 
             {/* Bottom: Realtime Processed / Dithered Preview */}
-            <div className={styles['import-preview-canvas-wrap']}>
+            <div className={styles['canvas-wrap']}>
               {(sourceImg || webcamActive) && (
-                <span className={styles['import-preview-badge']}>DITHERED</span>
+                <span className={styles['preview-badge']}>DITHERED</span>
               )}
-              <div className={styles['import-preview-dither-canvas']}>
+              <div className={styles['dither-canvas']}>
                 <PopupMessage />
                 {hasValidMedia ? (
                   <ZoomableDiv content={<ImageShader sourceImg={sourceImg} />} />
                 ) : (
-                  <div className={styles['import-preview-empty-state']}>
+                  <div className={styles['empty-state']}>
                     <p>NO MEDIA LOADED</p>
                     <span>DROP AN IMAGE OR SELECT A PRESET</span>
                   </div>
                 )}
                 {viewerLoading && !webcamActive && (
-                  <div className={zoomableStyles['zoomable-loading-overlay']} role='status' aria-live='polite' aria-label='Loading preview'>
+                  <div className={zoomableStyles['loading-overlay']} role='status' aria-live='polite' aria-label='Loading preview'>
                     <WaveGridSpinner />
                   </div>
                 )}

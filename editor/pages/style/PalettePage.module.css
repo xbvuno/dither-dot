@@ -1,40 +1,40 @@
-.palette-color-grid {
+.color-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
   gap: 0.45rem;
 }
 
-.palette-row-inline {
+.row-inline {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
 }
 
-.palette-save-row {
+.save-row {
   flex-wrap: nowrap;
   align-items: center;
 }
 
-.palette-save-row > button {
+.save-row > button {
   flex-shrink: 0;
   height: 2.2rem;
   display: inline-flex;
   align-items: center;
 }
 
-.palette-color-grid--hidden {
+.grid-hidden {
   opacity: 0.58;
 }
 
-.color-list-divider {
+.divider {
   margin: 0.5rem 0 0.35rem;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
 }
 
-.palette-color-chip {
+.chip {
   min-height: 2.15rem;
   display: grid;
   align-content: start;
@@ -45,7 +45,7 @@
   text-transform: uppercase;
 }
 
-.palette-floating-editor {
+.floating-editor {
   position: absolute;
   top: 1rem;
   left: calc(100% + 0.65rem);
@@ -57,7 +57,7 @@
   z-index: 30;
 }
 
-.palette-custom-swatch {
+.swatch {
   position: relative;
   min-height: 2.25rem;
   border: 1px solid var(--color-border-subtle);
@@ -69,28 +69,28 @@
   text-align: left;
 }
 
-.palette-custom-swatch--selected {
+.swatch-selected {
   border-color: var(--color-text);
   box-shadow: inset 0 0 0 1px var(--color-text-subtle);
 }
 
-.palette-custom-swatch--hidden {
+.swatch-hidden {
   filter: saturate(0.78);
 }
 
-.palette-custom-swatch-text {
+.swatch-text {
   font-size: 0.68rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.palette-custom-swatch-hint {
+.swatch-hint {
   font-size: 0.54rem;
   letter-spacing: 0.08em;
   opacity: 0.72;
 }
 
-.palette-custom-swatch-delete-wrap {
+.delete-wrap {
   position: absolute;
   top: 0.22rem;
   right: 0.22rem;
@@ -98,12 +98,12 @@
   transition: opacity 0.12s ease;
 }
 
-.palette-custom-swatch:hover .palette-custom-swatch-delete-wrap,
-.palette-custom-swatch--selected .palette-custom-swatch-delete-wrap {
+.swatch:hover .delete-wrap,
+.swatch-selected .delete-wrap {
   opacity: 1;
 }
 
-.palette-custom-swatch-delete {
+.swatch-delete {
   width: 1rem;
   height: 1rem;
   border: 1px solid var(--color-danger);
@@ -117,13 +117,13 @@
   transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.palette-custom-swatch-delete:hover {
+.swatch-delete:hover {
   border-color: var(--color-danger-hover);
   background: var(--color-danger-bg-hover);
   color: var(--color-text);
 }
 
-.palette-editor-preview {
+.editor-preview {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -131,28 +131,28 @@
   cursor: pointer;
 }
 
-.palette-editor-preview input {
+.editor-preview input {
   opacity: 0;
   width: 100%;
   height: 100%;
   cursor: pointer;
 }
 
-.palette-color-chip--hidden {
+.chip-hidden {
   filter: saturate(0.85);
 }
 
-.palette-library-list {
+.library-list {
   display: grid;
   gap: 1rem;
 }
 
-.palette-library-group {
+.library-group {
   display: grid;
   gap: 0.65rem;
 }
 
-.palette-library-group-title {
+.group-title {
   margin: 0 0 0.15rem 0;
   font-size: 1rem;
   letter-spacing: 0.08em;
@@ -160,7 +160,7 @@
   text-transform: uppercase;
 }
 
-.palette-add-color-btn {
+.add-btn {
   background: var(--input-surface);
   border: none;
   border-radius: 0;
@@ -175,16 +175,16 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.palette-add-color-btn:hover {
+.add-btn:hover {
   background: var(--input-surface-hover);
 }
 
-.palette-library-card {
+.library-card {
   position: relative;
   overflow: hidden;
 }
 
-.palette-library-item {
+.library-item {
   position: relative;
   width: 100%;
   border: 1px solid var(--color-border);
@@ -199,12 +199,12 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.palette-library-item:hover {
+.library-item:hover {
   border-color: var(--color-border-hover);
   background: var(--color-bg-subtle-hover);
 }
 
-.palette-library-delete {
+.library-delete {
   position: absolute;
   top: 0.35rem;
   right: 0.35rem;
@@ -224,24 +224,24 @@
   transition: opacity 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.palette-library-card:hover .palette-library-delete {
+.library-card:hover .library-delete {
   opacity: 1;
 }
 
-.palette-library-delete:hover {
+.library-delete:hover {
   border-color: var(--color-danger-hover);
   background: var(--color-danger-bg-hover);
   color: var(--color-text);
 }
 
-.palette-library-head {
+.library-head {
   display: flex;
   align-items: baseline;
   gap: 0.45rem;
   padding-right: 1.5rem;
 }
 
-.palette-library-name {
+.library-name {
   font-size: 0.95rem;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -249,14 +249,14 @@
   text-transform: uppercase;
 }
 
-.palette-library-count {
+.library-count {
   font-size: 0.78rem;
   letter-spacing: 0.03em;
   color: var(--color-text-muted);
   font-weight: 400;
 }
 
-.palette-library-swatches {
+.library-swatches {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -267,7 +267,7 @@
   flex-direction: row;
 }
 
-.palette-library-swatches > span {
+.library-swatches > span {
   flex: 1;
   height: 100%;
 }

@@ -273,10 +273,10 @@ export default function ImportPage() {
   return (
     <div>
       <MacroSection title="IMPORT">
-        <div className={`${controlStyles['bv-section']} import-dropzone-section`}>
-          <p className={controlStyles['bv-label']}>DROP OR PASTE</p>
+        <div className={`${controlStyles.section} import-dropzone-section`}>
+          <p className={controlStyles.label}>DROP OR PASTE</p>
           <div
-            className={`${styles['import-dropzone']}${isDropActive ? ` ${styles.active}` : ''}`}
+            className={`${styles.dropzone}${isDropActive ? ` ${styles.active}` : ''}`}
             onDragEnter={(event) => {
               event.preventDefault();
               setIsDropActive(true);
@@ -295,12 +295,12 @@ export default function ImportPage() {
           </div>
         </div>
 
-        <div className={controlStyles['bv-section']}>
-          <p className={controlStyles['bv-label']}>IMPORT</p>
-          <div className={controlStyles['bv-option-group']}>
+        <div className={controlStyles.section}>
+          <p className={controlStyles.label}>IMPORT</p>
+          <div className={controlStyles.group}>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
+              className={`${controlStyles.btn} ${styles['import-btn']}`}
               onClick={() => inputRef.current?.click()}
             >
               <FileUp size={13} strokeWidth={1.5} />
@@ -308,7 +308,7 @@ export default function ImportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
+              className={`${controlStyles.btn} ${styles['import-btn']}`}
               onClick={importFromClipboardButton}
             >
               <Clipboard size={13} strokeWidth={1.5} />
@@ -316,7 +316,7 @@ export default function ImportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}`}
+              className={`${controlStyles.btn} ${styles['import-btn']}`}
               onClick={handleRandomImage}
               disabled={isRandomLoading}
             >
@@ -325,7 +325,7 @@ export default function ImportPage() {
             </button>
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['import-btn']}${webcamActive ? ` ${controlStyles['danger-btn']}` : ''}`}
+              className={`${controlStyles.btn} ${styles['import-btn']}${webcamActive ? ` ${controlStyles.danger}` : ''}`}
               onClick={handleWebcamToggle}
               disabled={webcamStarting}
             >
@@ -334,7 +334,7 @@ export default function ImportPage() {
             </button>
           </div>
           {webcamError && (
-            <p className={styles['import-export-status']}>{webcamError}</p>
+            <p className={styles.status}>{webcamError}</p>
           )}
           <input
             ref={inputRef}
@@ -357,9 +357,9 @@ export default function ImportPage() {
       </MacroSection>
 
       <MacroSection title="SETTINGS">
-        <div className={`${controlStyles['bv-section']} pipeline-section`}>
-          <div className={controlStyles['bv-controls-row']}>
-            <span className={controlStyles['bv-label']}>PIPELINE</span>
+        <div className={`${controlStyles.section} pipeline-section`}>
+          <div className={controlStyles.row}>
+            <span className={controlStyles.label}>PIPELINE</span>
             <OptionGroup
               options={[
                 { value: true, label: 'SHOW' },
@@ -372,9 +372,9 @@ export default function ImportPage() {
           </div>
         </div>
 
-        <div className={`${controlStyles['bv-section']} force-cpu-section`}>
-          <div className={controlStyles['bv-controls-row']}>
-            <span className={controlStyles['bv-label']}>FORCE CPU</span>
+        <div className={`${controlStyles.section} force-cpu-section`}>
+          <div className={controlStyles.row}>
+            <span className={controlStyles.label}>FORCE CPU</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },
@@ -387,9 +387,9 @@ export default function ImportPage() {
           </div>
         </div>
 
-        <div className={`${controlStyles['bv-section']} exclude-alpha-section`}>
-          <div className={controlStyles['bv-controls-row']}>
-            <span className={controlStyles['bv-label']}>EXCLUDE ALPHA</span>
+        <div className={`${controlStyles.section} exclude-alpha-section`}>
+          <div className={controlStyles.row}>
+            <span className={controlStyles.label}>EXCLUDE ALPHA</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },
@@ -402,9 +402,9 @@ export default function ImportPage() {
           </div>
         </div>
 
-        <div className={`${controlStyles['bv-section']} watermark-section`}>
-          <div className={controlStyles['bv-controls-row']}>
-            <span className={controlStyles['bv-label']}>WATERMARK</span>
+        <div className={`${controlStyles.section} watermark-section`}>
+          <div className={controlStyles.row}>
+            <span className={controlStyles.label}>WATERMARK</span>
             <OptionGroup
               options={[
                 { value: true, label: 'ON' },

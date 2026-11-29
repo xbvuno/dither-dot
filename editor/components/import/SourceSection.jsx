@@ -65,20 +65,20 @@ export default function SourceSection() {
   };
 
   return (
-    <div className={controlStyles['bv-section']}>
+    <div className={controlStyles.section}>
       {isDefault ? (
         <>
-          <span className={controlStyles['bv-label']} style={{ display: 'block' }}>SOURCE</span>
-          <p className={styles['import-current-file']}>{label}</p>
+          <span className={controlStyles.label} style={{ display: 'block' }}>SOURCE</span>
+          <p className={styles['current-file']}>{label}</p>
         </>
       ) : (
         <>
-          <label htmlFor='source-name-input' className={controlStyles['bv-label']} style={{ display: 'block' }}>
+          <label htmlFor='source-name-input' className={controlStyles.label} style={{ display: 'block' }}>
             SOURCE
           </label>
           <input
             type='text'
-            className={styles['import-name-input']}
+            className={styles['name-input']}
             name='sourceName'
             id='source-name-input'
             value={editValue}

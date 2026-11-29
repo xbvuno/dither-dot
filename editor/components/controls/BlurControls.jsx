@@ -42,11 +42,11 @@ export default function BlurControls({ showLabel = true }) {
     const setBlurEnabled = useParamsStore(s => s.setBlurEnabled);
 
     return (
-        <div className={controlStyles['bv-section']}>
-            {showLabel && <p className={controlStyles['bv-label']}>BLUR</p>}
+        <div className={controlStyles.section}>
+            {showLabel && <p className={controlStyles.label}>BLUR</p>}
 
-            <div className={controlStyles['bv-controls-row']}>
-                <span className={controlStyles['bv-label']}>ENABLED</span>
+            <div className={controlStyles.row}>
+                <span className={controlStyles.label}>ENABLED</span>
                 <OptionGroup
                     options={ENABLED_OPTIONS}
                     value={blurEnabled}

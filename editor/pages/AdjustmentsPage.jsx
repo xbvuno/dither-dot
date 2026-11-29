@@ -39,16 +39,16 @@ export default function AdjustmentsPage() {
     return (
         <div>
             <MacroSection title="ADJUSTMENTS">
-                <div className={`${controlStyles['bv-section']} ${histogramStyles['histogram-section']}`}>
-                    <span className={controlStyles['bv-label']}>HISTOGRAM</span>
+                <div className={`${controlStyles.section} ${histogramStyles.section}`}>
+                    <span className={controlStyles.label}>HISTOGRAM</span>
                     <Histogram />
                 </div>
-                <div className={controlStyles['bv-section']}>
-                    <p className={controlStyles['bv-label']}>ACTIONS</p>
-                    <div className={controlStyles['bv-option-group']}>
+                <div className={controlStyles.section}>
+                    <p className={controlStyles.label}>ACTIONS</p>
+                    <div className={controlStyles.group}>
                         <button
                             type="button"
-                            className={`${controlStyles['bv-option-btn']} ${controlStyles['icon-btn']}`}
+                            className={`${controlStyles.btn} ${controlStyles['icon-btn']}`}
                             onClick={resetParams}
                         >
                             <RotateCcw size={14} strokeWidth={1.5} />
@@ -56,7 +56,7 @@ export default function AdjustmentsPage() {
                         </button>
                         <button
                             type="button"
-                            className={`${controlStyles['bv-option-btn']} ${controlStyles['icon-btn']}`}
+                            className={`${controlStyles.btn} ${controlStyles['icon-btn']}`}
                             onClick={randomizeParams}
                         >
                             <Dices size={14} strokeWidth={1.5} />

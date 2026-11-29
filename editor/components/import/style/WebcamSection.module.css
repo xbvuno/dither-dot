@@ -4,11 +4,11 @@
   gap: 0.4rem;
 }
 
-.cam-facing-toggle-btn {
+.cam-facing-btn {
   display: none !important;
 }
 
-.import-export-status {
+.status {
   font-size: 0.76rem;
   color: var(--color-text-subtle);
   margin-top: 0.2rem;

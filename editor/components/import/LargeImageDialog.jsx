@@ -28,19 +28,19 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
   };
 
   return createPortal(
-    <div className={styles['large-file-overlay']} onClick={onCancel}>
-      <div className={styles['large-file-dialog']} onClick={(event) => event.stopPropagation()}>
-        <p className={styles['large-file-dialog-title']}>LARGE IMAGE DETECTED</p>
-        <p className={styles['large-file-dialog-dims']}>CURRENT SIZE: {dims.width} x {dims.height}</p>
-        <p className={styles['large-file-dialog-body']}>
+    <div className={styles.overlay} onClick={onCancel}>
+      <div className={styles.dialog} onClick={(event) => event.stopPropagation()}>
+        <p className={styles.title}>LARGE IMAGE DETECTED</p>
+        <p className={styles.dims}>CURRENT SIZE: {dims.width} x {dims.height}</p>
+        <p className={styles.body}>
           LARGE IMAGE. PROCESSING MAY BE SLOW.
           {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
         </p>
-        <div className={styles['large-file-dialog-actions']}>
+        <div className={styles.actions}>
           {!gif && (
             <button
               type='button'
-              className={`${controlStyles['bv-option-btn']} ${styles['large-file-btn-reduce']}`}
+              className={`${controlStyles.btn} ${styles['reduce-btn']}`}
               onClick={handleReduce}
               disabled={isReducing}
             >
@@ -49,7 +49,7 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
           )}
           <button
             type='button'
-            className={controlStyles['bv-option-btn']}
+            className={controlStyles.btn}
             onClick={handleContinue}
             disabled={isReducing}
           >
@@ -57,7 +57,7 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
           </button>
           <button
             type='button'
-            className={`${controlStyles['bv-option-btn']} ${controlStyles['danger-btn']}`}
+            className={`${controlStyles.btn} ${controlStyles.danger}`}
             onClick={onCancel}
             disabled={isReducing}
           >

@@ -25,22 +25,22 @@ function MultiHexRow({ id, originalColor, currentColor, onUpdate }) {
   };
 
   return (
-    <div className={styles['pe-swatches-row']}>
+    <div className={styles['swatches-row']}>
       <div
-        className={styles['pe-editor-swatch-large']}
+        className={styles['swatch-large']}
         style={{ backgroundColor: originalColor }}
         title={`Original: ${originalColor}`}
       />
       <div
-        className={styles['pe-editor-swatch-large']}
+        className={styles['swatch-large']}
         style={{ backgroundColor: currentColor }}
         title={`Current: ${currentColor}`}
       />
-      <div className={styles['pe-hex-input-box']}>
-        <span className={styles['pe-hex-prefix']}>#</span>
+      <div className={styles['hex-box']}>
+        <span className={styles['hex-prefix']}>#</span>
         <input
           type="text"
-          className={styles['pe-hex-input']}
+          className={styles['hex-input']}
           value={displayVal}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -153,7 +153,7 @@ export default function MultiColorEditor({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
       {/* Multi-hex list at the top */}
-      <div className={styles['pe-multi-hex-list']}>
+      <div className={styles['multi-hex-list']}>
         {selectedColors.map((item) => (
           <MultiHexRow
             key={item.id}
@@ -166,7 +166,7 @@ export default function MultiColorEditor({
       </div>
 
       {/* Relative HSV Sliders */}
-      <div className={styles['pe-slider-group']}>
+      <div className={styles['slider-group']}>
         <PaletteColorSlider
           label="Δ HUE"
           min={-180}
@@ -198,7 +198,7 @@ export default function MultiColorEditor({
           gradient="linear-gradient(to right, #000000, #777777 50%, #ffffff 100%)"
         />
 
-        <div className={styles['pe-slider-divider']} />
+        <div className={styles['slider-divider']} />
 
         <PaletteColorSlider
           label="BRIGHTNESS"

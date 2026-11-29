@@ -183,7 +183,7 @@ export default function SliderBundle({
 
         const handleGlobalPointerDown = (e) => {
             if (bundleRef.current && !bundleRef.current.contains(e.target)) {
-                if (!e.target.closest?.(`.${sliderStyles['slider-bundle']}`)) {
+                if (!e.target.closest?.(`.${sliderStyles.root}`)) {
                     clearActiveSlider();
                 }
             }
@@ -215,25 +215,25 @@ export default function SliderBundle({
     return (
         <div
             ref={bundleRef}
-            className={`${sliderStyles.bv} ${sliderStyles['slider-bundle']}${disabled ? ` ${sliderStyles.disabled}` : ''}${isSelected ? ` ${sliderStyles['is-selected']}` : ''}`}
+            className={`${sliderStyles.root}${disabled ? ` ${sliderStyles.disabled}` : ''}${isSelected ? ` ${sliderStyles.selected}` : ''}`}
             onFocus={handleSelect}
             onClick={handleSelect}
         >
-            <div className={sliderStyles['flex-h']}>
-                <span className={sliderStyles['slider-label-wrap']} title={tooltip || undefined}>
-                    <span className={`${controlStyles['bv-label']} ${sliderStyles['slider-bundle-label']}${isModified ? ` ${sliderStyles.modified}` : ''}`}>{label}</span>
+            <div className={sliderStyles.row}>
+                <span className={sliderStyles['label-wrap']} title={tooltip || undefined}>
+                    <span className={`${controlStyles.label} ${sliderStyles.label}${isModified ? ` ${sliderStyles.modified}` : ''}`}>{label}</span>
                     {isSelected && !disabled && (
-                        <span className={sliderStyles['slider-range-bounds']}>[{formatBound(min)}, {formatBound(max)}]</span>
+                        <span className={sliderStyles.bounds}>[{formatBound(min)}, {formatBound(max)}]</span>
                     )}
                 </span>
 
-                <div className={sliderStyles['slider-bundle-controls']}>
+                <div className={sliderStyles.controls}>
                     {showActions && (
-                        <div className={sliderStyles['slider-bundle-actions']}>
+                        <div className={sliderStyles.actions}>
                             {showReset && (
                                 <button
                                     type="button"
-                                    className={sliderStyles['slider-step-btn']}
+                                    className={sliderStyles['step-btn']}
                                     aria-label={`Reset ${label}`}
                                     title={`Reset ${label}`}
                                     onPointerDown={(e) => {
@@ -252,7 +252,7 @@ export default function SliderBundle({
                                 <>
                                     <button
                                         type="button"
-                                        className={sliderStyles['slider-step-btn']}
+                                        className={sliderStyles['step-btn']}
                                         aria-label={`Decrease ${label}`}
                                         disabled={isAtMin}
                                         tabIndex={isAtMin ? -1 : 0}
@@ -265,7 +265,7 @@ export default function SliderBundle({
                                     </button>
                                     <button
                                         type="button"
-                                        className={sliderStyles['slider-step-btn']}
+                                        className={sliderStyles['step-btn']}
                                         aria-label={`Increase ${label}`}
                                         disabled={isAtMax}
                                         tabIndex={isAtMax ? -1 : 0}
@@ -281,7 +281,7 @@ export default function SliderBundle({
                             {showPin && (
                                 <button
                                     type="button"
-                                    className={`${sliderStyles['slider-step-btn']} ${sliderStyles['slider-pin-btn']}${isPinned ? ` ${sliderStyles['is-pinned']}` : ''}`}
+                                    className={`${sliderStyles['step-btn']} ${sliderStyles['pin-btn']}${isPinned ? ` ${sliderStyles.pinned}` : ''}`}
                                     aria-label={isPinned ? `Unpin ${label}` : `Pin ${label}`}
                                     title={isPinned ? `UNPIN ${label}` : `PIN ${label}`}
                                     onPointerDown={(e) => {
@@ -299,7 +299,7 @@ export default function SliderBundle({
                             {showUnpin && (
                                 <button
                                     type="button"
-                                    className={`${sliderStyles['slider-step-btn']} ${sliderStyles['slider-unpin-btn']}`}
+                                    className={`${sliderStyles['step-btn']} ${sliderStyles['unpin-btn']}`}
                                     aria-label={`Unpin ${label}`}
                                     title={`UNPIN ${label}`}
                                     onPointerDown={(e) => {
