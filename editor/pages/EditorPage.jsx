@@ -24,16 +24,17 @@ import Footer from '../components/layout/Footer';
 import WaveGridSpinner from '../components/ui/WaveGridSpinner';
 import PopupMessage from '../components/ui/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
+import SupportModal from '../components/layout/SupportModal';
 import usePageStore, { PAGE } from '../stores/ui/pageStore';
 import useImageStore, { fetchAutoDefaultImage } from '../stores/media/imageStore';
 import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
-import styles from './style/EditorPage.module.css';
-import zoomStyles from '../components/ui/style/ZoomableDiv.module.css';
-import importStudioStyles from '../components/import/style/ImportStudio.module.css';
-import controlStyles from '../style/controls.module.css';
+import styles from './styles/EditorPage.module.css';
+import zoomStyles from '../components/ui/styles/ZoomableDiv.module.css';
+import importStudioStyles from '../components/import/styles/ImportStudio.module.css';
+import controlStyles from '../styles/controls.module.css';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -362,53 +363,11 @@ export default function EditorPage() {
       </div>
 
       {modalType === 'support' && (
-        <div className={styles['modal-backdrop']} onClick={() => setModalType(null)}>
-          <section
-            className={styles.modal}
-            role='dialog'
-            aria-modal='true'
-            aria-labelledby='header-modal-title'
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles['modal-top']}>
-              <h2 id='header-modal-title'>SUPPORT</h2>
-              <button type='button' className={styles['modal-close']} onClick={() => setModalType(null)}>
-                CLOSE
-              </button>
-            </div>
-            <div className={styles['support-block']}>
-              <p className={styles['setting-label']}>SUPPORT DITHER-DOT</p>
-              <p>
-                Support link: <a href='https://ko-fi.com/xbvuno' target='_blank' rel='noreferrer'>ko-fi.com/xbvuno</a>
-              </p>
-              <p>
-                The watermark can be disabled for free. If you want, you can also support directly via Ko-fi.
-              </p>
-            </div>
-
-            <div className={styles.setting}>
-              <span className={styles['setting-label']}>WATERMARK</span>
-              <div className={styles['toggle-group']}>
-                <button
-                  type='button'
-                  className={styles.toggle}
-                  aria-pressed={watermarkEnabled}
-                  onClick={() => setWatermarkEnabled(true)}
-                >
-                  ON
-                </button>
-                <button
-                  type='button'
-                  className={styles.toggle}
-                  aria-pressed={!watermarkEnabled}
-                  onClick={() => setWatermarkEnabled(false)}
-                >
-                  OFF
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <SupportModal
+          watermarkEnabled={watermarkEnabled}
+          onSetWatermark={setWatermarkEnabled}
+          onClose={() => setModalType(null)}
+        />
       )}
     </>
   );

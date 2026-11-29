@@ -10,8 +10,8 @@ import useParamsStore, {
     selectIsNoiseModified,
     selectIsBlurModified,
 } from "../stores/data/paramsStore";
-import controlStyles from "../style/controls.module.css";
-import histogramStyles from "../components/analytics/style/Histogram.module.css";
+import controlStyles from "../styles/controls.module.css";
+import histogramStyles from "../components/analytics/styles/Histogram.module.css";
 
 export default function AdjustmentsPage() {
     const resetParams = useParamsStore((s) => s.resetParams);

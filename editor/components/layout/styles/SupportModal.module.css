@@ -1,0 +1,103 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-backdrop);
+  display: grid;
+  place-items: center;
+  z-index: 999;
+  padding: 1rem;
+}
+
+.modal {
+  width: min(36rem, 100%);
+  border: 1px solid var(--color-border);
+  background: var(--color-floating-bg);
+  padding: 1rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+}
+
+.modal p {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-text) 88%, transparent);
+}
+
+.modal a {
+  color: var(--color-text);
+}
+
+.support-block {
+  display: grid;
+  gap: 0.45rem;
+  user-select: text;
+}
+
+.close {
+  border: 1px solid var(--btn-border-default);
+  background: var(--btn-bg-default);
+  color: var(--btn-color-default);
+  font-weight: 400;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+}
+
+.close:hover {
+  background: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
+  color: var(--btn-color-hover);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 28%, transparent);
+}
+
+.setting-label {
+  font-size: 0.9rem;
+  letter-spacing: 0.11em;
+  color: color-mix(in srgb, var(--color-text) 92%, transparent);
+}
+
+.toggle-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.toggle {
+  min-width: 3.8rem;
+  border: 1px solid var(--color-text);
+  background: transparent;
+  color: var(--color-text);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}

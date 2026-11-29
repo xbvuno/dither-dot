@@ -5,8 +5,8 @@ import { compositeWithWatermark, getExportCanvasOrThrow } from '../../utils/impo
 import { notify } from '../../stores/ui/popupStore';
 import { triggerHapticPulse } from '../../utils/haptics';
 import snapSound from '../../assets/sounds/snap.mp3';
-import styles from './style/CameraControlsBar.module.css';
-import controlStyles from '../../style/controls.module.css';
+import styles from './styles/CameraControlsBar.module.css';
+import controlStyles from '../../styles/controls.module.css';
 
 export default function CameraControlsBar() {
   const active = useWebcamStore((s) => s.active);

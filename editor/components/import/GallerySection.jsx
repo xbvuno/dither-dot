@@ -7,8 +7,8 @@ import { isAnimatedSource, getSourceExtension } from '../../utils/importUtils';
 import { notify } from '../../stores/ui/popupStore';
 import { decodeGifWithWorker, rgbaFrameToPngBlob, getStaticPreviewFromBlob } from '../../utils/gifDecodeUtils';
 import GalleryThumbItem from './GalleryThumbItem';
-import styles from './style/GallerySection.module.css';
-import controlStyles from '../../style/controls.module.css';
+import styles from './styles/GallerySection.module.css';
+import controlStyles from '../../styles/controls.module.css';
 
 export default function GallerySection() {
   const sourceImg = useImageStore((s) => s.sourceImg);

@@ -9,8 +9,8 @@ import useDitherStore, {
   selectIsDitherControlsModified,
 } from '../stores/engine/ditherStore';
 import { getDitherPreview } from '../utils/ditherGradientPreview';
-import styles from './style/DitherPage.module.css';
-import controlStyles from '../style/controls.module.css';
+import styles from './styles/DitherPage.module.css';
+import controlStyles from '../styles/controls.module.css';
 
 const ALL_DITHER_METHODS = [
   {

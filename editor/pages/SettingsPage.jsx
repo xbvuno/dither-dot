@@ -6,7 +6,7 @@ import useAccordion from '../hooks/useAccordion';
 import useParamsStore from '../stores/data/paramsStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
-import controlStyles from '../style/controls.module.css';
+import controlStyles from '../styles/controls.module.css';
 
 export default function SettingsPage() {
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-settings', {

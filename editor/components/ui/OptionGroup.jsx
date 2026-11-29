@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import controlStyles from '../../style/controls.module.css';
+import controlStyles from '../../styles/controls.module.css';
 
 /**
  * OptionGroup

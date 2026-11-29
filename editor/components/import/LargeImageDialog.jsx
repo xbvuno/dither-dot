@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isGifFile, getReducedDimensions, scaleDownBlob, getExportBaseName } from '../../utils/importUtils';
 import { notify } from '../../stores/ui/popupStore';
-import styles from './style/LargeImageDialog.module.css';
-import controlStyles from '../../style/controls.module.css';
+import styles from './styles/LargeImageDialog.module.css';
+import controlStyles from '../../styles/controls.module.css';
 
 export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel }) {
   const gif = isGifFile(file);

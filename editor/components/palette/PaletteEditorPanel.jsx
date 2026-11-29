@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { X, RotateCcw } from 'lucide-react';
 import SingleColorEditor from './SingleColorEditor';
 import MultiColorEditor from './MultiColorEditor';
-import styles from './style/PaletteEditorPanel.module.css';
+import styles from './styles/PaletteEditorPanel.module.css';
 
 export default function PaletteEditorPanel({
   hostElement,

@@ -8,8 +8,8 @@ import {
   saveCanvasAsPng,
   copyCanvasToClipboard,
 } from '../../utils/importUtils';
-import controlStyles from '../../style/controls.module.css';
-import styles from './style/WebcamSection.module.css';
+import controlStyles from '../../styles/controls.module.css';
+import styles from './styles/WebcamSection.module.css';
 
 const FPS_OPTIONS = [5, 10, 15, 20, 30];
 

@@ -1,6 +1,6 @@
 import SliderBundle from "../ui/SliderBundle";
 import useParamsStore, { COLOR_CONTROLS } from "../../stores/data/paramsStore";
-import controlStyles from "../../style/controls.module.css";
+import controlStyles from "../../styles/controls.module.css";
 
 function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);

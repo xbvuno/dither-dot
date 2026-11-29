@@ -16,7 +16,7 @@ import useSizeStore, { getAspectCroppedAxis } from '../stores/media/sizeStore';
 import useImageStore from '../stores/media/imageStore';
 import useAccordion from '../hooks/useAccordion';
 import { PIN_ID } from '../constants/pinnedRegistry';
-import controlStyles from '../style/controls.module.css';
+import controlStyles from '../styles/controls.module.css';
 
 function capitalize(str) {
   return str.charAt(0).toUpperCase() + str.slice(1);

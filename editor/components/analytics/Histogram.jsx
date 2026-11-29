@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import styles from './style/Histogram.module.css';
+import styles from './styles/Histogram.module.css';
 import { getPaletteReference, subscribePaletteReference } from '../../utils/canvasRegistry';
 
 const CHANNELS = [

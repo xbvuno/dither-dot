@@ -31,8 +31,8 @@ import WebcamSection from '../components/import/WebcamSection';
 import SourceSection from '../components/import/SourceSection';
 import GallerySection from '../components/import/GallerySection';
 import LargeImageDialog from '../components/import/LargeImageDialog';
-import controlStyles from '../style/controls.module.css';
-import styles from './style/ImportPage.module.css';
+import controlStyles from '../styles/controls.module.css';
+import styles from './styles/ImportPage.module.css';
 
 export default function ImportPage() {
   const inputRef = useRef(null);

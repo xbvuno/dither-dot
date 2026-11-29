@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Save, Copy, Eye, Trash2 } from 'lucide-react';
+import { Save, Copy, Eye } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
+import CameraShootsSection from '../components/camera/CameraShootsSection';
 import OptionGroup from '../components/ui/OptionGroup';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
@@ -8,8 +9,8 @@ import useWebcamStore from '../stores/media/webcamStore';
 import { getOutputCanvas } from '../utils/canvasRegistry';
 import { exportCurrentGif } from '../utils/exportGif';
 import SliderBundle from '../components/ui/SliderBundle';
-import controlStyles from '../style/controls.module.css';
-import styles from './style/ExportPage.module.css';
+import controlStyles from '../styles/controls.module.css';
+import styles from './styles/ExportPage.module.css';
 
 const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
 
@@ -452,64 +453,13 @@ export default function ExportPage() {
         )}
 
         {shoots.length > 0 ? (
-          <div className={`${controlStyles.section} ${styles['shoots-section']}`}>
-            <div className={`${controlStyles.row} ${styles['shoots-header']}`}>
-              <span className={controlStyles.label} style={{ margin: 0 }}>CAMERA SHOOTS ({shoots.length})</span>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles['export-btn']} ${controlStyles.danger}`}
-                onClick={clearShoots}
-              >
-                <Trash2 size={13} strokeWidth={1.5} />
-                CLEAR ALL
-              </button>
-            </div>
-
-            <div className={styles['shoots-list']}>
-              {shoots.map((shoot, index) => (
-                <div key={shoot.id} className={styles['shoot-card']}>
-                  <div className={styles['shoot-top']}>
-                    <span className={`${controlStyles.label} ${styles['shoot-label']}`}>
-                      SHOT #{shoots.length - index} • {new Date(shoot.timestamp).toLocaleTimeString()}
-                    </span>
-                    <button
-                      type='button'
-                      className={`${controlStyles.btn} ${styles['export-btn']}`}
-                      onClick={() => deleteShoot(shoot.id)}
-                      title='Delete photo'
-                    >
-                      <Trash2 size={13} strokeWidth={1.5} />
-                    </button>
-                  </div>
-
-                  <img
-                    src={shoot.dataUrl}
-                    className={`${styles.preview} ${styles['shoot-img']}`}
-                    alt={`camera shoot ${index + 1}`}
-                  />
-
-                  <div className={controlStyles.group}>
-                    <button
-                      type='button'
-                      className={`${controlStyles.btn} ${styles['export-btn']}`}
-                      onClick={() => handleSaveShoot(shoot)}
-                    >
-                      <Save size={13} strokeWidth={1.5} />
-                      SAVE
-                    </button>
-                    <button
-                      type='button'
-                      className={`${controlStyles.btn} ${styles['export-btn']}`}
-                      onClick={() => handleCopyShoot(shoot)}
-                    >
-                      <Copy size={13} strokeWidth={1.5} />
-                      COPY
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <CameraShootsSection
+            shoots={shoots}
+            onClearShoots={clearShoots}
+            onDeleteShoot={deleteShoot}
+            onSaveShoot={handleSaveShoot}
+            onCopyShoot={handleCopyShoot}
+          />
         ) : (
           previewUrl && (
             <div className={controlStyles.section}>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Film, Trash2 } from 'lucide-react';
-import styles from './style/GalleryThumbItem.module.css';
+import styles from './styles/GalleryThumbItem.module.css';
 
 export default function GalleryThumbItem({ item, isActive, onSelect, onDelete, showDelete = true }) {
   const [hovered, setHovered] = useState(false);

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import styles from './style/PaletteEditorPanel.module.css';
+import styles from './styles/PaletteEditorPanel.module.css';
 
 /**
  * Tactical slider bundle component with optional custom gradient track

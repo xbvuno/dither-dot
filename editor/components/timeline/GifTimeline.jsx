@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import styles from './style/GifTimeline.module.css';
-import controlStyles from '../../style/controls.module.css';
+import styles from './styles/GifTimeline.module.css';
+import controlStyles from '../../styles/controls.module.css';
 import { Check, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
 import useGifStore from '../../stores/media/gifStore';
 
