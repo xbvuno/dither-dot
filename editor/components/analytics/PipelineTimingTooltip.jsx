@@ -1,8 +1,8 @@
 import useDitherStore, { DITHER_METHOD } from '../../stores/engine/ditherStore';
 import usePaletteStore, { EXTRACT_METHOD } from '../../stores/data/paletteStore';
 import useParamsStore from '../../stores/data/paramsStore';
-import styles from './styles/PipelineTimingTooltip.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import ControlSection, { ControlLabel } from '../ui/ControlSection';
+import styles from './PipelineTimingTooltip.module.css';
 
 function formatMs(value) {
   if (!Number.isFinite(value) || value <= 0) return '0ms';
@@ -178,7 +178,7 @@ export default function PipelineTimingTooltip({ isVisible, timing, currentPhase,
 
   return (
     <div className={styles.root} style={position}>
-      <p className={controlStyles.label}>PIPELINE</p>
+      <ControlLabel>PIPELINE</ControlLabel>
       {visiblePhases.length > 0 ? renderChart() : <div className={styles.empty}>No timing data</div>}
     </div>
   );

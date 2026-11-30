@@ -31,10 +31,10 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
-import styles from './styles/EditorPage.module.css';
-import zoomStyles from '../components/ui/styles/ZoomableDiv.module.css';
-import importStudioStyles from '../components/import/styles/ImportStudio.module.css';
-import controlStyles from '../styles/controls.module.css';
+import styles from './EditorPage.module.css';
+import zoomStyles from '../components/ui/ZoomableDiv.module.css';
+import importStudioStyles from '../components/import/ImportStudio.module.css';
+import Button from '../components/ui/Button';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -334,14 +334,13 @@ export default function EditorPage() {
                         <p className={zoomStyles['no-media-desc']}>
                           No active media or configuration was found. Import an image or choose a template to begin editing.
                         </p>
-                        <button
-                          type='button'
-                          className={`${controlStyles.btn} ${zoomStyles['no-media-btn']}`}
+                        <Button
+                          className={zoomStyles['no-media-btn']}
                           onClick={() => setPage(PAGE.IMPORT)}
                         >
                           <FolderOpen size={14} strokeWidth={2} />
                           <span>GO TO IMPORT</span>
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}

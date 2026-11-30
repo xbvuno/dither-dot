@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import { X, Copy, Check, Download } from 'lucide-react';
 import { exportToHex } from '../../utils/paletteFormatUtils';
-import styles from './styles/PaletteImportModal.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import styles from './PaletteImportModal.module.css';
 
 function getHexTextColor(hex) {
   const clean = hex.replace('#', '');
@@ -30,17 +30,6 @@ export default function PaletteExportModal({
     setPrevDefaultName(defaultName);
     setPaletteName(defaultName || 'palette');
   }
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -83,13 +72,14 @@ export default function PaletteExportModal({
     URL.revokeObjectURL(url);
   };
 
-  return createPortal(
-    <div className={styles.overlay} onClick={onClose}>
-      <div
-        className={styles.dialog}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className={styles.header}>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className={styles.dialog}
+      overlayClassName={styles.overlay}
+    >
+      <div className={styles.header}>
           <div className={styles['badge-group']}>
             <h3 className={styles.title}>EXPORT PALETTE</h3>
             <span className={`${styles['format-badge']} ${styles.detected}`}>
@@ -176,34 +166,29 @@ export default function PaletteExportModal({
 
         {/* Footer Actions */}
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={`${controlStyles.btn} ${styles['action-btn']}`}
+          <Button
+            className={styles['action-btn']}
             onClick={onClose}
           >
             CANCEL
-          </button>
-          <button
-            type="button"
-            className={`${controlStyles.btn} ${styles['action-btn']}`}
+          </Button>
+          <Button
+            hasIcon
+            className={styles['action-btn']}
             onClick={handleCopy}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
           >
             {isCopied ? <Check size={12} /> : <Copy size={12} />}
             {isCopied ? 'COPIED!' : 'COPY'}
-          </button>
-          <button
-            type="button"
-            className={`${controlStyles.btn} ${styles['action-btn']}`}
+          </Button>
+          <Button
+            hasIcon
+            className={styles['action-btn']}
             onClick={handleDownload}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
           >
             <Download size={12} />
             SAVE .HEX
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

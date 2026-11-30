@@ -25,9 +25,10 @@ import LargeImageDialog from './LargeImageDialog';
 import TemplateContextMenu from './TemplateContextMenu';
 import TemplateCard from './TemplateCard';
 import OriginalMediaPreview from '../ui/OriginalMediaPreview';
-import styles from './styles/ImportStudio.module.css';
-import controlStyles from '../../styles/controls.module.css';
-import zoomableStyles from '../ui/styles/ZoomableDiv.module.css';
+import Button from '../ui/Button';
+import ControlSection, { ControlLabel } from '../ui/ControlSection';
+import styles from './ImportStudio.module.css';
+import zoomableStyles from '../ui/ZoomableDiv.module.css';
 
 export default function ImportStudio() {
   const inputRef = useRef(null);
@@ -537,40 +538,36 @@ export default function ImportStudio() {
 
             {/* Action Buttons */}
             <div className={styles['actions-grid']}>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles['import-btn']}`}
+              <Button
+                className={styles['import-btn']}
                 onClick={() => inputRef.current?.click()}
               >
                 <FileUp size={13} strokeWidth={1.5} />
                 IMPORT FILE
-              </button>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles['import-btn']}`}
+              </Button>
+              <Button
+                className={styles['import-btn']}
                 onClick={importFromClipboardButton}
               >
                 <Clipboard size={13} strokeWidth={1.5} />
                 CLIPBOARD
-              </button>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles['import-btn']}`}
+              </Button>
+              <Button
+                className={styles['import-btn']}
                 onClick={handleRandomImage}
                 disabled={isRandomLoading}
               >
                 <Dices size={13} strokeWidth={1.5} />
                 {isRandomLoading ? 'LOADING...' : 'RANDOM'}
-              </button>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles['import-btn']}${webcamActive ? ` ${styles['danger-btn']}` : ''}`}
+              </Button>
+              <Button
+                className={`${styles['import-btn']}${webcamActive ? ` ${styles['danger-btn']}` : ''}`}
                 onClick={handleWebcamToggle}
                 disabled={webcamStarting}
               >
                 {webcamActive ? <CameraOff size={13} strokeWidth={1.5} /> : <Camera size={13} strokeWidth={1.5} />}
                 {webcamStarting ? 'STARTING...' : webcamActive ? 'STOP CAM' : 'CAMERA MODE'}
-              </button>
+              </Button>
             </div>
 
             <input
@@ -590,9 +587,9 @@ export default function ImportStudio() {
 
             {/* Gallery 1: Recent History */}
             {history.length > 0 && (
-              <div className={controlStyles.section} style={{ marginTop: 8 }}>
+              <ControlSection>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <p className={controlStyles.label} style={{ margin: 0 }}>RECENT IMPORTS</p>
+                  <ControlLabel>RECENT IMPORTS</ControlLabel>
                   <button
                     type='button'
                     className={styles['clear-btn']}
@@ -640,19 +637,19 @@ export default function ImportStudio() {
                     );
                   })}
                 </div>
-              </div>
+              </ControlSection>
             )}
 
             {/* Gallery 2: Random Images */}
-            <div className={controlStyles.section} style={{ marginTop: 8 }}>
-              <p className={controlStyles.label} style={{ margin: 0 }}>
+            <ControlSection>
+              <ControlLabel>
                 RANDOM IMAGES (<a
                   href='https://picsum.photos/'
                   target='_blank'
                   rel='noopener noreferrer'
                   style={{ textDecoration: 'underline', color: 'inherit' }}
                 >LOREM-PICSUM</a>)
-              </p>
+              </ControlLabel>
               <div className={styles['presets-grid']} style={{ marginTop: 4 }}>
                 {randomImages.map((p) => {
                   const isSelected = (sourceName === p.name || sourceImg === p.src) && !webcamActive;
@@ -675,11 +672,10 @@ export default function ImportStudio() {
                   );
                 })}
               </div>
-            </div>
+            </ControlSection>
 
             {/* Gallery 3: Presets Library */}
-            <div className={controlStyles.section} style={{ marginTop: 8 }}>
-              <p className={controlStyles.label} style={{ margin: 0 }}>PRESETS LIBRARY</p>
+            <ControlSection label="PRESETS LIBRARY">
               <div className={styles['presets-grid']} style={{ marginTop: 4 }}>
                 {GALLERY_PRESETS.map((p) => {
                   const isSelected = sourceName === p.name && !webcamActive;
@@ -701,7 +697,7 @@ export default function ImportStudio() {
                   );
                 })}
               </div>
-            </div>
+            </ControlSection>
           </div>
           <div
             ref={resizeHandleRef}

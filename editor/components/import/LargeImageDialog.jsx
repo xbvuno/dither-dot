@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { isGifFile, getReducedDimensions, scaleDownBlob, getExportBaseName } from '../../utils/importUtils';
 import { notify } from '../../stores/ui/popupStore';
-import styles from './styles/LargeImageDialog.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import styles from './LargeImageDialog.module.css';
 
 export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel }) {
   const gif = isGifFile(file);
@@ -28,45 +28,42 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
     await onConfirm(file, name);
   };
 
-  return createPortal(
-    <div className={styles.overlay} onClick={onCancel}>
-      <div className={styles.dialog} onClick={(event) => event.stopPropagation()}>
-        <p className={styles.title}>LARGE IMAGE DETECTED</p>
-        <p className={styles.dims}>CURRENT SIZE: {dims.width} x {dims.height}</p>
-        <p className={styles.body}>
-          LARGE IMAGE. PROCESSING MAY BE SLOW.
-          {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
-        </p>
-        <div className={styles.actions}>
-          {!gif && (
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['reduce-btn']}`}
-              onClick={handleReduce}
-              disabled={isReducing}
-            >
-              {isReducing ? 'REDUCING...' : `REDUCE TO ${reduced.width}x${reduced.height}`}
-            </button>
-          )}
-          <button
-            type='button'
-            className={controlStyles.btn}
-            onClick={handleContinue}
+  return (
+    <Modal
+      onClose={onCancel}
+      className={styles.dialog}
+      overlayClassName={styles.overlay}
+    >
+      <p className={styles.title}>LARGE IMAGE DETECTED</p>
+      <p className={styles.dims}>CURRENT SIZE: {dims.width} x {dims.height}</p>
+      <p className={styles.body}>
+        LARGE IMAGE. PROCESSING MAY BE SLOW.
+        {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
+      </p>
+      <div className={styles.actions}>
+        {!gif && (
+          <Button
+            className={styles['reduce-btn']}
+            onClick={handleReduce}
             disabled={isReducing}
           >
-            CONTINUE {dims.width}x{dims.height}
-          </button>
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${controlStyles.danger}`}
-            onClick={onCancel}
-            disabled={isReducing}
-          >
-            CANCEL
-          </button>
-        </div>
+            {isReducing ? 'REDUCING...' : `REDUCE TO ${reduced.width}x${reduced.height}`}
+          </Button>
+        )}
+        <Button
+          onClick={handleContinue}
+          disabled={isReducing}
+        >
+          CONTINUE {dims.width}x{dims.height}
+        </Button>
+        <Button
+          variant='danger'
+          onClick={onCancel}
+          disabled={isReducing}
+        >
+          CANCEL
+        </Button>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

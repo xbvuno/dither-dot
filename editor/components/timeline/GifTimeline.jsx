@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import styles from './styles/GifTimeline.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import Button from '../ui/Button';
+import styles from './GifTimeline.module.css';
 import { Check, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
 import useGifStore from '../../stores/media/gifStore';
 
@@ -364,49 +364,46 @@ export default function GifTimeline() {
           aria-label='Resize GIF timeline'
         />
         <div ref={controlsRef} className={styles.controls}>
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}`}
+          <Button
+            className={`${styles.btn} ${styles['icon-btn']}`}
             onClick={goToPreviousFrame}
             aria-label='Previous frame'
             title='PREVIOUS FRAME'
             disabled={decoding}
           >
             <SkipBack size={14} strokeWidth={2} />
-          </button>
+          </Button>
 
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}`}
+          <Button
+            className={`${styles.btn} ${styles['icon-btn']}`}
             onClick={stopAndReset}
             aria-label='Stop and go to first frame'
             title='STOP AND RESET'
             disabled={decoding || stopDisabled}
           >
             <Square size={12} strokeWidth={2.4} />
-          </button>
+          </Button>
 
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}${playing ? ` ${controlStyles.active}` : ''}`}
+          <Button
+            active={playing}
+            className={`${styles.btn} ${styles['icon-btn']}`}
             onClick={() => setPlaying(!playing)}
             aria-label={playing ? 'Pause GIF playback' : 'Play GIF playback'}
             title={playing ? 'PAUSE' : 'PLAY'}
             disabled={decoding}
           >
             {playing ? <Pause size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={2} />}
-          </button>
+          </Button>
 
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles.btn} ${styles['icon-btn']}`}
+          <Button
+            className={`${styles.btn} ${styles['icon-btn']}`}
             onClick={goToNextFrame}
             aria-label='Next frame'
             title='NEXT FRAME'
             disabled={decoding}
           >
             <SkipForward size={14} strokeWidth={2} />
-          </button>
+          </Button>
 
           <span className={`${styles.label} ${styles.counter}${decoding ? ` ${styles['decoding-label']}` : ''}`}>
             {decoding ? 'DECODING...' : `${currentFrameIndex + 1} / ${totalFrames} | R: ${totalFrames > 0 ? Math.round((frameStates.filter((s) => s === 'done').length / totalFrames) * 100) : 0}%`}

@@ -1,6 +1,7 @@
 import { Trash2, Save, Copy } from 'lucide-react';
-import styles from './styles/CameraShootsSection.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import Button from '../ui/Button';
+import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../ui/ControlSection';
+import styles from './CameraShootsSection.module.css';
 
 export default function CameraShootsSection({
   shoots,
@@ -10,34 +11,33 @@ export default function CameraShootsSection({
   onCopyShoot,
 }) {
   return (
-    <div className={`${controlStyles.section} ${styles.section}`}>
-      <div className={`${controlStyles.row} ${styles.header}`}>
-        <span className={controlStyles.label} style={{ margin: 0 }}>CAMERA SHOOTS ({shoots.length})</span>
-        <button
-          type='button'
-          className={`${controlStyles.btn} ${styles.btn} ${controlStyles.danger}`}
+    <ControlSection className={styles.section}>
+      <ControlRow className={styles.header}>
+        <ControlLabel>CAMERA SHOOTS ({shoots.length})</ControlLabel>
+        <Button
+          variant='danger'
+          className={styles.btn}
           onClick={onClearShoots}
         >
           <Trash2 size={13} strokeWidth={1.5} />
           CLEAR ALL
-        </button>
-      </div>
+        </Button>
+      </ControlRow>
 
       <div className={styles.list}>
         {shoots.map((shoot, index) => (
           <div key={shoot.id} className={styles.card}>
             <div className={styles.top}>
-              <span className={`${controlStyles.label} ${styles.label}`}>
+              <ControlLabel className={styles.label}>
                 SHOT #{shoots.length - index} • {new Date(shoot.timestamp).toLocaleTimeString()}
-              </span>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles.btn}`}
+              </ControlLabel>
+              <Button
+                className={styles.btn}
                 onClick={() => onDeleteShoot(shoot.id)}
                 title='Delete photo'
               >
                 <Trash2 size={13} strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
 
             <img
@@ -46,27 +46,25 @@ export default function CameraShootsSection({
               alt={`camera shoot ${index + 1}`}
             />
 
-            <div className={controlStyles.group}>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles.btn}`}
+            <ControlGroup>
+              <Button
+                className={styles.btn}
                 onClick={() => onSaveShoot(shoot)}
               >
                 <Save size={13} strokeWidth={1.5} />
                 SAVE
-              </button>
-              <button
-                type='button'
-                className={`${controlStyles.btn} ${styles.btn}`}
+              </Button>
+              <Button
+                className={styles.btn}
                 onClick={() => onCopyShoot(shoot)}
               >
                 <Copy size={13} strokeWidth={1.5} />
                 COPY
-              </button>
-            </div>
+              </Button>
+            </ControlGroup>
           </div>
         ))}
       </div>
-    </div>
+    </ControlSection>
   );
 }

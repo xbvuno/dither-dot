@@ -1,7 +1,7 @@
 import SliderBundle from "../ui/SliderBundle";
-import OptionGroup from "../ui/OptionGroup";
+import ToggleGroup from "../ui/ToggleGroup";
+import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import useParamsStore, { BLUR_CONTROLS } from "../../stores/data/paramsStore";
-import controlStyles from "../../styles/controls.module.css";
 
 const ENABLED_OPTIONS = [
     { value: true, label: "ON" },
@@ -42,18 +42,16 @@ export default function BlurControls({ showLabel = true }) {
     const setBlurEnabled = useParamsStore(s => s.setBlurEnabled);
 
     return (
-        <div className={controlStyles.section}>
-            {showLabel && <p className={controlStyles.label}>BLUR</p>}
-
-            <div className={controlStyles.row}>
-                <span className={controlStyles.label}>ENABLED</span>
-                <OptionGroup
+        <ControlSection label={showLabel ? "BLUR" : undefined}>
+            <ControlRow>
+                <ControlLabel>ENABLED</ControlLabel>
+                <ToggleGroup
                     options={ENABLED_OPTIONS}
                     value={blurEnabled}
                     onChange={setBlurEnabled}
                     ariaLabel="Blur enabled"
                 />
-            </div>
+            </ControlRow>
 
             {BLUR_ENTRIES.map(([key, cfg]) => {
                 return (
@@ -65,7 +63,7 @@ export default function BlurControls({ showLabel = true }) {
                     />
                 );
             })}
-        </div>
+        </ControlSection>
     );
 }
 

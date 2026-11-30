@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import MacroSection from '../components/ui/MacroSection';
 import SliderBundle from '../components/ui/SliderBundle';
-import OptionGroup from '../components/ui/OptionGroup';
+import ToggleGroup from '../components/ui/ToggleGroup';
+import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import useAccordion from '../hooks/useAccordion';
 import useDitherStore, {
   DITHER_CONTROLS,
@@ -9,8 +10,7 @@ import useDitherStore, {
   selectIsDitherControlsModified,
 } from '../stores/engine/ditherStore';
 import { getDitherPreview } from '../utils/ditherGradientPreview';
-import styles from './styles/DitherPage.module.css';
-import controlStyles from '../styles/controls.module.css';
+import styles from './DitherPage.module.css';
 
 const ALL_DITHER_METHODS = [
   {
@@ -160,14 +160,14 @@ export default function DitherPage() {
   return (
     <div>
       <MacroSection title="DITHER">
-        <div className={controlStyles.section}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>METHOD</span>
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>METHOD</ControlLabel>
             <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
               {getActiveMethodName()}
             </span>
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {showControls && (
@@ -179,17 +179,17 @@ export default function DitherPage() {
           isModified={isControlsModified}
           onReset={resetControls}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {showSierraVariants && (
-              <div className={controlStyles.row}>
-                <span className={controlStyles.label}>TYPE</span>
-                <OptionGroup
+              <ControlRow>
+                <ControlLabel>TYPE</ControlLabel>
+                <ToggleGroup
                   options={SIERRA_VARIANTS}
                   value={method}
                   onChange={setMethod}
                   ariaLabel="Sierra algorithm variant"
                 />
-              </div>
+              </ControlRow>
             )}
             {showAmount && (
               <SliderBundle
@@ -230,7 +230,7 @@ export default function DitherPage() {
                 pinId="dither:seed"
               />
             )}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -240,7 +240,7 @@ export default function DitherPage() {
         isOpen={openSections.methods}
         onToggle={() => toggleSection('methods')}
       >
-        <div className={controlStyles.section}>
+        <ControlSection>
           <div className={styles['method-list']}>
             {ALL_DITHER_METHODS.map((item) => {
               const isSelected = item.id === 'disabled'
@@ -269,7 +269,7 @@ export default function DitherPage() {
               );
             })}
           </div>
-        </div>
+        </ControlSection>
       </MacroSection>
     </div>
   );

@@ -7,8 +7,9 @@ import { isAnimatedSource, getSourceExtension } from '../../utils/importUtils';
 import { notify } from '../../stores/ui/popupStore';
 import { decodeGifWithWorker, rgbaFrameToPngBlob, getStaticPreviewFromBlob } from '../../utils/gifDecodeUtils';
 import GalleryThumbItem from './GalleryThumbItem';
-import styles from './styles/GallerySection.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import Button from '../ui/Button';
+import ControlSection, { ControlLabel, ControlRow } from '../ui/ControlSection';
+import styles from './GallerySection.module.css';
 
 export default function GallerySection() {
   const sourceImg = useImageStore((s) => s.sourceImg);
@@ -154,19 +155,18 @@ export default function GallerySection() {
   return (
     <>
       {importedItems.length > 0 && (
-        <div className={controlStyles.section}>
-          <div className={controlStyles.row}>
-            <p className={controlStyles.label}>IMPORTED</p>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['import-btn']}`}
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>IMPORTED</ControlLabel>
+            <Button
+              className={styles['import-btn']}
               onClick={handleClear}
               disabled={!hasHistory}
             >
               <Trash2 size={13} strokeWidth={1.5} />
               CLEAR
-            </button>
-          </div>
+            </Button>
+          </ControlRow>
           {importedItems.length > 0 && (
             <div className={styles.grid}>
               {importedItems.map((item) => {
@@ -187,11 +187,10 @@ export default function GallerySection() {
               })}
             </div>
           )}
-        </div>
+        </ControlSection>
       )}
 
-      <div className={controlStyles.section}>
-        <p className={controlStyles.label}>PRESET</p>
+      <ControlSection label="PRESET">
         <div className={styles.grid}>
           {presetItems.map((item) => {
             const isAnimatedPreset = isAnimatedSource(item.src);
@@ -219,14 +218,13 @@ export default function GallerySection() {
             );
           })}
         </div>
-      </div>
+      </ControlSection>
 
-      <div className={controlStyles.section}>
-        <div className={controlStyles.row}>
-          <p className={controlStyles.label}>RANDOM IMAGES</p>
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles['import-btn']}`}
+      <ControlSection>
+        <ControlRow>
+          <ControlLabel>RANDOM IMAGES</ControlLabel>
+          <Button
+            className={styles['import-btn']}
             onClick={() => {
               const newItems = refreshRandomImages();
               if (newItems?.length > 0) {
@@ -235,8 +233,8 @@ export default function GallerySection() {
             }}
           >
             REFRESH
-          </button>
-        </div>
+          </Button>
+        </ControlRow>
         <div className={styles.grid}>
           {randomImages.map((item) => {
             const isActive = sourceName === item.name || sourceImg === item.src;
@@ -254,7 +252,7 @@ export default function GallerySection() {
             );
           })}
         </div>
-      </div>
+      </ControlSection>
     </>
   );
 }

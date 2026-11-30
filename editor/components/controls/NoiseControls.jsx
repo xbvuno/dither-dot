@@ -1,7 +1,7 @@
 import SliderBundle from "../ui/SliderBundle";
-import OptionGroup from "../ui/OptionGroup";
+import ToggleGroup from "../ui/ToggleGroup";
+import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import useParamsStore, { NOISE_CONTROLS } from "../../stores/data/paramsStore";
-import controlStyles from "../../styles/controls.module.css";
 
 const ENABLED_OPTIONS = [
   { value: true, label: "ON" },
@@ -41,18 +41,16 @@ export default function NoiseControls({ showLabel = true }) {
   const setNoiseEnabled = useParamsStore(s => s.setNoiseEnabled);
 
   return (
-    <div className={controlStyles.section}>
-      {showLabel && <p className={controlStyles.label}>NOISE</p>}
-
-      <div className={controlStyles.row}>
-        <span className={controlStyles.label}>ENABLED</span>
-        <OptionGroup
+    <ControlSection label={showLabel ? "NOISE" : undefined}>
+      <ControlRow>
+        <ControlLabel>ENABLED</ControlLabel>
+        <ToggleGroup
           options={ENABLED_OPTIONS}
           value={noiseEnabled}
           onChange={setNoiseEnabled}
           ariaLabel="Noise enabled"
         />
-      </div>
+      </ControlRow>
 
       {Object.entries(NOISE_CONTROLS).map(([key, cfg]) => (
         <NoiseSlider
@@ -62,7 +60,7 @@ export default function NoiseControls({ showLabel = true }) {
           disabled={!noiseEnabled}
         />
       ))}
-    </div>
+    </ControlSection>
   );
 }
 

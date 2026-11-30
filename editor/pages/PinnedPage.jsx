@@ -16,7 +16,7 @@ import useSizeStore, { getAspectCroppedAxis } from '../stores/media/sizeStore';
 import useImageStore from '../stores/media/imageStore';
 import useAccordion from '../hooks/useAccordion';
 import { PIN_ID } from '../constants/pinnedRegistry';
-import controlStyles from '../styles/controls.module.css';
+import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
 
 function capitalize(str) {
   return str.charAt(0).toUpperCase() + str.slice(1);
@@ -227,13 +227,13 @@ export default function PinnedPage() {
   return (
     <div>
       <MacroSection title="PINNED">
-        <div className={controlStyles.section}>
+        <ControlSection>
           {pinnedIds.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '1.75rem 0.5rem 1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <Pin size={36} strokeWidth={1.3} style={{ opacity: 0.35, marginBottom: '1.35rem' }} />
-              <p className={controlStyles.label} style={{ opacity: 0.75, margin: '0 0 0.65rem', letterSpacing: '0.06em' }}>
+              <ControlLabel>
                 NO PINNED SLIDERS
-              </p>
+              </ControlLabel>
               <p
                 style={{
                   fontSize: '0.75rem',
@@ -249,14 +249,14 @@ export default function PinnedPage() {
               </p>
             </div>
           ) : (
-            <div className={controlStyles.row}>
-              <span className={controlStyles.label}>ACTIVE CONTROLS</span>
+            <ControlRow>
+              <ControlLabel>ACTIVE CONTROLS</ControlLabel>
               <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
                 {pinnedIds.length} {pinnedIds.length === 1 ? 'SLIDER' : 'SLIDERS'}
               </span>
-            </div>
+            </ControlRow>
           )}
-        </div>
+        </ControlSection>
       </MacroSection>
 
       {/* COLORS */}
@@ -269,7 +269,7 @@ export default function PinnedPage() {
           isModified={isColorsModified}
           onReset={handleResetColors}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {pinnedColors.map(([key, cfg]) => {
               const val = paramsState[key];
               const setter = paramsState['set' + capitalize(key)];
@@ -289,7 +289,7 @@ export default function PinnedPage() {
                 />
               );
             })}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -303,7 +303,7 @@ export default function PinnedPage() {
           isModified={isNoiseModified}
           onReset={handleResetNoise}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {pinnedNoise.map(([key, cfg]) => {
               const val = paramsState[key];
               const setter = paramsState['set' + capitalize(key)];
@@ -324,7 +324,7 @@ export default function PinnedPage() {
                 />
               );
             })}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -338,7 +338,7 @@ export default function PinnedPage() {
           isModified={isBlurModified}
           onReset={handleResetBlur}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {pinnedBlur.map(([key, cfg]) => {
               const val = paramsState[key];
               const setter = paramsState['set' + capitalize(key)];
@@ -359,7 +359,7 @@ export default function PinnedPage() {
                 />
               );
             })}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -373,7 +373,7 @@ export default function PinnedPage() {
           isModified={isAspectModified}
           onReset={handleResetAspect}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             <SliderBundle
               label="POSITION"
               min={0}
@@ -386,7 +386,7 @@ export default function PinnedPage() {
               pinId={PIN_ID.ASPECT_OFFSET}
               isPinnedPage
             />
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -400,7 +400,7 @@ export default function PinnedPage() {
           isModified={isCroppingModified}
           onReset={handleResetCropping}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {hasCropTop && (
               <SliderBundle
                 min={0}
@@ -457,7 +457,7 @@ export default function PinnedPage() {
                 isPinnedPage
               />
             )}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -471,7 +471,7 @@ export default function PinnedPage() {
           isModified={isResizeModified}
           onReset={handleResetResize}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {hasResizeScale && (
               <SliderBundle
                 min={0}
@@ -514,7 +514,7 @@ export default function PinnedPage() {
                 isPinnedPage
               />
             )}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -528,7 +528,7 @@ export default function PinnedPage() {
           isModified={isPaletteModified}
           onReset={handleResetPalette}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             <SliderBundle
               label="COLORS"
               min={2}
@@ -541,7 +541,7 @@ export default function PinnedPage() {
               pinId={PIN_ID.PALETTE_COLOR_COUNT}
               isPinnedPage
             />
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -555,7 +555,7 @@ export default function PinnedPage() {
           isModified={isDitherModified}
           onReset={handleResetDither}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             {hasDitherAmount && (
               <SliderBundle
                 label="DITHER AMOUNT"
@@ -601,7 +601,7 @@ export default function PinnedPage() {
                 isPinnedPage
               />
             )}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -615,7 +615,7 @@ export default function PinnedPage() {
           isModified={isExportModified}
           onReset={handleResetExport}
         >
-          <div className={controlStyles.section}>
+          <ControlSection>
             <SliderBundle
               label="UPSCALE"
               min={1}
@@ -627,7 +627,7 @@ export default function PinnedPage() {
               pinId={PIN_ID.EXPORT_UPSCALE}
               isPinnedPage
             />
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
     </div>

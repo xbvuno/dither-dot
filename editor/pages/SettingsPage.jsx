@@ -1,12 +1,13 @@
 import React from 'react';
 import { Heart, Cat, Trash2 } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import OptionGroup from '../components/ui/OptionGroup';
+import ToggleGroup from '../components/ui/ToggleGroup';
+import Button from '../components/ui/Button';
+import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import useAccordion from '../hooks/useAccordion';
 import useParamsStore from '../stores/data/paramsStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
-import controlStyles from '../styles/controls.module.css';
 
 export default function SettingsPage() {
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-settings', {
@@ -54,10 +55,10 @@ export default function SettingsPage() {
         isOpen={openSections.settings}
         onToggle={() => toggleSection('settings')}
       >
-        <div className={`${controlStyles.section} pipeline-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>PIPELINE</span>
-            <OptionGroup
+        <ControlSection className="pipeline-section">
+          <ControlRow>
+            <ControlLabel>PIPELINE</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'SHOW' },
                 { value: false, label: 'HIDE' },
@@ -66,13 +67,13 @@ export default function SettingsPage() {
               onChange={setShowPipeline}
               ariaLabel="Pipeline visibility"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} preview-scrollbars-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>PREVIEW SCROLLBARS</span>
-            <OptionGroup
+        <ControlSection className="preview-scrollbars-section">
+          <ControlRow>
+            <ControlLabel>PREVIEW SCROLLBARS</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'SHOW' },
                 { value: false, label: 'HIDE' },
@@ -81,13 +82,13 @@ export default function SettingsPage() {
               onChange={setPreviewScrollbars}
               ariaLabel="Preview scrollbars visibility"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} force-cpu-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>FORCE CPU</span>
-            <OptionGroup
+        <ControlSection className="force-cpu-section">
+          <ControlRow>
+            <ControlLabel>FORCE CPU</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -96,13 +97,13 @@ export default function SettingsPage() {
               onChange={setForceCpu}
               ariaLabel="Force CPU execution"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} exclude-alpha-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>EXCLUDE ALPHA</span>
-            <OptionGroup
+        <ControlSection className="exclude-alpha-section">
+          <ControlRow>
+            <ControlLabel>EXCLUDE ALPHA</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -111,13 +112,13 @@ export default function SettingsPage() {
               onChange={setExcludeAlpha}
               ariaLabel="Exclude alpha transparency"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} watermark-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>WATERMARK</span>
-            <OptionGroup
+        <ControlSection className="watermark-section">
+          <ControlRow>
+            <ControlLabel>WATERMARK</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -126,8 +127,8 @@ export default function SettingsPage() {
               onChange={setWatermarkEnabled}
               ariaLabel="Watermark display"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {/* 2. SPLIT VIEW SETTINGS */}
@@ -137,10 +138,10 @@ export default function SettingsPage() {
         isOpen={openSections.splitView}
         onToggle={() => toggleSection('splitView')}
       >
-        <div className={`${controlStyles.section} split-view-enabled-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>ENABLED</span>
-            <OptionGroup
+        <ControlSection className="split-view-enabled-section">
+          <ControlRow>
+            <ControlLabel>ENABLED</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -149,13 +150,13 @@ export default function SettingsPage() {
               onChange={setSplitView}
               ariaLabel="Split view enabled"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} split-view-direction-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>DIRECTION</span>
-            <OptionGroup
+        <ControlSection className="split-view-direction-section">
+          <ControlRow>
+            <ControlLabel>DIRECTION</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: 'vertical', label: 'VERT.' },
                 { value: 'horizontal', label: 'HORIZ.' },
@@ -165,13 +166,13 @@ export default function SettingsPage() {
               disabled={!splitView}
               ariaLabel="Split view direction"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} split-view-first-view-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>FIRST VIEW</span>
-            <OptionGroup
+        <ControlSection className="split-view-first-view-section">
+          <ControlRow>
+            <ControlLabel>FIRST VIEW</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: 'original', label: 'ORIGINAL' },
                 { value: 'post_process', label: 'POST P.' },
@@ -181,8 +182,8 @@ export default function SettingsPage() {
               disabled={!splitView}
               ariaLabel="Split view first pane source"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {/* 3. STORAGE & PREFERENCES */}
@@ -192,27 +193,22 @@ export default function SettingsPage() {
         isOpen={openSections.storage}
         onToggle={() => toggleSection('storage')}
       >
-        <div className={controlStyles.section}>
-          <p className={controlStyles.label} style={{ margin: 0, textTransform: 'uppercase', lineHeight: 1.4 }}>
+        <ControlSection>
+          <ControlLabel>
             CLEAR LOCAL WORKSPACE STORAGE, CUSTOM PALETTES, AND TEMPLATE HISTORY TO RESET TO FACTORY STATE.
-          </p>
+          </ControlLabel>
 
-          <div className={controlStyles.row} style={{ marginTop: '0.4rem' }}>
-            <button
-              type="button"
-              className={`${controlStyles.btn} ${controlStyles.danger}`}
+          <ControlRow>
+            <Button
+              variant="danger"
+              hasIcon
               onClick={handleClearCache}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-              }}
             >
               <Trash2 size={13} />
               RESET PREFERENCES
-            </button>
-          </div>
-        </div>
+            </Button>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {/* 3. ABOUT & SUPPORT */}
@@ -222,50 +218,40 @@ export default function SettingsPage() {
         isOpen={openSections.about}
         onToggle={() => toggleSection('about')}
       >
-        <div className={controlStyles.section} style={{ gap: '0.75rem' }}>
+        <ControlSection>
           <div>
-            <span className={controlStyles.label} style={{ fontWeight: 600, color: 'var(--color-text)' }}>
+            <ControlLabel>
               DITHER-DOT v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.4'}
-            </span>
-            <p className={controlStyles.label} style={{ margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
+            </ControlLabel>
+            <p style={{ margin: '0.35rem 0 0 0', lineHeight: 1.4, fontSize: '0.875rem', letterSpacing: '0.08em', color: 'var(--color-text-subtle)' }}>
               A FAST, OPEN-SOURCE BROWSER DITHERING STUDIO FOR IMAGES AND GIFS — RUNNING ENTIRELY IN YOUR BROWSER WITH CLIENT-SIDE WEBGL SHADERS AND WEBASSEMBLY. 10+ ALGORITHMS, PALETTES &amp; WEBCAM SUPPORT.
             </p>
           </div>
 
-          <div className={controlStyles.group}>
-            <a
+          <ControlGroup>
+            <Button
               href="https://ko-fi.com/xbvuno"
               target="_blank"
               rel="noopener noreferrer"
-              className={controlStyles.btn}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                textDecoration: 'none',
-              }}
+              hasIcon
+              style={{ textDecoration: 'none' }}
             >
               <Heart size={13} />
               SUPPORT ON KO-FI
-            </a>
+            </Button>
 
-            <a
+            <Button
               href="https://github.com/xbvuno/dither-dot"
               target="_blank"
               rel="noopener noreferrer"
-              className={controlStyles.btn}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                textDecoration: 'none',
-              }}
+              hasIcon
+              style={{ textDecoration: 'none' }}
             >
               <Cat size={13} />
               SOURCE CODE (GITHUB)
-            </a>
-          </div>
-        </div>
+            </Button>
+          </ControlGroup>
+        </ControlSection>
       </MacroSection>
     </div>
   );

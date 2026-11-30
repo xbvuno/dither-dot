@@ -4,14 +4,15 @@ import ColorControls from "../components/controls/ColorControls";
 import BlurControls from "../components/controls/BlurControls";
 import Histogram from "../components/analytics/Histogram";
 import NoiseControls from "../components/controls/NoiseControls";
+import Button from "../components/ui/Button";
+import ControlSection, { ControlGroup } from "../components/ui/ControlSection";
 import useAccordion from "../hooks/useAccordion";
 import useParamsStore, {
     selectIsColorModified,
     selectIsNoiseModified,
     selectIsBlurModified,
 } from "../stores/data/paramsStore";
-import controlStyles from "../styles/controls.module.css";
-import histogramStyles from "../components/analytics/styles/Histogram.module.css";
+import histogramStyles from "../components/analytics/Histogram.module.css";
 
 export default function AdjustmentsPage() {
     const resetParams = useParamsStore((s) => s.resetParams);
@@ -39,31 +40,27 @@ export default function AdjustmentsPage() {
     return (
         <div>
             <MacroSection title="ADJUSTMENTS">
-                <div className={`${controlStyles.section} ${histogramStyles.section}`}>
-                    <span className={controlStyles.label}>HISTOGRAM</span>
+                <ControlSection label="HISTOGRAM" className={histogramStyles.section}>
                     <Histogram />
-                </div>
-                <div className={controlStyles.section}>
-                    <p className={controlStyles.label}>ACTIONS</p>
-                    <div className={controlStyles.group}>
-                        <button
-                            type="button"
-                            className={`${controlStyles.btn} ${controlStyles['icon-btn']}`}
+                </ControlSection>
+                <ControlSection label="ACTIONS">
+                    <ControlGroup>
+                        <Button
+                            hasIcon
                             onClick={resetParams}
                         >
                             <RotateCcw size={14} strokeWidth={1.5} />
                             RESET DEFAULT
-                        </button>
-                        <button
-                            type="button"
-                            className={`${controlStyles.btn} ${controlStyles['icon-btn']}`}
+                        </Button>
+                        <Button
+                            hasIcon
                             onClick={randomizeParams}
                         >
                             <Dices size={14} strokeWidth={1.5} />
                             RANDOMIZE
-                        </button>
-                    </div>
-                </div>
+                        </Button>
+                    </ControlGroup>
+                </ControlSection>
             </MacroSection>
 
             <MacroSection

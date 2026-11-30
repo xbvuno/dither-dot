@@ -1,6 +1,6 @@
 import SliderBundle from "../ui/SliderBundle";
+import ControlSection from "../ui/ControlSection";
 import useParamsStore, { COLOR_CONTROLS } from "../../stores/data/paramsStore";
-import controlStyles from "../../styles/controls.module.css";
 
 function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
@@ -30,8 +30,7 @@ function ParamSlider({ controlKey, config }) {
 export default function ColorControls({ showLabel = true }) {
 
     return (
-        <div className={controlStyles.section}>
-            {showLabel && <p className={controlStyles.label}>COLORS</p>}
+        <ControlSection label={showLabel ? "COLORS" : undefined}>
             {COLOR_ENTRIES.map(([key, cfg]) => {
                 return (
                     <ParamSlider
@@ -41,6 +40,6 @@ export default function ColorControls({ showLabel = true }) {
                     />
                 );
             })}
-        </div>
+        </ControlSection>
     );
 }

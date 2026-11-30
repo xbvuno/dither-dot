@@ -2,17 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { X, Plus } from 'lucide-react';
 import usePaletteStore, { EXTRACT_METHOD } from '../stores/data/paletteStore';
 import SliderBundle from '../components/ui/SliderBundle';
-import OptionGroup from '../components/ui/OptionGroup';
+import ToggleGroup from '../components/ui/ToggleGroup';
 import MacroSection from '../components/ui/MacroSection';
+import Button from '../components/ui/Button';
+import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import PaletteImportModal from '../components/palette/PaletteImportModal';
 import PaletteExportModal from '../components/palette/PaletteExportModal';
 import PaletteEditorPanel from '../components/palette/PaletteEditorPanel';
 import useAccordion from '../hooks/useAccordion';
-import styles from './styles/PalettePage.module.css';
-import controlStyles from '../styles/controls.module.css';
-import editorStyles from '../components/palette/styles/PaletteEditorPanel.module.css';
-import modalStyles from '../components/palette/styles/PaletteImportModal.module.css';
-import asideStyles from '../components/layout/styles/Aside.module.css';
+import styles from './PalettePage.module.css';
+import editorStyles from '../components/palette/PaletteEditorPanel.module.css';
+import modalStyles from '../components/palette/PaletteImportModal.module.css';
+import asideStyles from '../components/layout/Aside.module.css';
 
 /* ---------------------------------- */
 /* PALETTE SIZE                        */
@@ -23,8 +24,7 @@ function ColorCountSection() {
   const setColorCount = usePaletteStore(s => s.setColorCount);
 
   return (
-    <div className={controlStyles.section}>
-      <p className={controlStyles.label}>PALETTE SIZE</p>
+    <ControlSection label="PALETTE SIZE">
       <SliderBundle
         label="COLORS"
         min={2}
@@ -35,7 +35,7 @@ function ColorCountSection() {
         onChange={setColorCount}
         pinId="palette:colorCount"
       />
-    </div>
+    </ControlSection>
   );
 }
 
@@ -73,28 +73,27 @@ function PaletteTypeAndMethodSection() {
 
   return (
     <>
-      <div className={controlStyles.section}>
-        <div className={controlStyles.row}>
-          <span className={controlStyles.label}>TYPE</span>
-          <OptionGroup
+      <ControlSection>
+        <ControlRow>
+          <ControlLabel>TYPE</ControlLabel>
+          <ToggleGroup
             options={PALETTE_TYPE_OPTIONS}
             value={isCustom ? 'custom' : 'generated'}
             onChange={handleSelectType}
             ariaLabel="Palette type"
           />
-        </div>
-      </div>
+        </ControlRow>
+      </ControlSection>
 
       {!isCustom && (
-        <div className={controlStyles.section}>
-          <p className={controlStyles.label}>METHOD</p>
-          <OptionGroup
+        <ControlSection label="METHOD">
+          <ToggleGroup
             options={GENERATED_METHODS}
             value={method}
             onChange={setMethod}
             ariaLabel="Palette generation method"
           />
-        </div>
+        </ControlSection>
       )}
     </>
   );
@@ -197,9 +196,9 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
   };
 
   return (
-    <div className={controlStyles.section}>
+    <ControlSection>
       <div className={styles['row-inline']}>
-        <p className={controlStyles.label}>COLORS</p>
+        <ControlLabel>COLORS</ControlLabel>
         {isCustom && (
           <button
             type="button"
@@ -263,7 +262,7 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
           )}
         </>
       )}
-    </div>
+    </ControlSection>
   );
 }
 
@@ -277,23 +276,15 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
   if (method !== EXTRACT_METHOD.CUSTOM) return null;
 
   return (
-    <div className={controlStyles.section}>
-      <div className={controlStyles.group}>
-        <button
-          type="button"
-          className={controlStyles.btn}
-          onClick={onOpenImport}
-        >
+    <ControlSection>
+      <ControlGroup>
+        <Button onClick={onOpenImport}>
           IMPORT PALETTE
-        </button>
-        <button
-          type="button"
-          className={controlStyles.btn}
-          onClick={onOpenExport}
-        >
+        </Button>
+        <Button onClick={onOpenExport}>
           EXPORT PALETTE
-        </button>
-      </div>
+        </Button>
+      </ControlGroup>
 
       <div className={styles['library-list']}>
         {userPalettes.length > 0 && (
@@ -355,7 +346,7 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
           ))}
         </div>
       </div>
-    </div>
+    </ControlSection>
   );
 }
 

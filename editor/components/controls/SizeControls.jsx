@@ -1,6 +1,7 @@
 import MacroSection from "../ui/MacroSection";
 import SliderBundle from "../ui/SliderBundle";
-import OptionGroup from "../ui/OptionGroup";
+import ToggleGroup from "../ui/ToggleGroup";
+import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import useSizeStore, {
   getAspectCroppedAxis,
   selectIsAspectModified,
@@ -8,8 +9,7 @@ import useSizeStore, {
   selectIsResizeModified,
 } from "../../stores/media/sizeStore";
 import useAccordion from "../../hooks/useAccordion";
-import controlStyles from "../../styles/controls.module.css";
-import styles from "./styles/SizeControls.module.css";
+import styles from "./SizeControls.module.css";
 
 const ASPECT_PRESET_OPTIONS = ['free', '1:1', '4:3', '16:9'];
 const ORIENTATION_OPTIONS = [
@@ -113,26 +113,26 @@ export default function SizeControls() {
   return (
     <>
       <MacroSection title="RESIZING">
-        <div className={controlStyles.section}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>RATIO</span>
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>RATIO</ControlLabel>
             <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
               {currentRatioLabel || '-'}
             </span>
-          </div>
-          <div className={controlStyles.row} style={{ marginTop: '0.45rem' }}>
-            <span className={controlStyles.label}>WIDTH</span>
+          </ControlRow>
+          <ControlRow>
+            <ControlLabel>WIDTH</ControlLabel>
             <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
               {currentCroppedW}px
             </span>
-          </div>
-          <div className={controlStyles.row} style={{ marginTop: '0.45rem' }}>
-            <span className={controlStyles.label}>HEIGHT</span>
+          </ControlRow>
+          <ControlRow>
+            <ControlLabel>HEIGHT</ControlLabel>
             <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
               {currentCroppedH}px
             </span>
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       <MacroSection
@@ -143,32 +143,32 @@ export default function SizeControls() {
         isModified={isAspectModified}
         onReset={resetAspectRatio}
       >
-        <div className={controlStyles.section}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>RATIO</span>
-            <OptionGroup
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>RATIO</ControlLabel>
+            <ToggleGroup
               options={ASPECT_PRESET_OPTIONS}
               value={aspectPreset}
               onChange={setAspectPreset}
               ariaLabel="Aspect ratio preset"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={controlStyles.section}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>ORIENTATION</span>
-            <OptionGroup
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>ORIENTATION</ControlLabel>
+            <ToggleGroup
               options={ORIENTATION_OPTIONS}
               value={aspectOrientation}
               onChange={setAspectOrientation}
               disabled={isFree}
               ariaLabel="Aspect ratio orientation"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={controlStyles.section}>
+        <ControlSection>
           <SliderBundle
             label="POSITION"
             min={0}
@@ -180,7 +180,7 @@ export default function SizeControls() {
             disabled={isFree}
             pinId="resizing:aspectOffset"
           />
-        </div>
+        </ControlSection>
       </MacroSection>
 
       <MacroSection
@@ -191,7 +191,7 @@ export default function SizeControls() {
         isModified={isCroppingModified}
         onReset={resetCrop}
       >
-        <div className={controlStyles.section}>
+        <ControlSection>
           <div className={styles['crop-wrap']}>
             <div className={styles['crop-frame']} style={{ width: frameW, height: frameH, position: 'relative', border: '1px solid var(--color-border)', overflow: 'hidden', background: 'var(--color-surface)' }}>
               {/* Shaded cropped areas */}
@@ -252,7 +252,7 @@ export default function SizeControls() {
             disabled={isLeftRightDisabled}
             pinId="resizing:cropRight"
           />
-        </div>
+        </ControlSection>
       </MacroSection>
 
       <MacroSection
@@ -263,20 +263,19 @@ export default function SizeControls() {
         isModified={isResizeModified}
         onReset={resetSizeToCurrent}
       >
-        <div className={controlStyles.section}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>RATIO</span>
-            <OptionGroup
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>RATIO</ControlLabel>
+            <ToggleGroup
               options={RESIZE_RATIO_OPTIONS}
               value={ratioLocked}
               onChange={setRatioLocked}
               ariaLabel="Resize ratio lock mode"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={controlStyles.section}>
-          <p className={controlStyles.label}>SIZE</p>
+        <ControlSection label="SIZE">
           {ratioLocked ? (
             <SliderBundle
               min={0}
@@ -312,7 +311,7 @@ export default function SizeControls() {
               />
             </>
           )}
-        </div>
+        </ControlSection>
       </MacroSection>
     </>
   );

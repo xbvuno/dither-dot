@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore from '../../stores/data/galleryStore';
 import { getExportBaseName } from '../../utils/importUtils';
-import controlStyles from '../../styles/controls.module.css';
-import styles from './styles/SourceSection.module.css';
+import ControlSection, { ControlLabel } from '../ui/ControlSection';
+import styles from './SourceSection.module.css';
 
 export default function SourceSection() {
   const sourceName = useImageStore((s) => s.sourceName);
@@ -65,16 +65,16 @@ export default function SourceSection() {
   };
 
   return (
-    <div className={controlStyles.section}>
+    <ControlSection>
       {isDefault ? (
         <>
-          <span className={controlStyles.label} style={{ display: 'block' }}>SOURCE</span>
+          <ControlLabel>SOURCE</ControlLabel>
           <p className={styles['current-file']}>{label}</p>
         </>
       ) : (
         <>
-          <label htmlFor='source-name-input' className={controlStyles.label} style={{ display: 'block' }}>
-            SOURCE
+          <label htmlFor='source-name-input' className={styles['source-label']}>
+            <ControlLabel>SOURCE</ControlLabel>
           </label>
           <input
             type='text'
@@ -91,6 +91,6 @@ export default function SourceSection() {
           />
         </>
       )}
-    </div>
+    </ControlSection>
   );
 }

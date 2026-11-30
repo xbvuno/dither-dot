@@ -1,21 +1,20 @@
-import styles from './styles/SupportModal.module.css';
+import Modal from '../ui/Modal';
+import styles from './SupportModal.module.css';
 
 export default function SupportModal({ watermarkEnabled, onSetWatermark, onClose }) {
   return (
-    <div className={styles.backdrop} onClick={onClose}>
-      <section
-        className={styles.modal}
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='header-modal-title'
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className={styles.top}>
-          <h2 id='header-modal-title'>SUPPORT</h2>
-          <button type='button' className={styles.close} onClick={onClose}>
-            CLOSE
-          </button>
-        </div>
+    <Modal
+      onClose={onClose}
+      titleId='header-modal-title'
+      className={styles.modal}
+      overlayClassName={styles.backdrop}
+    >
+      <div className={styles.top}>
+        <h2 id='header-modal-title'>SUPPORT</h2>
+        <button type='button' className={styles.close} onClick={onClose}>
+          CLOSE
+        </button>
+      </div>
         <div className={styles['support-block']}>
           <p className={styles['setting-label']}>SUPPORT DITHER-DOT</p>
           <p>
@@ -47,7 +46,6 @@ export default function SupportModal({ watermarkEnabled, onSetWatermark, onClose
             </button>
           </div>
         </div>
-      </section>
-    </div>
+    </Modal>
   );
 }

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, useTransition } from 'react';
-import { createPortal } from 'react-dom';
+import { useRef, useState, useTransition } from 'react';
 import { X, Upload, FileCode } from 'lucide-react';
 import { detectAndParsePalette } from '../../utils/paletteFormatUtils';
-import styles from './styles/PaletteImportModal.module.css';
-import controlStyles from '../../styles/controls.module.css';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import styles from './PaletteImportModal.module.css';
 
 function getHexTextColor(hex) {
   const clean = hex.replace('#', '');
@@ -30,18 +30,6 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
 
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   const updateParsedData = (text, fallbackName) => {
     const result = detectAndParsePalette(text, fallbackName || paletteName);
@@ -124,18 +112,17 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
     onClose();
   };
 
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div className={styles.overlay} onClick={onClose}>
-      <div
-        className={styles.dialog}
-        onClick={(e) => e.stopPropagation()}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      >
-        <div className={styles.header}>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className={styles.dialog}
+      overlayClassName={styles.overlay}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <div className={styles.header}>
           <div className={styles['badge-group']}>
             <h3 className={styles.title}>IMPORT PALETTE</h3>
             {detectedFormat ? (
@@ -167,9 +154,8 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
             <Upload size={14} />
             <span>Drop .hex, .pal, .gpl, .json, .act or click to open</span>
           </div>
-          <button
-            type="button"
-            className={`${controlStyles.btn} ${styles['dropzone-btn']}`}
+          <Button
+            className={styles['dropzone-btn']}
             onClick={(e) => {
               e.stopPropagation();
               fileInputRef.current?.click();
@@ -177,7 +163,7 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
           >
             <FileCode size={12} />
             OPEN FILE
-          </button>
+          </Button>
         </div>
 
         <input
@@ -253,24 +239,20 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
 
         {/* Footer Actions */}
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={`${controlStyles.btn} ${styles['action-btn']}`}
+          <Button
+            className={styles['action-btn']}
             onClick={onClose}
           >
             CANCEL
-          </button>
-          <button
-            type="button"
-            className={`${controlStyles.btn} ${styles['action-btn']}`}
+          </Button>
+          <Button
+            className={styles['action-btn']}
             disabled={parsedColors.length < 2}
             onClick={handleConfirm}
           >
             IMPORT {parsedColors.length >= 2 ? `(${parsedColors.length})` : ''}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

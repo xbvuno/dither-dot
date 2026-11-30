@@ -5,8 +5,8 @@ import usePinnedStore from "../../stores/ui/pinnedStore";
 import useViewStore from "../../stores/ui/viewStore";
 import Slider from "./Slider";
 import AutoResizingInput from "./AutoResizingInput";
-import sliderStyles from "./styles/SliderBundle.module.css";
-import controlStyles from "../../styles/controls.module.css";
+import { ControlLabel } from "./ControlSection";
+import sliderStyles from "./SliderBundle.module.css";
 
 function formatBound(val) {
     if (val === undefined || val === null) return '';
@@ -221,7 +221,7 @@ export default function SliderBundle({
         >
             <div className={sliderStyles.row}>
                 <span className={sliderStyles['label-wrap']} title={tooltip || undefined}>
-                    <span className={`${controlStyles.label} ${sliderStyles.label}${isModified ? ` ${sliderStyles.modified}` : ''}`}>{label}</span>
+                    <ControlLabel className={`${sliderStyles.label}${isModified ? ` ${sliderStyles.modified}` : ''}`}>{label}</ControlLabel>
                     {isSelected && !disabled && (
                         <span className={sliderStyles.bounds}>[{formatBound(min)}, {formatBound(max)}]</span>
                     )}

@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { Save, Copy, Eye } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
 import CameraShootsSection from '../components/camera/CameraShootsSection';
-import OptionGroup from '../components/ui/OptionGroup';
+import ToggleGroup from '../components/ui/ToggleGroup';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
 import useWebcamStore from '../stores/media/webcamStore';
 import { getOutputCanvas } from '../utils/canvasRegistry';
 import { exportCurrentGif } from '../utils/exportGif';
 import SliderBundle from '../components/ui/SliderBundle';
-import controlStyles from '../styles/controls.module.css';
-import styles from './styles/ExportPage.module.css';
+import Button from '../components/ui/Button';
+import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import styles from './ExportPage.module.css';
 
 const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
 
@@ -361,8 +362,10 @@ export default function ExportPage() {
   return (
     <div>
       <MacroSection title="EXPORT">
-        <div className={controlStyles.section}>
-          <label htmlFor='export-name-input' className={controlStyles.label} style={{ display: 'block' }}>EXPORT NAME</label>
+        <ControlSection>
+          <label htmlFor='export-name-input' style={{ display: 'block' }}>
+            <ControlLabel>EXPORT NAME</ControlLabel>
+          </label>
           <div className={styles['name-row']}>
             <input
               type='text'
@@ -377,13 +380,13 @@ export default function ExportPage() {
             />
             <span className={styles['name-format']}>{exportFormat}</span>
           </div>
-        </div>
+        </ControlSection>
 
         {!isGifSource && (
-          <div className={controlStyles.section}>
-            <div className={controlStyles.row}>
-              <span className={controlStyles.label}>LIVE PREVIEW</span>
-              <OptionGroup
+          <ControlSection>
+            <ControlRow>
+              <ControlLabel>LIVE PREVIEW</ControlLabel>
+              <ToggleGroup
                 options={[
                   { value: true, label: 'ON' },
                   { value: false, label: 'OFF' },
@@ -392,11 +395,11 @@ export default function ExportPage() {
                 onChange={handleToggleLivePreview}
                 ariaLabel="Live preview"
               />
-            </div>
-          </div>
+            </ControlRow>
+          </ControlSection>
         )}
 
-        <div className={controlStyles.section}>
+        <ControlSection>
           <SliderBundle
             label='UPSCALE'
             min={1}
@@ -408,48 +411,45 @@ export default function ExportPage() {
             disabled={isLivePreviewActive}
             pinId="export:upscale"
           />
-        </div>
+        </ControlSection>
 
-        <div className={controlStyles.section}>
-          <div className={controlStyles.group}>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['export-btn']}`}
+        <ControlSection>
+          <ControlGroup>
+            <Button
+              className={styles['export-btn']}
               onClick={handleGeneratePreview}
               disabled={isLivePreviewActive || gifExporting || previewGenerating}
               title={isLivePreviewActive ? 'Disabled while Live Preview is active' : 'Generate preview'}
             >
               <Eye size={13} strokeWidth={1.5} />
               {previewGenerating ? 'GENERATING...' : 'GENERATE'}
-            </button>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['export-btn']}`}
+            </Button>
+            <Button
+              className={styles['export-btn']}
               onClick={handleSave}
               disabled={gifExporting || previewGenerating || !isPreviewValid}
             >
               <Save size={13} strokeWidth={1.5} />
               {gifExporting ? 'EXPORTING GIF...' : isGifSource ? 'SAVE GIF' : 'SAVE PNG'}
-            </button>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['export-btn']}`}
+            </Button>
+            <Button
+              className={styles['export-btn']}
               onClick={handleCopy}
               disabled={gifExporting || previewGenerating || !isPreviewValid}
             >
               <Copy size={13} strokeWidth={1.5} />
               COPY
-            </button>
-          </div>
+            </Button>
+          </ControlGroup>
           {status && <p className={styles.status}>{status}</p>}
-        </div>
+        </ControlSection>
 
         {isGifSource && !isPreviewValid && (
-          <div className={controlStyles.section} style={{ marginBottom: '14px' }}>
+          <ControlSection>
             <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: '12px', letterSpacing: '0.03em', margin: 0 }}>
               YOU MUST RENDER ALL THE FRAMES BEFORE EXPORT
             </p>
-          </div>
+          </ControlSection>
         )}
 
         {shoots.length > 0 ? (
@@ -462,15 +462,14 @@ export default function ExportPage() {
           />
         ) : (
           previewUrl && (
-            <div className={controlStyles.section}>
-              <p className={controlStyles.label}>PREVIEW ({finalWidth} x {finalHeight})</p>
+            <ControlSection label={`PREVIEW (${finalWidth} x ${finalHeight})`}>
               <img
                 src={previewUrl}
                 className={styles.preview}
                 alt='preview'
               />
               <p className={styles['preview-hint']}>DRAG AND DROP IT EVERYWHERE</p>
-            </div>
+            </ControlSection>
           )
         )}
       </MacroSection>

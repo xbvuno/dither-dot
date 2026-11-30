@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Save, Copy, FlipHorizontal, SwitchCamera, Zap } from 'lucide-react';
-import OptionGroup from '../ui/OptionGroup';
+import ToggleGroup from '../ui/ToggleGroup';
+import Button from '../ui/Button';
+import ControlSection, { ControlGroup } from '../ui/ControlSection';
 import useWebcamStore from '../../stores/media/webcamStore';
 import {
   compositeWithWatermark,
@@ -8,8 +10,7 @@ import {
   saveCanvasAsPng,
   copyCanvasToClipboard,
 } from '../../utils/importUtils';
-import controlStyles from '../../styles/controls.module.css';
-import styles from './styles/WebcamSection.module.css';
+import styles from './WebcamSection.module.css';
 
 const FPS_OPTIONS = [5, 10, 15, 20, 30];
 
@@ -56,73 +57,69 @@ export default function WebcamSection() {
 
   return (
     <>
-      <div className={controlStyles.section}>
-        <p className={controlStyles.label}>CAMERA CONTROLS</p>
-        <div className={controlStyles.group}>
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles['import-btn']} ${styles['cam-facing-btn']}${facingMode === 'environment' ? ` ${controlStyles.active}` : ''}`}
+      <ControlSection label="CAMERA CONTROLS">
+        <ControlGroup>
+          <Button
+            active={facingMode === 'environment'}
+            className={`${styles['import-btn']} ${styles['cam-facing-btn']}`}
             onClick={toggleFacingMode}
             disabled={starting}
             title='Switch between front and back camera'
           >
             <SwitchCamera size={13} strokeWidth={1.5} />
             {facingMode === 'user' ? 'CAM: FRONT' : 'CAM: REAR'}
-          </button>
+          </Button>
           {torchSupported && (
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['import-btn']}${torchOn ? ` ${controlStyles.active}` : ''}`}
+            <Button
+              active={torchOn}
+              className={styles['import-btn']}
               onClick={toggleTorch}
               title='Toggle camera torch / flashlight'
             >
               <Zap size={13} strokeWidth={1.5} className={torchOn ? 'fill-current' : ''} />
               {torchOn ? 'TORCH: ON' : 'TORCH: OFF'}
-            </button>
+            </Button>
           )}
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles['import-btn']}${mirrored ? ` ${controlStyles.active}` : ''}`}
+          <Button
+            active={mirrored}
+            className={styles['import-btn']}
             onClick={toggleMirrored}
             title='Mirror video horizontally'
           >
             <FlipHorizontal size={13} strokeWidth={1.5} />
             FLIP
-          </button>
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles['import-btn']}`}
+          </Button>
+          <Button
+            className={styles['import-btn']}
             onClick={handleSaveScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
           >
             <Save size={13} strokeWidth={1.5} />
             SAVE SHOT
-          </button>
-          <button
-            type='button'
-            className={`${controlStyles.btn} ${styles['import-btn']}`}
+          </Button>
+          <Button
+            className={styles['import-btn']}
             onClick={handleCopyScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
           >
             <Copy size={13} strokeWidth={1.5} />
             COPY SHOT
-          </button>
-        </div>
+          </Button>
+        </ControlGroup>
         {error && <p className={styles.status}>{error}</p>}
         {!error && status && <p className={styles.status}>{status}</p>}
-      </div>
+      </ControlSection>
 
-      <div className={controlStyles.section}>
-        <p className={controlStyles.label}>TARGET FPS</p>
-        <OptionGroup
+      <ControlSection label="TARGET FPS">
+        <ToggleGroup
           options={FPS_OPTIONS}
           value={targetFps}
           onChange={setTargetFps}
           ariaLabel="Target camera FPS"
         />
-      </div>
+      </ControlSection>
     </>
   );
 }

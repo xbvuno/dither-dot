@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileUp, Clipboard, Camera, CameraOff, Dices } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import OptionGroup from '../components/ui/OptionGroup';
+import ToggleGroup from '../components/ui/ToggleGroup';
 import useImageStore from '../stores/media/imageStore';
 import useGalleryStore from '../stores/data/galleryStore';
 import useGifStore from '../stores/media/gifStore';
@@ -31,8 +31,9 @@ import WebcamSection from '../components/import/WebcamSection';
 import SourceSection from '../components/import/SourceSection';
 import GallerySection from '../components/import/GallerySection';
 import LargeImageDialog from '../components/import/LargeImageDialog';
-import controlStyles from '../styles/controls.module.css';
-import styles from './styles/ImportPage.module.css';
+import Button from '../components/ui/Button';
+import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import styles from './ImportPage.module.css';
 
 export default function ImportPage() {
   const inputRef = useRef(null);
@@ -273,8 +274,7 @@ export default function ImportPage() {
   return (
     <div>
       <MacroSection title="IMPORT">
-        <div className={`${controlStyles.section} import-dropzone-section`}>
-          <p className={controlStyles.label}>DROP OR PASTE</p>
+        <ControlSection label="DROP OR PASTE" className="import-dropzone-section">
           <div
             className={`${styles.dropzone}${isDropActive ? ` ${styles.active}` : ''}`}
             onDragEnter={(event) => {
@@ -293,46 +293,42 @@ export default function ImportPage() {
           >
             DROP HERE OR PRESS CTRL+V
           </div>
-        </div>
+        </ControlSection>
 
-        <div className={controlStyles.section}>
-          <p className={controlStyles.label}>IMPORT</p>
-          <div className={controlStyles.group}>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['import-btn']}`}
+        <ControlSection label="IMPORT">
+          <ControlGroup>
+            <Button
+              className={styles['import-btn']}
               onClick={() => inputRef.current?.click()}
             >
               <FileUp size={13} strokeWidth={1.5} />
               IMPORT FILE
-            </button>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['import-btn']}`}
+            </Button>
+            <Button
+              className={styles['import-btn']}
               onClick={importFromClipboardButton}
             >
               <Clipboard size={13} strokeWidth={1.5} />
               READ CLIPBOARD
-            </button>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['import-btn']}`}
+            </Button>
+            <Button
+              className={styles['import-btn']}
               onClick={handleRandomImage}
               disabled={isRandomLoading}
             >
               <Dices size={13} strokeWidth={1.5} />
               {isRandomLoading ? 'LOADING...' : 'RANDOM IMAGE'}
-            </button>
-            <button
-              type='button'
-              className={`${controlStyles.btn} ${styles['import-btn']}${webcamActive ? ` ${controlStyles.danger}` : ''}`}
+            </Button>
+            <Button
+              variant={webcamActive ? 'danger' : 'default'}
+              className={styles['import-btn']}
               onClick={handleWebcamToggle}
               disabled={webcamStarting}
             >
               {webcamActive ? <CameraOff size={13} strokeWidth={1.5} /> : <Camera size={13} strokeWidth={1.5} />}
               {webcamStarting ? 'STARTING...' : webcamActive ? 'STOP CAMERA' : 'START CAMERA'}
-            </button>
-          </div>
+            </Button>
+          </ControlGroup>
           {webcamError && (
             <p className={styles.status}>{webcamError}</p>
           )}
@@ -346,7 +342,7 @@ export default function ImportPage() {
             style={{ display: 'none' }}
             aria-label='Select image file'
           />
-        </div>
+        </ControlSection>
 
         {webcamActive && <WebcamSection />}
       </MacroSection>
@@ -357,10 +353,10 @@ export default function ImportPage() {
       </MacroSection>
 
       <MacroSection title="SETTINGS">
-        <div className={`${controlStyles.section} pipeline-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>PIPELINE</span>
-            <OptionGroup
+        <ControlSection className="pipeline-section">
+          <ControlRow>
+            <ControlLabel>PIPELINE</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'SHOW' },
                 { value: false, label: 'HIDE' },
@@ -369,13 +365,13 @@ export default function ImportPage() {
               onChange={setShowPipeline}
               ariaLabel="Pipeline visibility"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} force-cpu-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>FORCE CPU</span>
-            <OptionGroup
+        <ControlSection className="force-cpu-section">
+          <ControlRow>
+            <ControlLabel>FORCE CPU</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -384,13 +380,13 @@ export default function ImportPage() {
               onChange={setForceCpu}
               ariaLabel="Force CPU execution"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} exclude-alpha-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>EXCLUDE ALPHA</span>
-            <OptionGroup
+        <ControlSection className="exclude-alpha-section">
+          <ControlRow>
+            <ControlLabel>EXCLUDE ALPHA</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -399,13 +395,13 @@ export default function ImportPage() {
               onChange={setExcludeAlpha}
               ariaLabel="Exclude alpha transparency"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className={`${controlStyles.section} watermark-section`}>
-          <div className={controlStyles.row}>
-            <span className={controlStyles.label}>WATERMARK</span>
-            <OptionGroup
+        <ControlSection className="watermark-section">
+          <ControlRow>
+            <ControlLabel>WATERMARK</ControlLabel>
+            <ToggleGroup
               options={[
                 { value: true, label: 'ON' },
                 { value: false, label: 'OFF' },
@@ -414,8 +410,8 @@ export default function ImportPage() {
               onChange={setWatermarkEnabled}
               ariaLabel="Watermark display"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {pendingImport && (

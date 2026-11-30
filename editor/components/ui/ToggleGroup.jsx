@@ -1,8 +1,9 @@
 import { useCallback, useRef } from 'react';
-import controlStyles from '../../styles/controls.module.css';
+import Button from './Button';
+import { ControlGroup } from './ControlSection';
 
 /**
- * OptionGroup
+ * ToggleGroup
  * Standardized button group for single selection with ARIA and keyboard support.
  *
  * @param {Array<string|{value: any, label: string, disabled?: boolean, title?: string, id?: any}>} options
@@ -12,7 +13,7 @@ import controlStyles from '../../styles/controls.module.css';
  * @param {string} [className=''] - Extra classes
  * @param {string} [ariaLabel] - Accessible label for the radiogroup
  */
-export default function OptionGroup({
+export default function ToggleGroup({
   options = [],
   value,
   onChange,
@@ -74,8 +75,8 @@ export default function OptionGroup({
   );
 
   return (
-    <div
-      className={`${controlStyles.group} ${className}`.trim()}
+    <ControlGroup
+      className={className}
       role="radiogroup"
       aria-label={ariaLabel}
     >
@@ -84,15 +85,14 @@ export default function OptionGroup({
         const isOptDisabled = disabled || opt.disabled;
 
         return (
-          <button
+          <Button
             key={String(opt.value)}
             ref={(el) => { buttonsRef.current[idx] = el; }}
-            type="button"
             role="radio"
             aria-checked={isActive}
+            active={isActive}
             disabled={isOptDisabled}
             title={opt.title}
-            className={`${controlStyles.btn}${isActive ? ` ${controlStyles.active}` : ''}`}
             onClick={() => {
               if (!isOptDisabled && onChange) {
                 onChange(opt.value);
@@ -101,10 +101,9 @@ export default function OptionGroup({
             onKeyDown={(e) => handleKeyDown(e, idx)}
           >
             {opt.label}
-          </button>
+          </Button>
         );
       })}
-    </div>
+    </ControlGroup>
   );
 }
-
