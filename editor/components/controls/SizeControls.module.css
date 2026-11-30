@@ -1,13 +1,9 @@
-.ratio-buttons {
-  flex-wrap: nowrap;
-}
-
 /* --- Crop Preview --- */
 .crop-wrap {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin: 0.75rem 0 1.25rem 0;
+  margin: var(--space-3) 0 var(--space-4) 0;
 }
 
 .crop-frame {

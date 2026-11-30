@@ -116,19 +116,19 @@ export default function SizeControls() {
         <ControlSection>
           <ControlRow>
             <ControlLabel>RATIO</ControlLabel>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
               {currentRatioLabel || '-'}
             </span>
           </ControlRow>
           <ControlRow>
             <ControlLabel>WIDTH</ControlLabel>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
               {currentCroppedW}px
             </span>
           </ControlRow>
           <ControlRow>
             <ControlLabel>HEIGHT</ControlLabel>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
               {currentCroppedH}px
             </span>
           </ControlRow>

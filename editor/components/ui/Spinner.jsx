@@ -1,6 +1,6 @@
-import styles from './WaveGridSpinner.module.css';
+import styles from './Spinner.module.css';
 
-export default function WaveGridSpinner() {
+export default function Spinner() {
   return (
     <svg
       xmlns='http://www.w3.org/2000/svg'

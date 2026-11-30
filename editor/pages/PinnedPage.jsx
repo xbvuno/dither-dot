@@ -17,14 +17,7 @@ import useImageStore from '../stores/media/imageStore';
 import useAccordion from '../hooks/useAccordion';
 import { PIN_ID } from '../constants/pinnedRegistry';
 import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
-
-function capitalize(str) {
-  return str.charAt(0).toUpperCase() + str.slice(1);
-}
-
-function formatParamLabel(key) {
-  return key.replace(/^noise/, '').replace(/([A-Z])/g, ' $1').trim().toUpperCase();
-}
+import { capitalize, formatParamLabel } from '../utils/paramFormat';
 
 export default function PinnedPage() {
   const pinnedIds = usePinnedStore((s) => s.pinnedIds);
@@ -229,14 +222,14 @@ export default function PinnedPage() {
       <MacroSection title="PINNED">
         <ControlSection>
           {pinnedIds.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '1.75rem 0.5rem 1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-5) var(--space-3) var(--space-5)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <Pin size={36} strokeWidth={1.3} style={{ opacity: 0.35, marginBottom: '1.35rem' }} />
               <ControlLabel>
                 NO PINNED SLIDERS
               </ControlLabel>
               <p
                 style={{
-                  fontSize: '0.75rem',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--color-text-muted)',
                   textAlign: 'center',
                   margin: '0 auto',
@@ -251,7 +244,7 @@ export default function PinnedPage() {
           ) : (
             <ControlRow>
               <ControlLabel>ACTIVE CONTROLS</ControlLabel>
-              <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
                 {pinnedIds.length} {pinnedIds.length === 1 ? 'SLIDER' : 'SLIDERS'}
               </span>
             </ControlRow>
@@ -310,7 +303,7 @@ export default function PinnedPage() {
               return (
                 <SliderBundle
                   key={key}
-                  label={formatParamLabel(key)}
+                  label={formatParamLabel(key, 'noise')}
                   min={cfg.min}
                   max={cfg.max}
                   step={cfg.step}
@@ -345,7 +338,7 @@ export default function PinnedPage() {
               return (
                 <SliderBundle
                   key={key}
-                  label={formatParamLabel(key)}
+                  label={formatParamLabel(key, 'noise')}
                   min={cfg.min}
                   max={cfg.max}
                   step={cfg.step}

@@ -238,7 +238,7 @@ export default function Slider({
     const { min, max } = stateRef.current;
     const pct = valueToPercent(displayValue, min, max);
 
-    thumb.style.left = `calc(${pct}% - 1px)`;
+    thumb.style.left = `${pct}%`;
   }, [displayValue, max, min]);
 
   /* ---------- default marker ---------- */
@@ -262,7 +262,7 @@ export default function Slider({
     );
 
     const pct = valueToPercent(snapped, min, max);
-    dt.style.left = `calc(${pct}% - 1px)`;
+    dt.style.left = `${pct}%`;
   }, [defaultValue, min, max, step]);
 
   const handleSelect = useCallback(() => {

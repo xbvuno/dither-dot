@@ -1,18 +1,17 @@
 import { RotateCcw, Dices } from "lucide-react";
-import MacroSection from "../components/ui/MacroSection";
-import ColorControls from "../components/controls/ColorControls";
-import BlurControls from "../components/controls/BlurControls";
-import Histogram from "../components/analytics/Histogram";
-import NoiseControls from "../components/controls/NoiseControls";
 import Button from "../components/ui/Button";
 import ControlSection, { ControlGroup } from "../components/ui/ControlSection";
+import MacroSection from "../components/ui/MacroSection";
+import BlurControls from "../components/controls/BlurControls";
+import ColorControls from "../components/controls/ColorControls";
+import NoiseControls from "../components/controls/NoiseControls";
+import Histogram from "../components/analytics/Histogram";
 import useAccordion from "../hooks/useAccordion";
 import useParamsStore, {
     selectIsColorModified,
     selectIsNoiseModified,
     selectIsBlurModified,
 } from "../stores/data/paramsStore";
-import histogramStyles from "../components/analytics/Histogram.module.css";
 
 export default function AdjustmentsPage() {
     const resetParams = useParamsStore((s) => s.resetParams);
@@ -40,7 +39,7 @@ export default function AdjustmentsPage() {
     return (
         <div>
             <MacroSection title="ADJUSTMENTS">
-                <ControlSection label="HISTOGRAM" className={histogramStyles.section}>
+                <ControlSection label="HISTOGRAM">
                     <Histogram />
                 </ControlSection>
                 <ControlSection label="ACTIONS">

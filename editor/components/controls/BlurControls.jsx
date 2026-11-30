@@ -1,69 +1,34 @@
-import SliderBundle from "../ui/SliderBundle";
-import ToggleGroup from "../ui/ToggleGroup";
+import Toggle from "../ui/Toggle";
 import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
+import ParamSlider from "./ParamSlider";
 import useParamsStore, { BLUR_CONTROLS } from "../../stores/data/paramsStore";
 
-const ENABLED_OPTIONS = [
-    { value: true, label: "ON" },
-    { value: false, label: "OFF" },
-];
-
-function capitalize(str) {
-    return str.charAt(0).toUpperCase() + str.slice(1);
-}
-
-function formatLabel(key) {
-    return key.replace(/([A-Z])/g, ' $1').toUpperCase();
-}
-
 const BLUR_ENTRIES = Object.entries(BLUR_CONTROLS);
-function ParamSlider({ controlKey, config, disabled }) {
-    const value = useParamsStore(s => s[controlKey]);
-    const setter = useParamsStore(s => s["set" + capitalize(controlKey)]);
-
-    return (
-        <SliderBundle
-            label={formatLabel(controlKey)}
-            min={config.min}
-            max={config.max}
-            step={config.step}
-            defaultValue={config.default}
-            value={value}
-            onChange={setter}
-            tooltip={config.description}
-            disabled={disabled}
-            pinId={`adjustments:blur:${controlKey}`}
-        />
-    );
-}
 
 export default function BlurControls({ showLabel = true }) {
-    const blurEnabled = useParamsStore(s => s.blurEnabled);
-    const setBlurEnabled = useParamsStore(s => s.setBlurEnabled);
+  const blurEnabled = useParamsStore((s) => s.blurEnabled);
+  const setBlurEnabled = useParamsStore((s) => s.setBlurEnabled);
 
-    return (
-        <ControlSection label={showLabel ? "BLUR" : undefined}>
-            <ControlRow>
-                <ControlLabel>ENABLED</ControlLabel>
-                <ToggleGroup
-                    options={ENABLED_OPTIONS}
-                    value={blurEnabled}
-                    onChange={setBlurEnabled}
-                    ariaLabel="Blur enabled"
-                />
-            </ControlRow>
+  return (
+    <ControlSection label={showLabel ? "BLUR" : undefined}>
+      <ControlRow>
+        <ControlLabel>ENABLED</ControlLabel>
+        <Toggle
+          value={blurEnabled}
+          onChange={setBlurEnabled}
+          ariaLabel="Blur enabled"
+        />
+      </ControlRow>
 
-            {BLUR_ENTRIES.map(([key, cfg]) => {
-                return (
-                    <ParamSlider
-                        key={key}
-                        controlKey={key}
-                        config={cfg}
-                        disabled={!blurEnabled}
-                    />
-                );
-            })}
-        </ControlSection>
-    );
+      {BLUR_ENTRIES.map(([key, cfg]) => (
+        <ParamSlider
+          key={key}
+          controlKey={key}
+          config={cfg}
+          pinCategory="blur"
+          disabled={!blurEnabled}
+        />
+      ))}
+    </ControlSection>
+  );
 }
-

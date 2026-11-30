@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import WaveGridSpinner from './components/ui/WaveGridSpinner';
+import Spinner from './components/ui/Spinner';
 import useImageStore from './stores/media/imageStore';
 
 const EditorPage = lazy(() => import('./pages/EditorPage'));
@@ -12,7 +12,7 @@ export default function App() {
       <Suspense
         fallback={
           <div className='static-loader-container'>
-            <WaveGridSpinner />
+            <Spinner />
           </div>
         }
       >
@@ -27,7 +27,7 @@ export default function App() {
             zIndex: 99999,
           }}
         >
-          <WaveGridSpinner />
+          <Spinner />
         </div>
       )}
     </>

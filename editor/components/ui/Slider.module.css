@@ -3,16 +3,16 @@
     height: 1.5rem;
     display: flex;
     align-items: center;
-    margin-top: 0.4rem;
+    margin-top: var(--space-2);
 }
 
 .root .thumb {
     position: absolute;
     height: 1.5rem;
-    width: 2px;
+    width: 4px;
     background-color: var(--color-text);
     top: 50%;
-    transform: translateY(-50%);
+    transform: translate(-50%, -50%);
     left: 0;
 }
 

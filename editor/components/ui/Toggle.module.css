@@ -1,0 +1,47 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.track {
+  position: relative;
+  width: 2.25rem;
+  height: 1.125rem;
+  background: var(--input-surface);
+  transition: background-color 0.15s ease;
+}
+
+.toggle:hover:not(:disabled) .track {
+  background: var(--btn-bg-hover);
+}
+
+.thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.875rem;
+  height: calc(1.125rem - 4px);
+  background: var(--color-text-subtle);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.toggle[data-checked='true'] .track,
+.toggle[data-checked='true']:hover:not(:disabled) .track {
+  background: var(--btn-bg-active);
+}
+
+.toggle[data-checked='true'] .thumb {
+  transform: translateX(1.125rem);
+  background: var(--btn-color-active);
+}
