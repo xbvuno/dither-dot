@@ -17,7 +17,7 @@ import ZoomableDiv from '../components/canvas/ZoomableDiv';
 import ImageShader from '../components/canvas/ImageShader';
 import PreDitheringShader from '../components/canvas/PreDitheringShader';
 import OriginalMediaPreview from '../components/canvas/OriginalMediaPreview';
-import AsideRouter from '../components/layout/AsideRouter';
+import AsideRouter, { AsideLoadingFallback } from '../components/layout/AsideRouter';
 import GifTimeline from '../components/timeline/GifTimeline';
 import CameraControlsBar from '../components/camera/CameraControlsBar';
 import Footer from '../components/layout/Footer';
