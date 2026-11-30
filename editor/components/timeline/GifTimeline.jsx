@@ -342,18 +342,31 @@ export default function GifTimeline() {
 
   const [rawThumbnails, setRawThumbnails] = useState({});
 
+  // Raw thumbnails by originId: an origin's pixels never change, so edits
+  // (delay, delete, duplicate, paste) reuse them instead of re-encoding every frame.
+  const rawThumbnailCacheRef = useRef(new Map());
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setRawThumbnails({});
-    if (!thumbnailsEnabled || frames.length <= 1) return;
+    const cache = rawThumbnailCacheRef.current;
+    if (!thumbnailsEnabled || frames.length <= 1) {
+      cache.clear();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRawThumbnails({});
+      return;
+    }
+
+    const liveOrigins = new Set(frames.map((frame) => frame?.originId).filter(Boolean));
+    for (const key of cache.keys()) {
+      if (!liveOrigins.has(key)) cache.delete(key);
+    }
+    setRawThumbnails(Object.fromEntries(cache));
 
     let active = true;
     let index = 0;
     let timer = null;
-    const generated = {};
 
-    // Build thumbnails in ~12ms slices and publish each slice with one state
-    // update, instead of re-rendering the whole strip once per frame.
+    // Build missing thumbnails in ~12ms slices and publish each slice with one
+    // state update, instead of re-rendering the whole strip once per frame.
     const generateSlice = () => {
       timer = null;
       if (!active) return;
@@ -362,17 +375,16 @@ export default function GifTimeline() {
 
       while (index < frames.length && performance.now() - sliceStart < 12) {
         const frame = frames[index];
-        if (frame) {
-          const originKey = frame.originId || index;
-          const url = generated[originKey] || toThumbnailDataUrl(frame);
-          generated[originKey] = url;
+        const originKey = frame?.originId;
+        if (originKey && frame.pixels && !cache.has(originKey)) {
+          const url = toThumbnailDataUrl(frame);
+          cache.set(originKey, url);
           batch[originKey] = url;
-          batch[index] = url;
         }
         index += 1;
       }
 
-      setRawThumbnails((prev) => ({ ...prev, ...batch }));
+      if (Object.keys(batch).length > 0) setRawThumbnails((prev) => ({ ...prev, ...batch }));
       if (index < frames.length) timer = setTimeout(generateSlice, 0);
     };
 
@@ -622,7 +634,7 @@ export default function GifTimeline() {
   const getFrameIndexFromClientX = useCallback((clientX) => {
     const strip = stripRef.current;
     if (!strip) return null;
-    const buttons = strip.querySelectorAll('.gif-frame-btn');
+    const buttons = strip.querySelectorAll('[data-frame-index]');
     const count = buttons.length;
     if (count === 0) return null;
 
@@ -809,7 +821,7 @@ export default function GifTimeline() {
     }
 
     const interactiveTarget = e.target.closest(
-      'button, input, select, textarea, label, a, .gif-frame-btn, .gif-context-menu, .gif-timeline-resize-handle'
+      'button, input, select, textarea, label, a, [data-frame-index], [role="menu"], [role="separator"]'
     );
     if (!interactiveTarget) {
       setSelectedFrameIndices([]);
@@ -826,6 +838,8 @@ export default function GifTimeline() {
     }
 
     setContextMenu({
+      // The indices belong to this frame list; the menu hides once the frames change.
+      frames,
       x: event.clientX,
       y: event.clientY,
       index,
@@ -836,6 +850,9 @@ export default function GifTimeline() {
   if (frames.length <= 1 && !decoding) return null;
 
   const totalFrames = frames.length;
+  const selectedSet = new Set(selectedFrameIndices);
+  // A menu opened before the frames changed (keyboard edit, export) points at stale indices.
+  const menu = contextMenu && contextMenu.frames === frames ? contextMenu : null;
   const stopDisabled = !playing && currentFrameIndex === 0;
 
   const goToPreviousFrame = () => {
@@ -985,10 +1002,10 @@ export default function GifTimeline() {
               const originKey = frame?.originId;
               const state = frameStates[index] || (originKey && renderedThumbnails[originKey] ? 'done' : 'pending');
               const thumb = thumbnailsEnabled
-                ? (renderedThumbnails[index] || (originKey && renderedThumbnails[originKey]) || rawThumbnails[index] || (originKey && rawThumbnails[originKey]) || '')
+                ? (renderedThumbnails[index] || (originKey && renderedThumbnails[originKey]) || (originKey && rawThumbnails[originKey]) || '')
                 : '';
               const isActive = index === currentFrameIndex;
-              const isSelected = selectedFrameIndices.includes(index);
+              const isSelected = selectedSet.has(index);
               const stateLabel = state === 'pending' ? 'P' : state === 'done' ? 'DONE' : 'R';
               const frameWidth = Math.max(14, Math.round(56 * zoom));
               const isCompact = frameWidth < 36;
@@ -1019,12 +1036,12 @@ export default function GifTimeline() {
           </div>
         )}
 
-        {contextMenu && (
+        {menu && (
           <div
             className={styles['context-menu']}
             style={{
-              left: `${Math.max(8, Math.min(window.innerWidth - 170, contextMenu.x))}px`,
-              top: `${Math.max(10, Math.min(window.innerHeight - 230, contextMenu.y - 110))}px`,
+              left: `${Math.max(8, Math.min(window.innerWidth - 170, menu.x))}px`,
+              top: `${Math.max(10, Math.min(window.innerHeight - 230, menu.y - 110))}px`,
             }}
             onClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => e.preventDefault()}
@@ -1033,27 +1050,27 @@ export default function GifTimeline() {
             <button
               type='button'
               className={styles['context-menu-item']}
-              disabled={frames.length <= 1}
+              disabled={locked || frames.length <= 1}
               onClick={() => {
-                cutFrames(contextMenu.indices);
+                cutFrames(menu.indices);
                 setContextMenu(null);
               }}
               role='menuitem'
             >
               <Scissors size={13} strokeWidth={1.5} />
-              <span>CUT {contextMenu.indices.length > 1 ? `(${contextMenu.indices.length})` : ''}</span>
+              <span>CUT {menu.indices.length > 1 ? `(${menu.indices.length})` : ''}</span>
             </button>
             <button
               type='button'
               className={styles['context-menu-item']}
               onClick={() => {
-                copyFrames(contextMenu.indices);
+                copyFrames(menu.indices);
                 setContextMenu(null);
               }}
               role='menuitem'
             >
               <Copy size={13} strokeWidth={1.5} />
-              <span>COPY FRAME {contextMenu.indices.length > 1 ? `(${contextMenu.indices.length})` : ''}</span>
+              <span>COPY FRAME {menu.indices.length > 1 ? `(${menu.indices.length})` : ''}</span>
             </button>
 
             {clipboardFrames.length > 0 && (
@@ -1061,8 +1078,9 @@ export default function GifTimeline() {
                 <button
                   type='button'
                   className={styles['context-menu-item']}
+                  disabled={locked}
                   onClick={() => {
-                    pasteFrames(contextMenu.index, 'before');
+                    pasteFrames(menu.index, 'before');
                     setContextMenu(null);
                   }}
                   role='menuitem'
@@ -1073,8 +1091,9 @@ export default function GifTimeline() {
                 <button
                   type='button'
                   className={styles['context-menu-item']}
+                  disabled={locked}
                   onClick={() => {
-                    pasteFrames(contextMenu.index, 'after');
+                    pasteFrames(menu.index, 'after');
                     setContextMenu(null);
                   }}
                   role='menuitem'
@@ -1091,7 +1110,7 @@ export default function GifTimeline() {
               type='button'
               className={styles['context-menu-item']}
               onClick={() => {
-                handleCopyImage(contextMenu.index);
+                handleCopyImage(menu.index);
                 setContextMenu(null);
               }}
               role='menuitem'
@@ -1103,13 +1122,13 @@ export default function GifTimeline() {
               type='button'
               className={styles['context-menu-item']}
               onClick={() => {
-                handleSaveAs(contextMenu.indices);
+                handleSaveAs(menu.indices);
                 setContextMenu(null);
               }}
               role='menuitem'
             >
               <Download size={13} strokeWidth={1.5} />
-              <span>SAVE AS... {contextMenu.indices.length > 1 ? `(${contextMenu.indices.length})` : ''}</span>
+              <span>SAVE AS... {menu.indices.length > 1 ? `(${menu.indices.length})` : ''}</span>
             </button>
 
             <div className={styles['context-menu-divider']} />
@@ -1117,27 +1136,28 @@ export default function GifTimeline() {
             <button
               type='button'
               className={styles['context-menu-item']}
+              disabled={locked}
               onClick={() => {
-                duplicateFrames(contextMenu.indices);
+                duplicateFrames(menu.indices);
                 setContextMenu(null);
               }}
               role='menuitem'
             >
               <Copy size={13} strokeWidth={1.5} />
-              <span>DUPLICATE {contextMenu.indices.length > 1 ? `(${contextMenu.indices.length})` : ''}</span>
+              <span>DUPLICATE {menu.indices.length > 1 ? `(${menu.indices.length})` : ''}</span>
             </button>
             <button
               type='button'
               className={`${styles['context-menu-item']} ${styles['context-menu-item-danger']}`}
-              disabled={frames.length <= 1}
+              disabled={locked || frames.length <= 1}
               onClick={() => {
-                deleteFrames(contextMenu.indices);
+                deleteFrames(menu.indices);
                 setContextMenu(null);
               }}
               role='menuitem'
             >
               <Trash2 size={13} strokeWidth={1.5} />
-              <span>DELETE {contextMenu.indices.length > 1 ? `(${contextMenu.indices.length})` : ''}</span>
+              <span>DELETE {menu.indices.length > 1 ? `(${menu.indices.length})` : ''}</span>
             </button>
           </div>
         )}

@@ -8,7 +8,30 @@ import useImageStore from '../media/imageStore';
  *
  * Object URLs are revoked as soon as a preview is replaced or cleared.
  */
+const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
+
+function readStoredLivePreview() {
+  try {
+    const val = localStorage.getItem(LIVE_PREVIEW_STORAGE_KEY);
+    return val !== null ? val === 'true' : true;
+  } catch {
+    return true;
+  }
+}
+
 const useExportStore = create((set, get) => ({
+  /** LIVE PREVIEW toggle (stills only); shared by ExportPage and PinnedPage. */
+  livePreview: readStoredLivePreview(),
+  setLivePreview: (value) => {
+    const next = Boolean(value);
+    set({ livePreview: next });
+    try {
+      localStorage.setItem(LIVE_PREVIEW_STORAGE_KEY, String(next));
+    } catch {
+      // Storage unavailable: the toggle still works for this session.
+    }
+  },
+
   previewBlob: null,
   previewUrl: null,
   previewSignature: null,

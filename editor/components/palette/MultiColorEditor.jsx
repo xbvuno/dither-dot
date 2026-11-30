@@ -21,6 +21,11 @@ function MultiHexRow({ id, originalColor, currentColor, onUpdate }) {
   };
 
   const handleBlur = () => {
+    // A 3-digit hex is expanded and applied on blur; other incomplete input reverts.
+    const sanitized = (typed ?? '').trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(sanitized)) {
+      onUpdate(id, `#${sanitized.split('').map((c) => c + c).join('').toUpperCase()}`);
+    }
     setTyped(null);
   };
 

@@ -7,6 +7,12 @@ import {
   detectFpsFromVideoElement,
   isWebCodecsSupported,
 } from '../../utils/videoDecodeUtils';
+import {
+  MAX_EXTRACT_BYTES,
+  estimateExtractBytes,
+  memoryCapMessage,
+  isAbortError,
+} from '../../utils/webcodecsExtractUtils';
 import useViewStore from '../../stores/ui/viewStore';
 import VideoRangeSlider from './VideoRangeSlider';
 import Slider from '../ui/Slider';
@@ -64,6 +70,10 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
   const videoRef = useRef(null);
   const dragStartRef = useRef(null);
   const isExtractingRef = useRef(false);
+  const abortRef = useRef(null);
+
+  // Closing the dialog (or the import studio) must stop a running extraction.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     if (!isWebCodecsSupported()) {
@@ -356,13 +366,19 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
   const thumbnailRamMb = Math.max(1, Math.round(singleThumbnailBytes / (1024 * 1024)));
   const thumbnailBytes = gifThumbnails ? singleThumbnailBytes : 0;
   const estimatedRamMb = Math.round((frameBytes + thumbnailBytes) / (1024 * 1024));
+  const exceedsMemoryCap = estimateExtractBytes(estimatedFrames, outW, outH) > MAX_EXTRACT_BYTES;
 
   const handleConfirm = async () => {
     if (isExtractingRef.current || isExtracting || !meta) return;
 
+    if (exceedsMemoryCap) {
+      notify(memoryCapMessage(estimatedFrames, outW, outH), 'error');
+      return;
+    }
+
     if (estimatedRamMb > 1800) {
       const ok = window.confirm(
-        `L'importazione richiede circa ${estimatedRamMb} MB di memoria (${estimatedFrames} frame).\nContinuare comunque?`
+        `This import needs about ${estimatedRamMb} MB of memory (${estimatedFrames} frames).\nContinue anyway?`
       );
       if (!ok) return;
     }
@@ -372,7 +388,10 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
       setIsPlaying(false);
     }
 
+    const controller = new AbortController();
+    abortRef.current = controller;
     isExtractingRef.current = true;
+    setProgress({ current: 0, total: estimatedFrames, percent: 0 });
     setIsExtracting(true);
     try {
       const result = await extractFramesFromVideo(file, {
@@ -382,29 +401,48 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
         fps,
         maxFrames: Infinity, // NO LIMIT
         crop,
-        onProgress: (p) => setProgress(p),
+        signal: controller.signal,
+        onProgress: (p) => {
+          if (!controller.signal.aborted) setProgress(p);
+        },
       });
 
+      if (controller.signal.aborted) throw controller.signal.reason;
       if (!result.frames || result.frames.length === 0) {
         throw new Error('No frames were extracted from the video.');
       }
 
+      abortRef.current = null;
       await onConfirm(result.frames, name, { thumbnailsEnabled: gifThumbnails });
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Video frame extraction failed.', 'error');
+      if (!isAbortError(err) && !controller.signal.aborted) {
+        notify(err instanceof Error && err.message ? err.message : 'Video frame extraction failed.', 'error');
+      }
+      if (abortRef.current === controller) abortRef.current = null;
       isExtractingRef.current = false;
       setIsExtracting(false);
     }
+  };
+
+  // During extraction CANCEL stops the work and returns to the settings.
+  const handleCancelClick = () => {
+    if (isExtractingRef.current) {
+      abortRef.current?.abort();
+      return;
+    }
+    onCancel();
   };
 
   return createPortal(
     <div className="video-dialog-overlay" onClick={!isExtracting ? onCancel : undefined}>
       <div className="video-dialog-container" onClick={(e) => e.stopPropagation()}>
         {/* Warning banner: detached right above the popup */}
-        {estimatedRamMb > 500 && (
+        {meta && estimatedRamMb > 500 && (
           <div className="video-dialog-warning-banner">
             <span className="bv-label video-dialog-warning-text">
-              WARNING: HEAVY IMPORTS MAY CAUSE THE TAB TO CRASH (OOM)
+              {exceedsMemoryCap
+                ? 'TOO LARGE: LOWER THE SCALE OR FPS, OR TRIM A SHORTER RANGE'
+                : 'WARNING: HEAVY IMPORTS MAY CAUSE THE TAB TO CRASH (OOM)'}
             </span>
           </div>
         )}
@@ -472,6 +510,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
                   muted
                   autoPlay
                   playsInline
+                  loop
                   onTimeUpdate={handleTimeUpdate}
                   className="video-dialog-preview"
                   draggable={false}
@@ -657,8 +696,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
               <button
                 type="button"
                 className="bv-option-btn video-dialog-cancel-btn"
-                onClick={onCancel}
-                disabled={isExtracting}
+                onClick={handleCancelClick}
               >
                 CANCEL
               </button>
@@ -666,11 +704,13 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
                 type="button"
                 className="bv-option-btn active video-dialog-confirm-btn"
                 onClick={handleConfirm}
-                disabled={isExtracting}
+                disabled={isExtracting || exceedsMemoryCap}
               >
                 {isExtracting
                   ? `EXTRACTING (${progress.percent}%)...`
-                  : `IMPORT (${estimatedFrames} FRAMES)`}
+                  : exceedsMemoryCap
+                    ? `TOO LARGE (~${estimatedRamMb} MB)`
+                    : `IMPORT (${estimatedFrames} FRAMES)`}
               </button>
             </div>
           </div>

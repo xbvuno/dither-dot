@@ -514,6 +514,12 @@ export function detectFpsFromVideoElement(video, timeoutMs = 2000) {
   });
 }
 
+/** A usable duration in seconds; NaN, Infinity, zero or negative become 1. */
+export function normalizeVideoDuration(duration) {
+  const value = Number(duration);
+  return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
 export async function getVideoMetadata(fileOrBlob) {
   const containerFpsPromise = parseVideoContainerFps(fileOrBlob);
 
@@ -524,32 +530,73 @@ export async function getVideoMetadata(fileOrBlob) {
     video.muted = true;
     video.playsInline = true;
 
+    // The probe element is only needed for metadata: detach it so it does not
+    // keep a media pipeline alive (the URL itself is handed to the caller).
+    const releaseElement = () => {
+      video.removeAttribute('src');
+      try {
+        video.load();
+      } catch {
+        // ignore
+      }
+    };
+
     let timeoutId = setTimeout(() => {
       cleanup();
       URL.revokeObjectURL(url);
-      video.removeAttribute('src');
+      releaseElement();
       reject(new Error('Timeout reading video metadata.'));
     }, 10000);
 
+    let durationFallbackId = null;
+
     const cleanup = () => {
       clearTimeout(timeoutId);
+      clearTimeout(durationFallbackId);
       video.removeEventListener('loadedmetadata', onLoadedMetadata);
+      video.removeEventListener('durationchange', onDurationChange);
+      video.removeEventListener('seeked', finish);
       video.removeEventListener('error', onError);
     };
 
-    const onLoadedMetadata = () => {
+    const finish = () => {
       cleanup();
-      resolve({
+      const result = {
         url,
-        duration: Number.isFinite(video.duration) ? video.duration : 1,
+        duration: normalizeVideoDuration(video.duration),
         width: video.videoWidth || 640,
         height: video.videoHeight || 480,
-      });
+      };
+      releaseElement();
+      resolve(result);
+    };
+
+    // MediaRecorder WebM files report an Infinity duration until the element
+    // has seeked to the end; without this the dialog would only offer 1 second.
+    const onDurationChange = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) finish();
+    };
+
+    const onLoadedMetadata = () => {
+      if (video.duration === Infinity) {
+        video.addEventListener('durationchange', onDurationChange);
+        // Seeking ends (or stalls) without a finite duration: keep the fallback.
+        video.addEventListener('seeked', finish, { once: true });
+        durationFallbackId = setTimeout(finish, 3000);
+        try {
+          video.currentTime = Number.MAX_SAFE_INTEGER;
+          return;
+        } catch {
+          // fall through with the fallback duration
+        }
+      }
+      finish();
     };
 
     const onError = () => {
       cleanup();
       URL.revokeObjectURL(url);
+      releaseElement();
       reject(new Error('Failed to load video file. Codec may not be supported by this browser.'));
     };
 

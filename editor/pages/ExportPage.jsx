@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Save, Copy, Eye, X } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
 import CameraShootsSection from '../components/camera/CameraShootsSection';
@@ -8,40 +8,20 @@ import useGifStore from '../stores/media/gifStore';
 import useWebcamStore from '../stores/media/webcamStore';
 import useExportStore, { sameSignature } from '../stores/ui/exportStore';
 import { getExportBaseName } from '../utils/importUtils';
-import { getOutputCanvas, getOutputSize, subscribeOutputSize } from '../utils/canvasRegistry';
+import { getOutputCanvas } from '../utils/canvasRegistry';
+import useExportUpscale from '../hooks/useExportUpscale';
 import {
   exportCurrentGif,
   createUpscaledCanvas,
   canvasToBlob,
   downloadBlob,
-  getMaxUpscale,
   isAbortError,
-  normalizeUpscale,
 } from '../utils/exportGif';
 import SliderBundle from '../components/ui/SliderBundle';
 import Button from '../components/ui/Button';
 import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import TextInput from '../components/ui/TextInput';
 import styles from './ExportPage.module.css';
-
-const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
-
-function getStoredLivePreview() {
-  try {
-    const val = localStorage.getItem(LIVE_PREVIEW_STORAGE_KEY);
-    return val !== null ? val === 'true' : true;
-  } catch {
-    return true;
-  }
-}
-
-function storeLivePreview(value) {
-  try {
-    localStorage.setItem(LIVE_PREVIEW_STORAGE_KEY, String(value));
-  } catch {
-    // Storage unavailable: the toggle still works for this session.
-  }
-}
 
 function getDefaultExportName(sourceName = '') {
   const base = getExportBaseName(sourceName);
@@ -75,8 +55,6 @@ function errorMessage(error, fallback) {
 export default function ExportPage() {
   const sourceName = useImageStore((s) => s.sourceName);
   const lastRenderJobId = useImageStore((s) => s.lastRenderJobId);
-  const upscale = useImageStore((s) => s.exportUpscale);
-  const setUpscale = useImageStore((s) => s.setExportUpscale);
   const gifFrames = useGifStore((s) => s.frames);
   const renderGeneration = useGifStore((s) => s.renderGeneration);
   const shoots = useWebcamStore((s) => s.shoots) || [];
@@ -90,29 +68,30 @@ export default function ExportPage() {
   const setPreview = useExportStore((s) => s.setPreview);
 
   const [exportName, setExportName] = useState(getDefaultExportName(sourceName));
-  const [livePreview, setLivePreview] = useState(getStoredLivePreview);
+  const livePreview = useExportStore((s) => s.livePreview);
+  const setLivePreview = useExportStore((s) => s.setLivePreview);
+  const {
+    value: effectiveUpscale,
+    max: maxUpscale,
+    onChange: handleUpscaleChange,
+    isLivePreviewActive,
+    isGifSource,
+    hasOutput,
+  } = useExportUpscale();
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(null); // null | 'generate' | 'save' | 'copy'
 
   const statusTimerRef = useRef(null);
   const abortRef = useRef(null);
 
-  const isGifSource = gifFrames.length > 1;
-  const isLivePreviewActive = livePreview && !isGifSource;
   const exportFormat = isGifSource ? 'GIF' : 'PNG';
   const exportBaseName = getExportBaseName(exportName.trim() || getDefaultExportName(sourceName));
-
-  // Reactive: the page re-renders when the output appears or changes size.
-  const { width: baseWidth, height: baseHeight } = useSyncExternalStore(subscribeOutputSize, getOutputSize);
-  const maxUpscale = getMaxUpscale(baseWidth, baseHeight, isGifSource ? gifFrames.length : 1);
-  const effectiveUpscale = isLivePreviewActive ? 1 : Math.min(normalizeUpscale(upscale), maxUpscale);
 
   // What the output looks like right now; a preview is valid only for the same signature.
   const currentSignature = isGifSource
     ? { kind: 'gif', generation: renderGeneration, frames: gifFrames, upscale: effectiveUpscale }
     : { kind: 'still', renderJobId: lastRenderJobId, upscale: effectiveUpscale };
   const isPreviewValid = Boolean(previewUrl) && sameSignature(previewSignature, currentSignature);
-  const hasOutput = baseWidth > 0 && baseHeight > 0;
 
   /** Shows a status line; messages with a duration clear themselves. */
   const showStatus = useCallback((message, durationMs = 0) => {
@@ -137,19 +116,8 @@ export default function ExportPage() {
     setExportName(getDefaultExportName(sourceName));
   }, [sourceName]);
 
-  // Keep the stored upscale inside what this output allows.
-  useEffect(() => {
-    if (!isLivePreviewActive && hasOutput && upscale > maxUpscale) setUpscale(maxUpscale);
-  }, [isLivePreviewActive, hasOutput, upscale, maxUpscale, setUpscale]);
-
   const handleToggleLivePreview = (val) => {
-    const isLive = val === 'on' || val === true;
-    setLivePreview(isLive);
-    storeLivePreview(isLive);
-  };
-
-  const handleUpscaleChange = (newUpscale) => {
-    setUpscale(Math.min(normalizeUpscale(newUpscale), maxUpscale));
+    setLivePreview(val === 'on' || val === true);
   };
 
   // Live preview (stills only): refresh the PNG after each render, when the page is idle.

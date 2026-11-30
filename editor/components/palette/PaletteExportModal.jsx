@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Copy, Check, Download } from 'lucide-react';
-import { exportToHex } from '../../utils/paletteFormatUtils';
+import { exportToHex, normalizeHex, toSafeFileBaseName } from '../../utils/paletteFormatUtils';
 import { getHexTextStyle } from '../../utils/colorConversions';
 import { copyTextToClipboard } from '../../utils/importUtils';
+import { notify } from '../../stores/ui/popupStore';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import TextInput from '../ui/TextInput';
@@ -26,31 +27,40 @@ export default function PaletteExportModal({
 
   if (!isOpen) return null;
 
-  const hexLines = withHash
-    ? colors.map((c) => (c.startsWith('#') ? c.toUpperCase() : `#${c.toUpperCase()}`)).join('\n')
-    : exportToHex(colors);
+  // Only valid colors are previewed and exported.
+  const validColors = (Array.isArray(colors) ? colors : []).map(normalizeHex).filter(Boolean);
+  const hasColors = validColors.length > 0;
+  const hexLines = exportToHex(validColors, { withHash });
 
-  const cleanFileName = (paletteName || 'palette')
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/gi, '_')
-    .replace(/^_+|_+$/g, '') || 'palette';
+  const cleanFileName = toSafeFileBaseName(paletteName, 'palette');
 
   const handleCopy = async () => {
-    await copyTextToClipboard(hexLines);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
+    if (!hasColors) return;
+    try {
+      await copyTextToClipboard(hexLines);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch {
+      notify('Could not copy the palette to the clipboard.', 'error');
+    }
   };
 
   const handleDownload = () => {
-    const blob = new Blob([hexLines], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${cleanFileName}.hex`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    if (!hasColors) return;
+    try {
+      const blob = new Blob([hexLines], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${cleanFileName}.hex`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      // Revoking synchronously can cancel the download in some browsers.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      notify('Could not save the palette file.', 'error');
+    }
   };
 
   return (
@@ -62,14 +72,19 @@ export default function PaletteExportModal({
     >
 
         {/* Swatches preview */}
-        {colors.length > 0 && (
+        {!hasColors && (
+          <div className={styles.error} role="alert">
+            This palette has no colors to export.
+          </div>
+        )}
+        {hasColors && (
           <div className={styles['preview-section']} style={{ borderTop: 'none', paddingTop: 0 }}>
             <div className={styles['preview-head']}>
               <span>PALETTE SWATCHES</span>
-              <span>{colors.length} COLORS</span>
+              <span>{validColors.length} COLORS</span>
             </div>
             <div className={styles['swatches-grid']}>
-              {colors.map((hex, idx) => (
+              {validColors.map((hex, idx) => (
                 <div
                   key={`${hex}-${idx}`}
                   className={styles.swatch}
@@ -128,6 +143,7 @@ export default function PaletteExportModal({
           </Button>
           <Button
             hasIcon
+            disabled={!hasColors}
             onClick={handleCopy}
           >
             {isCopied ? <Check size={12} /> : <Copy size={12} />}
@@ -135,6 +151,7 @@ export default function PaletteExportModal({
           </Button>
           <Button
             hasIcon
+            disabled={!hasColors}
             onClick={handleDownload}
           >
             <Download size={12} />

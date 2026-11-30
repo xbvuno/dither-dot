@@ -107,7 +107,25 @@ export default function SingleColorEditor({
     }
   };
 
-  const currentHex = cleanHex(hexInput);
+  // On blur, a 3-digit hex is expanded and applied; anything else that is
+  // not a complete color reverts to the applied one instead of lingering.
+  const handleHexInputBlur = () => {
+    const sanitized = hexInput.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(sanitized)) {
+      const fullHex = cleanHex(sanitized);
+      const nextRgb = hexToRgb(fullHex);
+      setRgb(nextRgb);
+      setHsv(rgbToHsv(nextRgb.r, nextRgb.g, nextRgb.b));
+      setHexInput(fullHex);
+      notify(fullHex);
+      return;
+    }
+    setHexInput(rgbToHex(rgb.r, rgb.g, rgb.b));
+  };
+
+  // The preview shows the applied color, not a half-typed (invalid) input
+  // that cleanHex would render as black.
+  const currentHex = rgbToHex(rgb.r, rgb.g, rgb.b);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -130,6 +148,7 @@ export default function SingleColorEditor({
             className={styles['hex-input']}
             value={hexInput.replace(/^#/, '')}
             onChange={handleHexInputChange}
+            onBlur={handleHexInputBlur}
             maxLength={6}
             spellCheck={false}
             aria-label="Hex color"

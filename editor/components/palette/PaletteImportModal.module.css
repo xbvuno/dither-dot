@@ -125,6 +125,14 @@
   padding: var(--space-2) var(--space-3);
 }
 
+.warning {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-pending);
+  padding: var(--space-2) var(--space-3);
+}
+
 .actions {
   display: flex;
   align-items: center;

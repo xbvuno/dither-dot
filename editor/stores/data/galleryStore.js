@@ -8,6 +8,7 @@ import {
   loadGalleryHistoryFromDb,
   saveGalleryHistoryToDb,
 } from '../../utils/galleryIndexedDb';
+import { notify } from '../ui/popupStore';
 
 export const GALLERY_PRESETS = [
   { id: 'preset-statue', src: statue, name: 'STATUE' },
@@ -37,16 +38,33 @@ export function createRandomItems(seeds = INITIAL_RANDOM_SEEDS) {
 
 const MAX_HISTORY_ITEMS = 20;
 
+// False when the stored history could not be read (IndexedDB unavailable,
+// blocked or failing): writing would then replace history we never loaded,
+// so the gallery stays in memory for this session.
+let canPersistHistory = true;
+let quotaWarningShown = false;
+
+async function saveHistory(history) {
+  const result = await saveGalleryHistoryToDb(history);
+  if (result.ok) return;
+  if (result.quotaExceeded) {
+    if (!quotaWarningShown) {
+      quotaWarningShown = true;
+      notify('Browser storage is full: recent imports stay in the gallery for this session but will not be saved.', 'warning');
+    }
+    return;
+  }
+  console.warn('[gallery] Failed to save history:', result.error);
+}
+
 /**
  * Writes history to IndexedDB, but never before the stored history was
  * loaded: an early write would replace the user's saved history with only
  * the items imported in the first moments after startup.
  */
 function persistHistory(get, nextHistory) {
-  if (!get().hasHydratedHistory) return;
-  saveGalleryHistoryToDb(nextHistory).catch((error) => {
-    console.warn('[gallery] Failed to save history:', error);
-  });
+  if (!get().hasHydratedHistory || !canPersistHistory) return;
+  void saveHistory(nextHistory);
 }
 
 function normalizeHistoryEntry(entry) {
@@ -126,7 +144,8 @@ const useGalleryStore = create((set, get) => ({
     try {
       storedHistory = await loadGalleryHistoryFromDb();
     } catch (error) {
-      console.warn('[gallery] Failed to load history:', error);
+      canPersistHistory = false;
+      console.warn('[gallery] Failed to load history; gallery history will not be saved this session:', error);
     }
     const normalized = Array.isArray(storedHistory)
       ? storedHistory.map(normalizeHistoryEntry).filter(Boolean)
@@ -145,7 +164,7 @@ const useGalleryStore = create((set, get) => ({
 
     set({ history: merged, hasHydratedHistory: true });
     if (pending.length > 0) {
-      void saveGalleryHistoryToDb(merged);
+      persistHistory(get, merged);
     }
   },
 
