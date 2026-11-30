@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import usePageStore, { PAGE } from "../../stores/ui/pageStore";
 import Spinner from "../ui/Spinner";
 import ErrorBoundary from "../ui/ErrorBoundary";
+import styles from "./AsideRouter.module.css";
 
 const PinnedPage = lazy(() => import("../../pages/PinnedPage"));
 const ResizingPage = lazy(() => import("../../pages/ResizingPage"));
@@ -23,9 +24,9 @@ const PAGES = {
 
 export function AsideLoadingFallback({ label = "LOADING PANEL..." }) {
   return (
-    <div className="aside-loading-container" role="status" aria-label={label}>
+    <div className={styles.loading} role="status" aria-label={label}>
       <Spinner />
-      <span className="bv-label aside-loading-text">{label}</span>
+      <span className={styles.text}>{label}</span>
     </div>
   );
 }

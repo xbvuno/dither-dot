@@ -236,3 +236,14 @@
   flex: 1;
   height: 100%;
 }
+
+/* Palette size presets (2 4 8 16 FREE): one row even at the narrowest aside. */
+.count-presets {
+  flex-wrap: nowrap;
+}
+
+.count-presets > * {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--space-1);
+}

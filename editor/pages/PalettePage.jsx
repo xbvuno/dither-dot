@@ -21,9 +21,37 @@ import asideStyles from '../components/layout/Aside.module.css';
 /* PALETTE SIZE                        */
 /* ---------------------------------- */
 
+const COLOR_COUNT_PRESETS = [2, 4, 8, 16];
+const COLOR_COUNT_OPTIONS = [
+  ...COLOR_COUNT_PRESETS.map((n) => ({ value: n, label: String(n) })),
+  { value: 'free', label: 'FREE' },
+];
+
 function ColorCountSection() {
+  const colorCount = usePaletteStore((s) => s.colorCount);
+  const setColorCount = usePaletteStore((s) => s.setColorCount);
+  // FREE stays selected once picked, even if the slider lands on a preset value.
+  const [freeMode, setFreeMode] = useState(false);
+  const selected = freeMode || !COLOR_COUNT_PRESETS.includes(colorCount) ? 'free' : colorCount;
+
+  const handlePreset = (value) => {
+    if (value === 'free') {
+      setFreeMode(true);
+      return;
+    }
+    setFreeMode(false);
+    setColorCount(value);
+  };
+
   return (
     <ControlSection label="PALETTE SIZE">
+      <ToggleGroup
+        options={COLOR_COUNT_OPTIONS}
+        value={selected}
+        onChange={handlePreset}
+        ariaLabel="Palette size preset"
+        className={styles['count-presets']}
+      />
       <PaletteSlider pinId={PIN_ID.PALETTE_COLOR_COUNT} />
     </ControlSection>
   );
