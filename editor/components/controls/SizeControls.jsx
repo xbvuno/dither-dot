@@ -1,5 +1,4 @@
 import MacroSection from "../ui/MacroSection";
-import SliderBundle from "../ui/SliderBundle";
 import ToggleGroup from "../ui/ToggleGroup";
 import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import useSizeStore, {
@@ -9,6 +8,8 @@ import useSizeStore, {
 } from "../../stores/media/sizeStore";
 import useAccordion from "../../hooks/useAccordion";
 import useResizeControls from "../../hooks/useResizeControls";
+import { PIN_ID } from "../../constants/pinnedRegistry";
+import { ResizeSlider } from "./PinnableSliders";
 import styles from "./SizeControls.module.css";
 
 const ASPECT_PRESET_OPTIONS = ['free', '1:1', '4:3', '16:9'];
@@ -35,7 +36,7 @@ function formatRatio(w, h) {
 }
 
 export default function SizeControls() {
-  // Shared with the Pinned page: same bounds, same (NaN-guarded) store actions.
+  // The sliders themselves are ResizeSlider (shared with the Pinned page).
   const {
     width,
     height,
@@ -44,26 +45,9 @@ export default function SizeControls() {
     ratioLocked,
     aspectPreset,
     aspectOrientation,
-    aspectOffset,
     isFreeAspect: isFree,
-    isTopBottomDisabled,
-    isLeftRightDisabled,
-    cropMax,
-    croppedWidth,
-    croppedHeight,
     currentCroppedW,
     currentCroppedH,
-    currentScale,
-    maxSliderWidth,
-    maxSliderHeight,
-    setCustomWidth,
-    setCustomHeight,
-    setScale,
-    setCropTop,
-    setCropBottom,
-    setCropLeft,
-    setCropRight,
-    setAspectOffset,
   } = useResizeControls();
   const setRatioLocked  = useSizeStore(s => s.setRatioLocked);
   const setAspectPreset = useSizeStore(s => s.setAspectPreset);
@@ -164,17 +148,7 @@ export default function SizeControls() {
         </ControlSection>
 
         <ControlSection>
-          <SliderBundle
-            label="POSITION"
-            min={0}
-            max={1}
-            step={0.01}
-            defaultValue={0.5}
-            value={aspectOffset}
-            onChange={setAspectOffset}
-            disabled={isFree}
-            pinId="resizing:aspectOffset"
-          />
+          <ResizeSlider pinId={PIN_ID.ASPECT_OFFSET} />
         </ControlSection>
       </MacroSection>
 
@@ -203,50 +177,10 @@ export default function SizeControls() {
             </div>
           </div>
 
-          <SliderBundle
-            min={0}
-            max={cropMax.top}
-            defaultValue={0}
-            step={1}
-            label="TOP"
-            value={crop.top}
-            onChange={setCropTop}
-            disabled={isTopBottomDisabled}
-            pinId="resizing:cropTop"
-          />
-          <SliderBundle
-            min={0}
-            max={cropMax.bottom}
-            defaultValue={0}
-            step={1}
-            label="BOTTOM"
-            value={crop.bottom}
-            onChange={setCropBottom}
-            disabled={isTopBottomDisabled}
-            pinId="resizing:cropBottom"
-          />
-          <SliderBundle
-            min={0}
-            max={cropMax.left}
-            defaultValue={0}
-            step={1}
-            label="LEFT"
-            value={crop.left}
-            onChange={setCropLeft}
-            disabled={isLeftRightDisabled}
-            pinId="resizing:cropLeft"
-          />
-          <SliderBundle
-            min={0}
-            max={cropMax.right}
-            defaultValue={0}
-            step={1}
-            label="RIGHT"
-            value={crop.right}
-            onChange={setCropRight}
-            disabled={isLeftRightDisabled}
-            pinId="resizing:cropRight"
-          />
+          <ResizeSlider pinId={PIN_ID.CROP_TOP} />
+          <ResizeSlider pinId={PIN_ID.CROP_BOTTOM} />
+          <ResizeSlider pinId={PIN_ID.CROP_LEFT} />
+          <ResizeSlider pinId={PIN_ID.CROP_RIGHT} />
         </ControlSection>
       </MacroSection>
 
@@ -272,38 +206,11 @@ export default function SizeControls() {
 
         <ControlSection label="SIZE">
           {ratioLocked ? (
-            <SliderBundle
-              min={0}
-              max={1.0}
-              defaultValue={1.0}
-              step={0.01}
-              label="SCALE"
-              value={currentScale}
-              onChange={setScale}
-              pinId="resizing:scale"
-            />
+            <ResizeSlider pinId={PIN_ID.RESIZE_SCALE} />
           ) : (
             <>
-              <SliderBundle
-                min={1}
-                max={maxSliderWidth}
-                defaultValue={croppedWidth}
-                step={1}
-                label="WIDTH"
-                value={currentCroppedW}
-                onChange={setCustomWidth}
-                pinId="resizing:width"
-              />
-              <SliderBundle
-                min={1}
-                max={maxSliderHeight}
-                defaultValue={croppedHeight}
-                step={1}
-                label="HEIGHT"
-                value={currentCroppedH}
-                onChange={setCustomHeight}
-                pinId="resizing:height"
-              />
+              <ResizeSlider pinId={PIN_ID.RESIZE_WIDTH} />
+              <ResizeSlider pinId={PIN_ID.RESIZE_HEIGHT} />
             </>
           )}
         </ControlSection>

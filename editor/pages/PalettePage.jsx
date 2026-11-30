@@ -3,13 +3,14 @@ import { X, Plus, Upload, Download } from 'lucide-react';
 import usePaletteStore, { EXTRACT_METHOD, MIN_PALETTE_COLORS, SAMPLE_FRAME_MODE } from '../stores/data/paletteStore';
 import useGifStore from '../stores/media/gifStore';
 import { getHexTextStyle } from '../utils/colorConversions';
-import SliderBundle from '../components/ui/SliderBundle';
 import ToggleGroup from '../components/ui/ToggleGroup';
 import MacroSection from '../components/ui/MacroSection';
 import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import PaletteImportModal from '../components/palette/PaletteImportModal';
 import PaletteExportModal from '../components/palette/PaletteExportModal';
 import PaletteEditorPanel from '../components/palette/PaletteEditorPanel';
+import { PaletteSlider } from '../components/controls/PinnableSliders';
+import { PIN_ID } from '../constants/pinnedRegistry';
 import useAccordion from '../hooks/useAccordion';
 import styles from './PalettePage.module.css';
 import editorStyles from '../components/palette/PaletteEditorPanel.module.css';
@@ -21,21 +22,9 @@ import asideStyles from '../components/layout/Aside.module.css';
 /* ---------------------------------- */
 
 function ColorCountSection() {
-  const colorCount = usePaletteStore(s => s.colorCount);
-  const setColorCount = usePaletteStore(s => s.setColorCount);
-
   return (
     <ControlSection label="PALETTE SIZE">
-      <SliderBundle
-        label="COLORS"
-        min={2}
-        max={64}
-        step={1}
-        defaultValue={8}
-        value={colorCount}
-        onChange={setColorCount}
-        pinId="palette:colorCount"
-      />
+      <PaletteSlider pinId={PIN_ID.PALETTE_COLOR_COUNT} />
     </ControlSection>
   );
 }

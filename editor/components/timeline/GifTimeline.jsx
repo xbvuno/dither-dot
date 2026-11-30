@@ -21,6 +21,8 @@ import {
 import useGifStore, { countRenderedFrames } from '../../stores/media/gifStore';
 import useViewStore from '../../stores/ui/viewStore';
 import useTaskStore, { TASK, hasTask, useHasTask } from '../../stores/ui/taskStore';
+import useShortcut, { useShortcutArea, useShortcutLayer } from '../../hooks/useShortcut';
+import { SCOPE } from '../../services/shortcuts';
 
 const THUMB_WIDTH = 50;
 const THUMB_HEIGHT = 36;
@@ -464,118 +466,93 @@ export default function GifTimeline() {
   useEffect(() => {
     if (!contextMenu) return;
     const close = () => setContextMenu(null);
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') close();
-    };
 
     window.addEventListener('click', close);
     window.addEventListener('contextmenu', close);
     window.addEventListener('scroll', close, true);
     window.addEventListener('resize', close);
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('click', close);
       window.removeEventListener('contextmenu', close);
       window.removeEventListener('scroll', close, true);
       window.removeEventListener('resize', close);
-      window.removeEventListener('keydown', onKeyDown);
     };
   }, [contextMenu]);
 
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      const tag = e.target?.tagName?.toUpperCase();
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+  // The frame context menu captures the keyboard while open; Escape closes it.
+  useShortcutLayer(Boolean(contextMenu), () => setContextMenu(null));
 
-      const state = useGifStore.getState();
-      const totalFrames = state.frames.length;
-      if (totalFrames === 0) return;
-      // The export owns the frames until it finishes.
-      if (state.exporting) return;
+  // Keyboard shortcuts (services/shortcuts.js). Pointer or focus inside the
+  // timeline makes it the focused area; otherwise it is the fallback area.
+  useShortcutArea(SCOPE.TIMELINE, timelineRef);
 
-      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+  // Runs `fn` with the gif state, or passes the key on (returns false) when
+  // there are no frames or an export owns them.
+  const withFrames = (fn) => (e) => {
+    const state = useGifStore.getState();
+    if (state.frames.length === 0 || state.exporting) return false;
+    return fn(state, state.frames.length, e);
+  };
 
-      // Space: play / pause
-      if ((e.key === ' ' || e.code === 'Space') && !isCtrlOrCmd && !e.altKey) {
-        e.preventDefault();
-        if (hasTask(useTaskStore.getState(), TASK.DECODE) || totalFrames <= 1) return;
-        state.setPlaying(!state.playing);
-        return;
-      }
+  // Space: play / pause
+  useShortcut(SCOPE.TIMELINE, 'space', withFrames((state, totalFrames) => {
+    if (hasTask(useTaskStore.getState(), TASK.DECODE) || totalFrames <= 1) return;
+    state.setPlaying(!state.playing);
+  }));
 
-      // ArrowLeft: frame indietro
-      if (e.key === 'ArrowLeft' && !isCtrlOrCmd && !e.altKey) {
-        e.preventDefault();
-        const prevIdx = (state.currentFrameIndex - 1 + totalFrames) % totalFrames;
-        state.setPlaying(false);
-        state.setCurrentFrameIndex(prevIdx);
-        state.setSelectedFrameIndices([prevIdx]);
-        return;
-      }
+  // ArrowLeft / ArrowRight: previous / next frame
+  useShortcut(SCOPE.TIMELINE, 'arrowleft', withFrames((state, totalFrames) => {
+    const prevIdx = (state.currentFrameIndex - 1 + totalFrames) % totalFrames;
+    state.setPlaying(false);
+    state.setCurrentFrameIndex(prevIdx);
+    state.setSelectedFrameIndices([prevIdx]);
+  }));
 
-      // ArrowRight: frame avanti
-      if (e.key === 'ArrowRight' && !isCtrlOrCmd && !e.altKey) {
-        e.preventDefault();
-        const nextIdx = (state.currentFrameIndex + 1) % totalFrames;
-        state.setPlaying(false);
-        state.setCurrentFrameIndex(nextIdx);
-        state.setSelectedFrameIndices([nextIdx]);
-        return;
-      }
+  useShortcut(SCOPE.TIMELINE, 'arrowright', withFrames((state, totalFrames) => {
+    const nextIdx = (state.currentFrameIndex + 1) % totalFrames;
+    state.setPlaying(false);
+    state.setCurrentFrameIndex(nextIdx);
+    state.setSelectedFrameIndices([nextIdx]);
+  }));
 
-      // Ctrl + A: seleziona tutti i frame
-      if (isCtrlOrCmd && (e.key === 'a' || e.key === 'A')) {
-        e.preventDefault();
-        const allIndices = state.frames.map((_, i) => i);
-        state.setSelectedFrameIndices(allIndices);
-        return;
-      }
+  // Frame editing only while the timeline is the active area, so another
+  // area (camera, import page) keeps Ctrl+A/C/V/D, Delete and Escape.
+  const editing = { requireActive: true };
 
-      // Del / Backspace: cancella i frame selezionati
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (state.frames.length > 1 && state.selectedFrameIndices?.length > 0) {
-          e.preventDefault();
-          state.deleteFrames(state.selectedFrameIndices);
-        }
-        return;
-      }
+  // Ctrl + A: select all frames
+  useShortcut(SCOPE.TIMELINE, 'mod+a', withFrames((state) => {
+    state.setSelectedFrameIndices(state.frames.map((_, i) => i));
+  }), editing);
 
-      // Ctrl + C: copia i frame selezionati
-      if (isCtrlOrCmd && (e.key === 'c' || e.key === 'C')) {
-        const targets = state.selectedFrameIndices?.length > 0 ? state.selectedFrameIndices : [state.currentFrameIndex];
-        e.preventDefault();
-        state.copyFrames(targets);
-        return;
-      }
+  // Del / Backspace: delete the selected frames
+  useShortcut(SCOPE.TIMELINE, ['delete', 'backspace'], withFrames((state) => {
+    if (!(state.frames.length > 1 && state.selectedFrameIndices?.length > 0)) return false;
+    state.deleteFrames(state.selectedFrameIndices);
+  }), { ...editing, anyModifiers: true });
 
-      // Ctrl + V: incolla i frame next
-      if (isCtrlOrCmd && (e.key === 'v' || e.key === 'V')) {
-        if (state.clipboardFrames && state.clipboardFrames.length > 0) {
-          e.preventDefault();
-          state.pasteFrames(state.currentFrameIndex, 'after');
-        }
-        return;
-      }
+  // Ctrl + C: copy the selected frames
+  useShortcut(SCOPE.TIMELINE, 'mod+c', withFrames((state) => {
+    const targets = state.selectedFrameIndices?.length > 0 ? state.selectedFrameIndices : [state.currentFrameIndex];
+    state.copyFrames(targets);
+  }), editing);
 
-      // Ctrl + D: duplica i frame selezionati
-      if (isCtrlOrCmd && (e.key === 'd' || e.key === 'D')) {
-        const targets = state.selectedFrameIndices?.length > 0 ? state.selectedFrameIndices : [state.currentFrameIndex];
-        e.preventDefault();
-        state.duplicateFrames(targets);
-        return;
-      }
+  // Ctrl + V: paste the copied frames after the current one. Without copied
+  // frames the key is not consumed, so the browser paste event still fires.
+  useShortcut(SCOPE.TIMELINE, 'mod+v', withFrames((state) => {
+    if (!(state.clipboardFrames && state.clipboardFrames.length > 0)) return false;
+    state.pasteFrames(state.currentFrameIndex, 'after');
+  }), editing);
 
-      // Escape: deseleziona tutti i frame
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        state.setSelectedFrameIndices([]);
-        return;
-      }
-    };
+  // Ctrl + D: duplicate the selected frames
+  useShortcut(SCOPE.TIMELINE, 'mod+d', withFrames((state) => {
+    const targets = state.selectedFrameIndices?.length > 0 ? state.selectedFrameIndices : [state.currentFrameIndex];
+    state.duplicateFrames(targets);
+  }), editing);
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  // Escape: deselect all frames
+  useShortcut(SCOPE.TIMELINE, 'escape', withFrames((state) => {
+    state.setSelectedFrameIndices([]);
+  }), { ...editing, anyModifiers: true });
 
   const handleCopyImage = async (targetIndex) => {
     const frame = frames[targetIndex];

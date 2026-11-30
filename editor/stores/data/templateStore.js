@@ -5,14 +5,30 @@ import usePaletteStore from './paletteStore';
 import useDitherStore from '../engine/ditherStore';
 import useParamsStore from './paramsStore';
 import usePinnedStore from '../ui/pinnedStore';
-import usePageStore, { PAGE } from '../ui/pageStore';
 import { notify } from '../ui/popupStore';
 import { normalizeTemplate } from '../../utils/templateSchema';
 import { createPersistOptions, nullable } from '../persistUtils';
 
-let isApplyingTemplate = false;
-// Pending debounced LAST USED snapshot (see onParameterModified below).
-let lastUsedTimer = null;
+/**
+ * Template state and pure actions. The LAST USED tracking (watching the
+ * params / dither / palette / pinned stores and persisting the snapshot) is
+ * a workflow owned by services/templateService.js.
+ */
+
+// True while applyTemplate writes to the other stores (and briefly after),
+// so the edits it causes are not recorded as user changes.
+let applyingTemplate = false;
+// Bumped by every applyTemplate: a LAST USED update scheduled before an
+// apply is stale (templateService drops it).
+let applyCount = 0;
+
+export function isApplyingTemplate() {
+  return applyingTemplate;
+}
+
+export function getTemplateApplyCount() {
+  return applyCount;
+}
 
 export function buildCurrentTemplate() {
   const paramsState = useParamsStore.getState();
@@ -117,8 +133,8 @@ const useTemplateStore = create(
           return false;
         }
 
-        cancelPendingLastUsedUpdate();
-        isApplyingTemplate = true;
+        applyCount += 1;
+        applyingTemplate = true;
         try {
           set({
             selectedTemplateId: nextSelection,
@@ -177,7 +193,7 @@ const useTemplateStore = create(
           return false;
         } finally {
           setTimeout(() => {
-            isApplyingTemplate = false;
+            applyingTemplate = false;
           }, 50);
         }
       },
@@ -196,6 +212,7 @@ const useTemplateStore = create(
 
 let hasInitializedStartupTemplate = false;
 
+/** Startup state (idempotent): called by templateService.start(). */
 export function initTemplateStoreOnStartup() {
   if (hasInitializedStartupTemplate) return;
   hasInitializedStartupTemplate = true;
@@ -224,76 +241,4 @@ export function initTemplateStoreOnStartup() {
   useTemplateStore.getState().applyTemplate('default', { includePinned: false });
 }
 
-// Automatically initialize on startup
-initTemplateStoreOnStartup();
-
-/* ---------------------------------- */
-/* LAST USED TRACKING                 */
-/* ---------------------------------- */
-
-const LAST_USED_DEBOUNCE_MS = 250;
-
-// Only these fields end up in a template (see buildCurrentTemplate); changes
-// to anything else (generation flags, UI prefs, user library...) are ignored.
-const TEMPLATE_PARAM_KEYS = [
-  'gamma', 'blacks', 'whites', 'contrast', 'saturation', 'hue',
-  'noiseEnabled', 'noiseCoverage', 'noiseIntensity', 'noiseSaturation',
-  'blurEnabled', 'blurStrength', 'edgeStrength', 'passes',
-];
-const TEMPLATE_DITHER_KEYS = ['enabled', 'method', 'amount', 'matrixScale', 'seed'];
-const TEMPLATE_PALETTE_KEYS = ['colors', 'method', 'colorCount', 'selectedLibraryPaletteId', 'name'];
-const TEMPLATE_PINNED_KEYS = ['pinnedIds'];
-
-function cancelPendingLastUsedUpdate() {
-  if (lastUsedTimer !== null) {
-    clearTimeout(lastUsedTimer);
-    lastUsedTimer = null;
-  }
-}
-
-function canRecordLastUsed() {
-  return !isApplyingTemplate && usePageStore.getState().currentPage !== PAGE.IMPORT;
-}
-
-function flushLastUsedUpdate() {
-  lastUsedTimer = null;
-  if (!canRecordLastUsed()) return;
-  useTemplateStore.setState({ currentTemplate: buildCurrentTemplate() });
-}
-
-function onParameterModified() {
-  if (!canRecordLastUsed()) return;
-  if (usePaletteStore.getState().isAutoExtracting) return;
-
-  // The selection flips to LAST USED right away (cheap, only once); the
-  // snapshot itself is rebuilt and persisted once the edits settle.
-  if (useTemplateStore.getState().selectedTemplateId !== 'current') {
-    useTemplateStore.setState({ selectedTemplateId: 'current' });
-  }
-  cancelPendingLastUsedUpdate();
-  lastUsedTimer = setTimeout(flushLastUsedUpdate, LAST_USED_DEBOUNCE_MS);
-}
-
-function watchTemplateFields(store, keys) {
-  store.subscribe((state, prev) => {
-    if (keys.some((key) => state[key] !== prev?.[key])) onParameterModified();
-  });
-}
-
-watchTemplateFields(useParamsStore, TEMPLATE_PARAM_KEYS);
-watchTemplateFields(useDitherStore, TEMPLATE_DITHER_KEYS);
-watchTemplateFields(usePaletteStore, TEMPLATE_PALETTE_KEYS);
-watchTemplateFields(usePinnedStore, TEMPLATE_PINNED_KEYS);
-
-// Don't lose the last edits when the tab is closed inside the debounce window.
-if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', () => {
-    if (lastUsedTimer !== null) {
-      cancelPendingLastUsedUpdate();
-      flushLastUsedUpdate();
-    }
-  });
-}
-
 export default useTemplateStore;
-

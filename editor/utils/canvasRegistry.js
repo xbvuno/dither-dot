@@ -1,72 +1,56 @@
-let _paletteReference = null;
-const _paletteReferenceListeners = new Set();
-let _renderSnapshot = { uniqueColors: 0, originalUniqueColors: 0 };
-const _renderSnapshotListeners = new Set();
-let _outputCanvas = null;
+// Imperative API over the output store, kept for the engine and for non-React
+// callers. React code should prefer the hooks (useOutputSize,
+// usePaletteReference, useRenderSnapshot, useOutputCanvas), which re-render on change.
+import useOutputStore, { subscribeOutputField } from '../stores/engine/outputStore';
 
-
-
+export {
+  useOutputCanvas,
+  useOutputSize,
+  usePaletteReference,
+  useRenderSnapshot,
+} from '../stores/engine/outputStore';
 
 export function registerPaletteReference(reference) {
-  _paletteReference = reference;
-  for (const listener of _paletteReferenceListeners) {
-    listener(_paletteReference);
-  }
+  useOutputStore.getState().setPaletteReference(reference);
 }
 
 export function getPaletteReference() {
-  return _paletteReference;
+  return useOutputStore.getState().paletteReference;
 }
 
+/** `listener(reference)` runs when the palette reference changes. */
 export function subscribePaletteReference(listener) {
-  _paletteReferenceListeners.add(listener);
-  return () => _paletteReferenceListeners.delete(listener);
+  return subscribeOutputField('paletteReference', listener);
 }
 
 export function registerRenderSnapshot(snapshot) {
-  _renderSnapshot = snapshot ?? { uniqueColors: 0, originalUniqueColors: 0 };
-
-  for (const listener of _renderSnapshotListeners) {
-    listener(_renderSnapshot);
-  }
+  useOutputStore.getState().setRenderSnapshot(snapshot);
 }
 
 export function getRenderSnapshot() {
-  return _renderSnapshot;
+  return useOutputStore.getState().renderSnapshot;
 }
 
+/** `listener(snapshot)` runs when the render snapshot changes. */
 export function subscribeRenderSnapshot(listener) {
-  _renderSnapshotListeners.add(listener);
-  return () => {
-    _renderSnapshotListeners.delete(listener);
-  };
+  return subscribeOutputField('renderSnapshot', listener);
 }
 
-let _outputSize = { width: 0, height: 0 };
-const _outputListeners = new Set();
-
-/** Called by the engine after each output update; listeners hear only canvas or size changes. */
+/** Called by the engine after each output update; the store changes only when the canvas or its size changes. */
 export function registerOutputCanvas(canvas) {
-  _outputCanvas = canvas ?? null;
-  const width = _outputCanvas?.width || 0;
-  const height = _outputCanvas?.height || 0;
-  if (width === _outputSize.width && height === _outputSize.height) return;
-  _outputSize = { width, height };
-  for (const listener of _outputListeners) listener();
+  useOutputStore.getState().setOutputCanvas(canvas);
 }
 
 export function getOutputCanvas() {
-  return _outputCanvas;
+  return useOutputStore.getState().outputCanvas;
 }
 
 /** Stable { width, height } of the output (0 x 0 when there is none), for useSyncExternalStore. */
 export function getOutputSize() {
-  return _outputSize;
+  return useOutputStore.getState().outputSize;
 }
 
+/** `listener()` runs when the output size changes. */
 export function subscribeOutputSize(listener) {
-  _outputListeners.add(listener);
-  return () => {
-    _outputListeners.delete(listener);
-  };
+  return subscribeOutputField('outputSize', () => listener());
 }

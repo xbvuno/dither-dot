@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect } from 'react';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
 import useExportStore from '../stores/ui/exportStore';
-import { getOutputSize, subscribeOutputSize } from '../utils/canvasRegistry';
+import { useOutputSize } from '../utils/canvasRegistry';
 import { getMaxUpscale, normalizeUpscale } from '../utils/exportGif';
 
 /**
@@ -14,7 +14,7 @@ export default function useExportUpscale() {
   const upscale = useImageStore((s) => s.exportUpscale);
   const setUpscale = useImageStore((s) => s.setExportUpscale);
   const frameCount = useGifStore((s) => s.frames.length);
-  const { width, height } = useSyncExternalStore(subscribeOutputSize, getOutputSize);
+  const { width, height } = useOutputSize();
 
   const isGifSource = frameCount > 1;
   const livePreview = useExportStore((s) => s.livePreview);

@@ -1,20 +1,14 @@
 import ControlSection from "../ui/ControlSection";
 import ParamSlider from "./ParamSlider";
-import { COLOR_CONTROLS } from "../../stores/data/paramsStore";
+import { paramPinIds } from "./sliderBindings";
 
-const COLOR_ENTRIES = Object.entries(COLOR_CONTROLS);
+const COLOR_PIN_IDS = paramPinIds('colors');
 
 export default function ColorControls({ showLabel = true }) {
   return (
     <ControlSection label={showLabel ? "COLORS" : undefined}>
-      {COLOR_ENTRIES.map(([key, cfg]) => (
-        <ParamSlider
-          key={key}
-          controlKey={key}
-          config={cfg}
-          pinCategory="colors"
-          label={key.toUpperCase()}
-        />
+      {COLOR_PIN_IDS.map((pinId) => (
+        <ParamSlider key={pinId} pinId={pinId} />
       ))}
     </ControlSection>
   );
