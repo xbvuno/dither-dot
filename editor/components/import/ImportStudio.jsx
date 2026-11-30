@@ -16,19 +16,19 @@ import useWebcamStore, { WEBCAM_SOURCE } from '../../stores/media/webcamStore';
 import useTemplateStore, { buildCurrentTemplate } from '../../stores/data/templateStore';
 import { TEMPLATES } from '../../constants/templates';
 import { notify } from '../../stores/ui/popupStore';
-import ZoomableDiv from '../ui/ZoomableDiv';
+import ZoomableDiv from '../canvas/ZoomableDiv';
 import ImageShader from '../canvas/ImageShader';
 import Spinner from '../ui/Spinner';
-import PopupMessage from '../ui/PopupMessage';
+import PopupMessage from '../layout/PopupMessage';
 import WebcamSection from './WebcamSection';
 import LargeImageDialog from './LargeImageDialog';
 import TemplateContextMenu from '../template/TemplateContextMenu';
 import TemplateCard from '../template/TemplateCard';
-import OriginalMediaPreview from '../ui/OriginalMediaPreview';
+import OriginalMediaPreview from '../canvas/OriginalMediaPreview';
 import Button from '../ui/Button';
 import ControlSection, { ControlLabel } from '../ui/ControlSection';
 import styles from './ImportStudio.module.css';
-import zoomableStyles from '../ui/ZoomableDiv.module.css';
+import zoomableStyles from '../canvas/ZoomableDiv.module.css';
 
 export default function ImportStudio() {
   const inputRef = useRef(null);

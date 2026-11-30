@@ -13,16 +13,16 @@ import {
 } from 'lucide-react';
 import Aside from '../components/layout/Aside';
 import watermarkMini from '../assets/watermark/watermark-mini.png';
-import ZoomableDiv from '../components/ui/ZoomableDiv';
+import ZoomableDiv from '../components/canvas/ZoomableDiv';
 import ImageShader from '../components/canvas/ImageShader';
 import PostProcessShader from '../components/canvas/PostProcessShader';
-import OriginalMediaPreview from '../components/ui/OriginalMediaPreview';
+import OriginalMediaPreview from '../components/canvas/OriginalMediaPreview';
 import AsideRouter from '../components/layout/AsideRouter';
 import GifTimeline from '../components/timeline/GifTimeline';
 import CameraControlsBar from '../components/camera/CameraControlsBar';
 import Footer from '../components/layout/Footer';
 import Spinner from '../components/ui/Spinner';
-import PopupMessage from '../components/ui/PopupMessage';
+import PopupMessage from '../components/layout/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
 import SupportModal from '../components/layout/SupportModal';
 import usePageStore, { PAGE } from '../stores/ui/pageStore';
@@ -32,7 +32,7 @@ import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
 import styles from './EditorPage.module.css';
-import zoomStyles from '../components/ui/ZoomableDiv.module.css';
+import zoomStyles from '../components/canvas/ZoomableDiv.module.css';
 import importStudioStyles from '../components/import/ImportStudio.module.css';
 import Button from '../components/ui/Button';
 
