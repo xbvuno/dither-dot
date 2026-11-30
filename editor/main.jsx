@@ -3,9 +3,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
-import { initTemplateStoreOnStartup } from './stores/data/templateStore';
+import * as templateService from './services/templateService';
+import * as exportService from './services/exportService';
 
-initTemplateStoreOnStartup();
+// Services that react to store changes are started once, here (never at import time).
+templateService.start();
+exportService.start();
 
 
 createRoot(document.getElementById('root')).render(

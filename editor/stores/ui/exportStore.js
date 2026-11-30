@@ -1,10 +1,12 @@
 import { create } from 'zustand';
-import useImageStore from '../media/imageStore';
 
 /**
  * The export preview: the blob that SAVE / COPY will use, its object URL and
- * the signature of the output it was made from. The preview is valid only
- * while the signature still matches the current output (see ExportPage).
+ * the signature of the output it was made from, plus the export page's busy
+ * action and status line. The preview is valid only while the signature
+ * still matches the current output. The workflow that fills this state
+ * (generate, save, copy, invalidation on source change) is
+ * services/exportService.js.
  *
  * Object URLs are revoked as soon as a preview is replaced or cleared.
  */
@@ -52,6 +54,14 @@ const useExportStore = create((set, get) => ({
   },
 
   clearPreview: () => get().setPreview(null, null),
+
+  /** Running export action: null | 'generate' | 'save' | 'copy'. */
+  busy: null,
+  setBusy: (busy) => set({ busy: busy || null }),
+
+  /** Status line shown under the export buttons (null when hidden). */
+  status: null,
+  setStatus: (status) => set({ status: status || null }),
 }));
 
 /** True when both signatures describe the same output. */
@@ -63,12 +73,5 @@ export function sameSignature(a, b) {
   }
   return true;
 }
-
-// A preview belongs to one source: drop it (and its memory) when the source changes.
-useImageStore.subscribe((state, prev) => {
-  if (state.sourceImg !== prev.sourceImg && useExportStore.getState().previewUrl) {
-    useExportStore.getState().clearPreview();
-  }
-});
 
 export default useExportStore;
