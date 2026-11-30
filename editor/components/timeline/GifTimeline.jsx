@@ -18,7 +18,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
-import useGifStore from '../../stores/media/gifStore';
+import useGifStore, { countRenderedFrames } from '../../stores/media/gifStore';
 import useViewStore from '../../stores/ui/viewStore';
 import useTaskStore, { TASK, hasTask, useHasTask } from '../../stores/ui/taskStore';
 
@@ -84,8 +84,9 @@ export default function GifTimeline() {
   const frameGap = Math.max(1, Math.round(1 + ((Math.min(1.0, Math.max(0.25, zoom)) - 0.25) / 0.75) * 5));
   const playing = useGifStore((s) => s.playing);
   const playbackDelay = useGifStore((s) => s.playbackDelay);
-  const frameStates = useGifStore((s) => s.frameStates);
-  const renderedThumbnails = useGifStore((s) => s.renderedThumbnails);
+  const renderStatus = useGifStore((s) => s.renderStatus);
+  const renderedThumbnails = useGifStore((s) => s.thumbnails);
+  const renderedCount = useGifStore(countRenderedFrames);
   const gifThumbnails = useViewStore((s) => s.gifThumbnails);
   const thumbnailsEnabled = useGifStore((s) => s.thumbnailsEnabled) !== false && gifThumbnails !== false;
   const decoding = useHasTask(TASK.DECODE);
@@ -953,7 +954,7 @@ export default function GifTimeline() {
           </Button>
 
           <span className={`${styles.label} ${styles.counter}${decoding ? ` ${styles['decoding-label']}` : ''}`}>
-            {decoding ? 'DECODING...' : exporting ? 'EXPORTING...' : `${currentFrameIndex + 1} / ${totalFrames} | R: ${totalFrames > 0 ? Math.round((frameStates.filter((s) => s === 'done').length / totalFrames) * 100) : 0}%`}
+            {decoding ? 'DECODING...' : exporting ? 'EXPORTING...' : `${currentFrameIndex + 1} / ${totalFrames} | R: ${totalFrames > 0 ? Math.round((renderedCount / totalFrames) * 100) : 0}%`}
           </span>
 
           <div className={styles['zoom-controls']}>
@@ -1000,9 +1001,9 @@ export default function GifTimeline() {
               const isLoaded = Boolean(frames[index]);
               const frame = frames[index];
               const originKey = frame?.originId;
-              const state = frameStates[index] || (originKey && renderedThumbnails[originKey] ? 'done' : 'pending');
+              const state = (originKey && renderStatus[originKey]) || 'pending';
               const thumb = thumbnailsEnabled
-                ? (renderedThumbnails[index] || (originKey && renderedThumbnails[originKey]) || (originKey && rawThumbnails[originKey]) || '')
+                ? ((originKey && renderedThumbnails[originKey]) || (originKey && rawThumbnails[originKey]) || '')
                 : '';
               const isActive = index === currentFrameIndex;
               const isSelected = selectedSet.has(index);

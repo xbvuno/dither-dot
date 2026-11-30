@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { notify } from '../ui/popupStore';
+import frameRenderCache from './frameRenderCache';
 
 const DEFAULT_GIF_STATE = {
   frames: [],
@@ -7,9 +8,15 @@ const DEFAULT_GIF_STATE = {
   playing: false,
   playbackDelay: 100,
   playbackSpeed: 1,
-  frameStates: [],
-  renderedThumbnails: {},
-  renderedFrames: {},
+  /**
+   * Render state per originId: 'rendering' | 'done' (absent = pending).
+   * Keyed by origin only, so reordering, duplicating or deleting frames never
+   * needs to move entries around. Read it per frame with getFrameStatus().
+   * An origin is 'done' only while frameRenderCache holds its pixels.
+   */
+  renderStatus: {},
+  /** Thumbnail data URL of the rendered output per originId. */
+  thumbnails: {},
   thumbnailsEnabled: true,
   loopCount: 0,
   selectedFrameIndices: [0],
@@ -82,49 +89,61 @@ const cloneFrame = (frame) => ({
   originId: frame.originId || frame.id || createOriginId(),
 });
 
+/** originId of a frame given by index or by originId. */
+const resolveOrigin = (state, indexOrOrigin) => {
+  if (typeof indexOrOrigin === 'string') return indexOrOrigin;
+  if (typeof indexOrOrigin === 'number' && state.frames.length > 0) {
+    return state.frames[clampFrameIndex(indexOrOrigin, state.frames.length)]?.originId || null;
+  }
+  return null;
+};
+
 /**
- * Rebuilds frameStates and the index-keyed render caches for a new frame
- * order. Origin-keyed entries are kept while a frame or the clipboard still
- * references the origin; index keys are re-derived from them. A frame whose
- * origin is being rendered stays 'rendering' (the result arrives by originId).
+ * After an edit, forgets render data of origins that no frame and no
+ * clipboard entry references any more. Nothing else has to move: all render
+ * data is keyed by origin.
  */
-const realignFrameCaches = (state, nextFrames, clipboardFrames = state.clipboardFrames) => {
+const pruneUnreferencedOrigins = (state, nextFrames, clipboardFrames = state.clipboardFrames) => {
   const referenced = new Set();
   nextFrames.forEach((frame) => referenced.add(frame.originId));
   (clipboardFrames || []).forEach((frame) => referenced.add(frame.originId));
+  frameRenderCache.prune(referenced);
 
-  const renderingOrigins = new Set();
-  state.frames.forEach((frame, idx) => {
-    if (state.frameStates[idx] === 'rendering') renderingOrigins.add(frame.originId);
-  });
-
-  const renderedThumbnails = {};
-  const renderedFrames = {};
-  Object.keys(state.renderedThumbnails).forEach((key) => {
-    if (referenced.has(key)) renderedThumbnails[key] = state.renderedThumbnails[key];
-  });
-  Object.keys(state.renderedFrames).forEach((key) => {
-    if (referenced.has(key)) renderedFrames[key] = state.renderedFrames[key];
-  });
-
-  const frameStates = nextFrames.map((frame, idx) => {
-    const thumb = renderedThumbnails[frame.originId];
-    if (thumb !== undefined) renderedThumbnails[idx] = thumb;
-    const cached = renderedFrames[frame.originId];
-    if (cached) {
-      renderedFrames[idx] = cached;
-      return 'done';
+  const keepKeys = (map) => {
+    let changed = false;
+    const next = {};
+    for (const key of Object.keys(map)) {
+      if (referenced.has(key)) next[key] = map[key];
+      else changed = true;
     }
-    return renderingOrigins.has(frame.originId) ? 'rendering' : 'pending';
-  });
+    return changed ? next : map;
+  };
+  return { renderStatus: keepKeys(state.renderStatus), thumbnails: keepKeys(state.thumbnails) };
+};
 
-  return { frameStates, renderedThumbnails, renderedFrames };
+/** 'pending' | 'rendering' | 'done' for the frame at `index`. */
+export const getFrameStatus = (state, index) => {
+  const originId = state.frames[index]?.originId;
+  return (originId && state.renderStatus[originId]) || 'pending';
+};
+
+export const isFrameRendered = (state, index) => getFrameStatus(state, index) === 'done';
+
+/** Number of frames whose render is done (duplicates count once per frame). */
+export const countRenderedFrames = (state) =>
+  state.frames.reduce((count, frame) => count + (state.renderStatus[frame.originId] === 'done' ? 1 : 0), 0);
+
+/** Cached render of the frame at `index`, if any. */
+export const getRenderedFrame = (state, index) => {
+  const originId = state.frames[index]?.originId;
+  return state.renderStatus[originId] === 'done' ? frameRenderCache.get(originId) : undefined;
 };
 
 const useGifStore = create((set, get) => ({
   ...DEFAULT_GIF_STATE,
 
   setFrames: (frames, loopCount = 0, options = {}) => {
+    frameRenderCache.clear();
     const rawFrames = Array.isArray(frames) ? frames : [];
     const nextFrames = rawFrames.map((frame) => {
       const originId = frame.originId || frame.id || createOriginId();
@@ -143,9 +162,8 @@ const useGifStore = create((set, get) => ({
       selectedFrameIndices: [0],
       playing: false,
       playbackDelay: clampDelay(firstFrameDelay),
-      frameStates: nextFrames.map(() => 'pending'),
-      renderedThumbnails: {},
-      renderedFrames: {},
+      renderStatus: {},
+      thumbnails: {},
       thumbnailsEnabled,
       loopCount: Number.isFinite(loopCount) ? loopCount : 0,
       renderGeneration: nextRenderGeneration(),
@@ -153,6 +171,7 @@ const useGifStore = create((set, get) => ({
   },
 
   clearFrames: () => {
+    frameRenderCache.clear();
     set({ ...DEFAULT_GIF_STATE, renderGeneration: nextRenderGeneration() });
   },
 
@@ -229,93 +248,51 @@ const useGifStore = create((set, get) => ({
 
   markFrameRendering: (indexOrOrigin) => {
     set((state) => {
-      if (state.frames.length === 0) return state;
-
-      let targetOriginId = null;
-      let targetIndex = -1;
-
-      if (typeof indexOrOrigin === 'number') {
-        targetIndex = clampFrameIndex(indexOrOrigin, state.frames.length);
-        targetOriginId = state.frames[targetIndex]?.originId;
-      } else if (typeof indexOrOrigin === 'string') {
-        targetOriginId = indexOrOrigin;
-      }
-
-      const nextStates = state.frameStates.map((st, idx) => {
-        if (idx === targetIndex || (targetOriginId && state.frames[idx]?.originId === targetOriginId)) {
-          return 'rendering';
-        }
-        return st;
-      });
-
-      return { frameStates: nextStates };
+      const originId = resolveOrigin(state, indexOrOrigin);
+      if (!originId || state.renderStatus[originId] === 'rendering') return state;
+      return { renderStatus: { ...state.renderStatus, [originId]: 'rendering' } };
     });
   },
 
+  /**
+   * Stores a finished render. Without pixels (renderedFrame null) only the
+   * thumbnail is updated: an origin is never 'done' without cached pixels.
+   */
   markFrameRendered: (indexOrOrigin, thumbnailUrl, renderedFrame = null) => {
     set((state) => {
-      if (state.frames.length === 0) return state;
+      const originId = resolveOrigin(state, indexOrOrigin);
+      if (!originId) return state;
+      if (renderedFrame) frameRenderCache.set(originId, renderedFrame);
 
-      let targetOriginId = null;
-      let targetIndex = -1;
-
-      if (typeof indexOrOrigin === 'number') {
-        targetIndex = clampFrameIndex(indexOrOrigin, state.frames.length);
-        targetOriginId = state.frames[targetIndex]?.originId || String(targetIndex);
-      } else if (typeof indexOrOrigin === 'string') {
-        targetOriginId = indexOrOrigin;
-        targetIndex = state.frames.findIndex((f) => f.originId === targetOriginId);
+      const next = {};
+      if (thumbnailUrl !== undefined && state.thumbnails[originId] !== thumbnailUrl) {
+        next.thumbnails = { ...state.thumbnails, [originId]: thumbnailUrl };
       }
-
-      const nextThumbnails = { ...state.renderedThumbnails };
-      const nextRenderedFrames = { ...state.renderedFrames };
-
-      if (targetOriginId) {
-        if (thumbnailUrl !== undefined) nextThumbnails[targetOriginId] = thumbnailUrl;
-        if (renderedFrame) nextRenderedFrames[targetOriginId] = renderedFrame;
+      if (frameRenderCache.has(originId) && state.renderStatus[originId] !== 'done') {
+        next.renderStatus = { ...state.renderStatus, [originId]: 'done' };
       }
-
-      const nextStates = state.frameStates.map((st, idx) => {
-        const matches = (idx === targetIndex) || (targetOriginId && state.frames[idx]?.originId === targetOriginId);
-        if (matches) {
-          if (thumbnailUrl !== undefined) nextThumbnails[idx] = thumbnailUrl;
-          if (renderedFrame) nextRenderedFrames[idx] = renderedFrame;
-          return 'done';
-        }
-        return st;
-      });
-
-      return {
-        frameStates: nextStates,
-        renderedThumbnails: nextThumbnails,
-        renderedFrames: nextRenderedFrames,
-      };
+      return Object.keys(next).length ? next : state;
     });
   },
 
-  /** Puts frames of this origin back to 'pending' if a lost render left them in 'rendering'. */
+  /** Puts an origin back to pending if a lost render left it 'rendering'. */
   markFramePendingIfRendering: (originId) => {
     set((state) => {
-      if (!originId || state.frames.length === 0) return state;
-      let changed = false;
-      const nextStates = state.frameStates.map((st, idx) => {
-        if (st === 'rendering' && state.frames[idx]?.originId === originId) {
-          changed = true;
-          return 'pending';
-        }
-        return st;
-      });
-      return changed ? { frameStates: nextStates } : state;
+      if (!originId || state.renderStatus[originId] !== 'rendering') return state;
+      const renderStatus = { ...state.renderStatus };
+      delete renderStatus[originId];
+      return { renderStatus };
     });
   },
 
+  /** Every frame must be rendered again (settings changed). */
   markAllPending: () => {
-    set((state) => ({
-      frameStates: state.frames.map(() => 'pending'),
-      renderedThumbnails: {},
-      renderedFrames: {},
+    frameRenderCache.clear();
+    set({
+      renderStatus: {},
+      thumbnails: {},
       renderGeneration: nextRenderGeneration(),
-    }));
+    });
   },
 
   duplicateFrames: unlessExporting(get, (indices) => {
@@ -333,7 +310,7 @@ const useGifStore = create((set, get) => ({
 
       return {
         frames: nextFrames,
-        ...realignFrameCaches(state, nextFrames),
+        ...pruneUnreferencedOrigins(state, nextFrames),
         currentFrameIndex: insertPos,
         selectedFrameIndices: copies.map((_, i) => insertPos + i),
         playbackDelay: clampDelay(nextFrames[insertPos]?.delay),
@@ -365,7 +342,7 @@ const useGifStore = create((set, get) => ({
 
       return {
         frames: nextFrames,
-        ...realignFrameCaches(state, nextFrames),
+        ...pruneUnreferencedOrigins(state, nextFrames),
         currentFrameIndex: nextCurrent,
         selectedFrameIndices: [nextCurrent],
         playbackDelay: clampDelay(nextFrames[nextCurrent]?.delay),
@@ -387,7 +364,7 @@ const useGifStore = create((set, get) => ({
     const targetIndices = toIndexList(indices, state.frames.length);
     if (targetIndices.length === 0) return;
 
-    // Clipboard first, so deleteFrames keeps the render cache of the cut origins.
+    // Clipboard first, so deleteFrames keeps the render data of the cut origins.
     set({ clipboardFrames: targetIndices.map((idx) => cloneFrame(state.frames[idx])) });
     get().deleteFrames(targetIndices);
   }),
@@ -424,7 +401,7 @@ const useGifStore = create((set, get) => ({
 
     set({
       frames: nextFrames,
-      ...realignFrameCaches(state, nextFrames),
+      ...pruneUnreferencedOrigins(state, nextFrames),
       currentFrameIndex: insertPos,
       selectedFrameIndices: copies.map((_, i) => insertPos + i),
       playbackDelay: clampDelay(nextFrames[insertPos]?.delay),
