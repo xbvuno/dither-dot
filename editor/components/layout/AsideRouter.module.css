@@ -1,0 +1,24 @@
+/* Shown while an aside page chunk loads: centered in the whole panel. */
+.loading {
+  flex: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.loading svg {
+  width: 96px;
+}
+
+.text {
+  font-size: var(--text-sm);
+  letter-spacing: 0.05em;
+  color: var(--color-text-subtle);
+  text-transform: uppercase;
+}
