@@ -35,6 +35,7 @@ import styles from './EditorPage.module.css';
 import zoomStyles from '../components/canvas/ZoomableDiv.module.css';
 import importStudioStyles from '../components/import/ImportStudio.module.css';
 import Button from '../components/ui/Button';
+import ErrorBoundary from '../components/ui/ErrorBoundary';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -71,9 +72,9 @@ export default function EditorPage() {
   const lastScrollTimeRef = useRef(0);
   const currentPageRef = useRef(currentPage);
 
-  // Automatically fetch fresh Picsum image on initial load / reload, fallback to RANDOM 4
+  // Swap the bundled placeholder for a fresh Picsum photo (only if the user has not picked anything yet)
   useEffect(() => {
-    fetchAutoDefaultImage(true);
+    fetchAutoDefaultImage();
   }, []);
 
   // Guard: Switch to import page if no media is loaded and webcam is not active
@@ -285,7 +286,9 @@ export default function EditorPage() {
 
         <main className={currentPage === PAGE.IMPORT ? importStudioStyles['layout-3col'] : ''}>
           {currentPage === PAGE.IMPORT ? (
-            <ImportStudio />
+            <ErrorBoundary name='import' compact>
+              <ImportStudio />
+            </ErrorBoundary>
           ) : (
             <>
               <Aside side='left'>
@@ -342,7 +345,9 @@ export default function EditorPage() {
                     </div>
                   )}
                 </div>
-                <GifTimeline />
+                <ErrorBoundary name='timeline' compact>
+                  <GifTimeline />
+                </ErrorBoundary>
                 <CameraControlsBar />
                 <Footer />
               </div>
@@ -350,9 +355,11 @@ export default function EditorPage() {
           )}
           {exportOpen && (
             <Aside side='right'>
-              <Suspense fallback={<AsideLoadingFallback label="LOADING EXPORT..." />}>
-                <ExportPage />
-              </Suspense>
+              <ErrorBoundary name='export' compact>
+                <Suspense fallback={<AsideLoadingFallback label="LOADING EXPORT..." />}>
+                  <ExportPage />
+                </Suspense>
+              </ErrorBoundary>
             </Aside>
           )}
         </main>

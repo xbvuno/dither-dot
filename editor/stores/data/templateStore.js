@@ -6,6 +6,8 @@ import useDitherStore from '../engine/ditherStore';
 import useParamsStore from './paramsStore';
 import usePinnedStore from '../ui/pinnedStore';
 import usePageStore, { PAGE } from '../ui/pageStore';
+import { notify } from '../ui/popupStore';
+import { normalizeTemplate } from '../../utils/templateSchema';
 
 let isApplyingTemplate = false;
 
@@ -79,27 +81,45 @@ const useTemplateStore = create(
           currentTemplate: current,
         }),
 
-      applyTemplate: (templateOrId) => {
+      /**
+       * Applies a template (built-in id, 'current', or a raw object such as
+       * pasted JSON). Input is validated first, so a malformed template is
+       * rejected as a whole instead of being half-applied.
+       * Returns true when the template was applied.
+       */
+      applyTemplate: (templateOrId, { includePinned = true } = {}) => {
+        const state = get();
+        let template = null;
+        let nextSelection = null;
+        let nextCurrent;
+
+        if (templateOrId && typeof templateOrId === 'object') {
+          const normalized = normalizeTemplate(templateOrId);
+          if (normalized) {
+            template = { ...normalized, id: 'current', name: 'LAST USED', author: 'you' };
+            nextCurrent = template;
+          }
+          nextSelection = 'current';
+        } else if (templateOrId === 'current' || templateOrId === 'custom') {
+          template = normalizeTemplate(state.currentTemplate || buildCurrentTemplate());
+          nextSelection = 'current';
+        } else {
+          const builtin = TEMPLATES.find((t) => t.id === templateOrId) || TEMPLATES[0];
+          template = normalizeTemplate(builtin);
+          nextSelection = builtin.id;
+        }
+
+        if (!template) {
+          notify('This template is not valid and was not applied.', 'error');
+          return false;
+        }
+
         isApplyingTemplate = true;
         try {
-          const state = get();
-          let template = null;
-          if (templateOrId && typeof templateOrId === 'object') {
-            template = {
-              ...templateOrId,
-              id: 'current',
-              name: 'LAST USED',
-              author: 'you',
-            };
-            set({ currentTemplate: template, selectedTemplateId: 'current' });
-          } else if (templateOrId === 'current' || templateOrId === 'custom') {
-            template = state.currentTemplate || buildCurrentTemplate();
-            set({ selectedTemplateId: 'current' });
-          } else {
-            template = TEMPLATES.find((t) => t.id === templateOrId) || TEMPLATES[0];
-            set({ selectedTemplateId: template.id });
-          }
-          if (!template) return;
+          set({
+            selectedTemplateId: nextSelection,
+            ...(nextCurrent ? { currentTemplate: nextCurrent } : {}),
+          });
 
           // Apply Palette
           const paletteState = usePaletteStore.getState();
@@ -120,7 +140,7 @@ const useTemplateStore = create(
             paletteState.generatePalette?.();
           } else if (template.id === 'current' && template.palette?.colors && template.palette.colors.length) {
             paletteState.applyPaletteByHexes?.(template.palette.colors, template.palette.name || 'LAST USED');
-          } else if (template.palette?.id && template.palette.id.startsWith('builtin-') && template.id !== 'current') {
+          } else if (template.palette?.id?.startsWith('builtin-') && template.id !== 'current') {
             paletteState.applyLibraryPaletteById?.(template.palette.id);
           } else if (template.palette?.colors && template.palette.colors.length) {
             paletteState.applyPaletteByHexes?.(template.palette.colors, template.palette.name || 'Palette');
@@ -137,18 +157,20 @@ const useTemplateStore = create(
             });
           }
 
-          // Apply Image Adjustment Parameters
+          // Apply Image Adjustment Parameters (normalized: known keys only)
           if (template.params) {
-            useParamsStore.setState((s) => ({
-              ...s,
-              ...template.params,
-            }));
+            useParamsStore.setState(template.params);
           }
 
           // Apply Pinned Controls
-          if (Array.isArray(template.pinnedIds)) {
+          if (includePinned && Array.isArray(template.pinnedIds)) {
             usePinnedStore.getState().setPinnedIds(template.pinnedIds);
           }
+          return true;
+        } catch (error) {
+          console.error('[templateStore] applyTemplate failed:', error);
+          notify('Could not apply this template.', 'error');
+          return false;
         } finally {
           setTimeout(() => {
             isApplyingTemplate = false;
@@ -176,7 +198,7 @@ export function initTemplateStoreOnStartup() {
 
   // Snapshot current rehydrated state as LAST USED
   // If currentTemplate was already saved in localStorage, ensure its name is 'LAST USED'
-  const persistedCurrent = state.currentTemplate;
+  const persistedCurrent = normalizeTemplate(state.currentTemplate);
   const current = persistedCurrent || buildCurrentTemplate();
   const lastUsed = {
     ...current,
@@ -190,8 +212,10 @@ export function initTemplateStoreOnStartup() {
     selectedTemplateId: 'default',
   });
 
-  // Apply DEFAULT template so all active stores reset to default and generate fresh palette
-  useTemplateStore.getState().applyTemplate('default');
+  // Every session starts from DEFAULT (the previous one stays available as
+  // LAST USED). Pinned controls are a UI preference, not part of the look,
+  // so they are kept across reloads.
+  useTemplateStore.getState().applyTemplate('default', { includePinned: false });
 }
 
 // Automatically initialize on startup

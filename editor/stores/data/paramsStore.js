@@ -162,7 +162,8 @@ const useParamsStore = create(persist((set) => {
   const store = {
     ...initialValues,
     ...UI_DEFAULTS,
-    resetParams: () => set(() => ({ ...initialValues, ...UI_DEFAULTS })),
+    // Resets the image parameters only; engine/UI preferences (force CPU, histogram, alpha) are kept.
+    resetParams: () => set(() => ({ ...initialValues, noiseEnabled: false, blurEnabled: false })),
     randomizeParams: () => set(() => {
       const randomized = {};
       for (const [key, cfg] of Object.entries(ALL_CONTROLS)) {
@@ -281,4 +282,4 @@ export const selectIsBlurModified = (state) => {
   return Boolean(state.blurEnabled) || Object.keys(BLUR_CONTROLS).some((k) => state[k] !== BLUR_CONTROLS[k].default);
 };
 
-export default useParamsStore;
+export default useParamsStore;

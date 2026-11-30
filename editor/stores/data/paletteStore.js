@@ -12,6 +12,30 @@ const MIN_PALETTE_COLORS = 2;
 
 let latestGenerationToken = 0;
 
+// Single images above this size are downsampled before palette extraction.
+const PALETTE_SAMPLE_MAX_SIDE = 512;
+const PALETTE_SAMPLE_MAX_PIXELS = PALETTE_SAMPLE_MAX_SIDE * PALETTE_SAMPLE_MAX_SIDE;
+
+/** Invalidates any in-flight extraction so it cannot overwrite a palette the user just chose. */
+function cancelPendingGeneration() {
+  latestGenerationToken += 1;
+}
+
+const IDLE_GENERATION_FLAGS = { isGeneratingPalette: false, isAutoExtracting: false };
+
+/**
+ * Wraps a manual palette updater: when it actually changes the palette, any
+ * extraction still running is cancelled and the generation flags are cleared.
+ */
+function manualPaletteChange(updater) {
+  return (state) => {
+    const next = updater(state);
+    if (!next || next === state) return state;
+    cancelPendingGeneration();
+    return { ...next, ...IDLE_GENERATION_FLAGS };
+  };
+}
+
 const paletteWorker = typeof Worker !== 'undefined'
   ? new Worker(new URL('../../workers/paletteWorker.js', import.meta.url), { type: 'module' })
   : null;
@@ -430,11 +454,11 @@ const usePaletteStore = create(persist((set, get) => ({
   setMethod: (m) => {
     if (m === EXTRACT_METHOD.CUSTOM) {
       // keep current palette but unlock everything
-      set(s => ({
+      set(manualPaletteChange((s) => ({
         method: EXTRACT_METHOD.CUSTOM,
         customPaletteName: s.customPaletteName || 'Custom Palette',
         colors: s.colors.map(c => ({ ...c, locked: false })),
-      }));
+      })));
       return;
     }
 
@@ -447,133 +471,111 @@ const usePaletteStore = create(persist((set, get) => ({
 
   generatePalette: async () => {
     const { beginPaletteProcessing, endPaletteProcessing } = useProcessingStore.getState();
+    const generationToken = ++latestGenerationToken;
+    const isLatest = () => generationToken === latestGenerationToken;
+    const paletteGenerationStart = performance.now();
+    let recordedDuration = null;
+
     beginPaletteProcessing();
     usePerformanceStore.getState().setCurrentPhase('palette');
-
-    const paletteGenerationStart = performance.now();
-    let didFinishProcessing = false;
-    const finishProcessing = (durationOverride = null, cached = false) => {
-      if (didFinishProcessing) return;
-      didFinishProcessing = true;
-      // Record the total palette generation time
-      const duration = Number.isFinite(durationOverride) && durationOverride >= 0
-        ? durationOverride
-        : (performance.now() - paletteGenerationStart);
-      usePerformanceStore.getState().recordPaletteGeneration(duration, { cached });
-      endPaletteProcessing();
-    };
-
-    const generationToken = ++latestGenerationToken;
     set({ isGeneratingPalette: true, isAutoExtracting: true });
 
-    const { method, colorCount, colors, sampleFrameMode } = get();
+    try {
+      const { method, colorCount, colors, sampleFrameMode } = get();
 
-    // In CUSTOM mode the palette is user-authored and must never be regenerated.
-    if (method === EXTRACT_METHOD.CUSTOM) {
-      if (generationToken === latestGenerationToken) {
-        set({ isGeneratingPalette: false, isAutoExtracting: false });
+      // In CUSTOM mode the palette is user-authored and must never be regenerated.
+      if (method === EXTRACT_METHOD.CUSTOM) return;
+
+      const locked = (Array.isArray(colors) ? colors : []).filter((c) => c?.locked);
+      const slots = colorCount - locked.length;
+
+      if (slots <= 0) {
+        if (isLatest()) set({ colors: locked.slice(0, colorCount) });
+        return;
       }
-      finishProcessing();
-      return;
-    }
 
-    const algoMethod = method === EXTRACT_METHOD.CUSTOM
-      ? EXTRACT_METHOD.OCTREE
-      : method;
+      let extractionTarget = null;
+      let extractionOptions = {};
 
-    const locked = colors.filter(c => c.locked);
-    const slots  = colorCount - locked.length;
+      if (sampleFrameMode === SAMPLE_FRAME_MODE.SELECTED) {
+        const gifState = useGifStore.getState();
+        const frames = gifState.frames || [];
+        if (frames.length > 1) {
+          const selectedIndices = gifState.selectedFrameIndices?.length > 0
+            ? gifState.selectedFrameIndices
+            : frames.map((_, i) => i);
 
-    if (slots <= 0) {
-      if (generationToken === latestGenerationToken) {
-        set({ colors: locked.slice(0, colorCount), isGeneratingPalette: false, isAutoExtracting: false });
-      }
-      finishProcessing();
-      return;
-    }
-
-    let extractionTarget = null;
-    let extractionOptions = {};
-
-    if (sampleFrameMode === SAMPLE_FRAME_MODE.SELECTED) {
-      const gifState = useGifStore.getState();
-      const frames = gifState.frames || [];
-      if (frames.length > 1) {
-        const selectedIndices = gifState.selectedFrameIndices?.length > 0
-          ? gifState.selectedFrameIndices
-          : frames.map((_, i) => i);
-
-        const sampledFrames = [];
-        for (const idx of selectedIndices) {
-          const frame = frames[idx];
-          if (!frame) continue;
-          const rendered = gifState.renderedFrames?.[idx] || (frame.originId ? gifState.renderedFrames?.[frame.originId] : null);
-          const rawPixels = rendered?.referencePixels || frame.pixels;
-          const rawWidth = rendered?.width || frame.width;
-          const rawHeight = rendered?.height || frame.height;
-          if (rawPixels && rawWidth && rawHeight) {
-            const downsampled = downsampleFramePixels(rawPixels, rawWidth, rawHeight, 128);
-            if (downsampled) {
-              sampledFrames.push(downsampled);
+          const sampledFrames = [];
+          for (const idx of selectedIndices) {
+            const frame = frames[idx];
+            if (!frame) continue;
+            const rendered = (frame.originId ? gifState.renderedFrames?.[frame.originId] : null) || gifState.renderedFrames?.[idx];
+            const rawPixels = rendered?.referencePixels || frame.pixels;
+            const rawWidth = rendered?.width || frame.width;
+            const rawHeight = rendered?.height || frame.height;
+            if (rawPixels && rawWidth && rawHeight) {
+              const downsampled = downsampleFramePixels(rawPixels, rawWidth, rawHeight, 128);
+              if (downsampled) {
+                sampledFrames.push(downsampled);
+              }
             }
           }
-        }
 
-        if (sampledFrames.length > 1) {
-          extractionTarget = sampledFrames;
-        } else if (sampledFrames.length === 1) {
-          extractionTarget = sampledFrames[0].pixels;
-          extractionOptions = { width: sampledFrames[0].width, height: sampledFrames[0].height };
+          if (sampledFrames.length > 1) {
+            extractionTarget = sampledFrames;
+          } else if (sampledFrames.length === 1) {
+            extractionTarget = sampledFrames[0].pixels;
+            extractionOptions = { width: sampledFrames[0].width, height: sampledFrames[0].height };
+          }
         }
       }
-    }
 
-    if (!extractionTarget) {
-      const reference = getPaletteReference();
-      const pixels = reference?.pixels;
-      if (!pixels) {
-        if (generationToken === latestGenerationToken) {
-          set({ isGeneratingPalette: false, isAutoExtracting: false });
-        }
-        finishProcessing();
-        return;
+      if (!extractionTarget) {
+        const reference = getPaletteReference();
+        if (!reference?.pixels) return;
+        // Large single images are sampled down like GIF frames: the extraction
+        // result is visually identical and it avoids 20s worker timeouts.
+        const width = reference.width || 1;
+        const height = reference.height || 1;
+        const downsampled = width * height > PALETTE_SAMPLE_MAX_PIXELS
+          ? downsampleFramePixels(reference.pixels, width, height, PALETTE_SAMPLE_MAX_SIDE)
+          : null;
+        extractionTarget = downsampled ? downsampled.pixels : reference.pixels;
+        extractionOptions = downsampled
+          ? { width: downsampled.width, height: downsampled.height }
+          : { width, height };
       }
-      extractionTarget = pixels;
-      extractionOptions = {
-        width: reference.width || 1,
-        height: reference.height || 1,
-      };
-    }
 
-    try {
-      const extracted = await runExtractionAsync(extractionTarget, algoMethod, slots, extractionOptions);
+      const extracted = await runExtractionAsync(extractionTarget, method, slots, extractionOptions);
 
-      if (generationToken !== latestGenerationToken) {
-        set({ isAutoExtracting: false });
-        finishProcessing();
-        return;
-      }
+      // A newer generation, or a manual palette change, superseded this one.
+      if (!isLatest()) return;
 
       const newColors = [
         ...locked,
-        ...extracted.map(h => makeColor(h)),
+        ...extracted.map((h) => makeColor(h)),
       ].slice(0, colorCount);
 
-      set({ colors: newColors, isGeneratingPalette: false });
-      setTimeout(() => {
-        set({ isAutoExtracting: false });
-      }, 50);
-
-      const measuredDuration = performance.now() - paletteGenerationStart;
-
-      finishProcessing(measuredDuration, false);
+      set({ colors: newColors });
+      recordedDuration = performance.now() - paletteGenerationStart;
     } catch (error) {
-      console.error(error);
-      if (generationToken === latestGenerationToken) {
-        set({ isGeneratingPalette: false, isAutoExtracting: false });
+      console.error('[palette] generation failed:', error);
+    } finally {
+      if (isLatest()) {
+        set({ isGeneratingPalette: false });
+        // Give subscribers one tick to see the new colors as "auto" changes.
+        setTimeout(() => {
+          if (isLatest()) set({ isAutoExtracting: false });
+        }, 50);
       }
-      usePerformanceStore.getState().setCurrentPhase(null);
-      finishProcessing();
+      if (usePerformanceStore.getState().currentPhase === 'palette') {
+        usePerformanceStore.getState().setCurrentPhase(null);
+      }
+      usePerformanceStore.getState().recordPaletteGeneration(
+        recordedDuration ?? (performance.now() - paletteGenerationStart),
+        { cached: false }
+      );
+      endPaletteProcessing();
     }
   },
 
@@ -705,7 +707,7 @@ const usePaletteStore = create(persist((set, get) => ({
     return { colors: next };
   }),
 
-  applyPaletteByHexes: (hexes, name = null, persistAsUser = false) => set((s) => {
+  applyPaletteByHexes: (hexes, name = null, persistAsUser = false) => set(manualPaletteChange((s) => {
     const normalized = normalizePaletteHexList(hexes);
     if (normalized.length < MIN_PALETTE_COLORS) return s;
 
@@ -736,7 +738,7 @@ const usePaletteStore = create(persist((set, get) => ({
     }
 
     return updates;
-  }),
+  })),
 
   saveCurrentPaletteToLibrary: () => set((s) => {
     const visible = s.colors.filter((c) => !c.hidden).map((c) => c.hex);
@@ -760,7 +762,7 @@ const usePaletteStore = create(persist((set, get) => ({
     };
   }),
 
-  applyLibraryPaletteById: (paletteId) => set((s) => {
+  applyLibraryPaletteById: (paletteId) => set(manualPaletteChange((s) => {
     const all = [...s.userPalettes, ...s.builtinPalettes];
     const entry = all.find((p) => p.id === paletteId);
     if (!entry) return s;
@@ -785,7 +787,7 @@ const usePaletteStore = create(persist((set, get) => ({
         colors: normalized,
       },
     };
-  }),
+  })),
 
   importUserPalettes: (palettes = []) => set((s) => {
     const normalized = (Array.isArray(palettes) ? palettes : [])
@@ -814,13 +816,13 @@ const usePaletteStore = create(persist((set, get) => ({
     selectedLibraryPaletteId: s.selectedLibraryPaletteId === paletteId ? null : s.selectedLibraryPaletteId,
   })),
 
-  resetPalette: () => set(() => {
+  resetPalette: () => set(manualPaletteChange(() => {
     return {
       ...DEFAULT_PALETTE_SETTINGS,
       colors: makeDefaultPalette(),
       isGeneratingPalette: false,
     };
-  }),
+  })),
 }), {
   name: 'dither-dot:palette',
   storage: createJSONStorage(() => localStorage),

@@ -10,7 +10,9 @@ export default function ShaderImage({ sourceImg }) {
     if (!sourceImg || !host) return;
 
     ditherEngine.log("Pipeline", "ShaderImage React wrapper initializing with source:", sourceImg);
-    ditherEngine.init(host, sourceImg);
+    ditherEngine.init(host, sourceImg).catch((error) => {
+      ditherEngine.error("Pipeline", "Engine init failed: %o", error);
+    });
 
     return () => {
       ditherEngine.log("Pipeline", "ShaderImage React wrapper detaching canvas host");

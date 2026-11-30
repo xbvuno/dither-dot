@@ -225,6 +225,22 @@ const useGifStore = create((set) => ({
     });
   },
 
+  /** Puts frames of this origin back to 'pending' if a lost render left them in 'rendering'. */
+  markFramePendingIfRendering: (originId) => {
+    set((state) => {
+      if (!originId || state.frames.length === 0) return state;
+      let changed = false;
+      const nextStates = state.frameStates.map((st, idx) => {
+        if (st === 'rendering' && state.frames[idx]?.originId === originId) {
+          changed = true;
+          return 'pending';
+        }
+        return st;
+      });
+      return changed ? { frameStates: nextStates } : state;
+    });
+  },
+
   markAllPending: () => {
     set((state) => ({
       frameStates: state.frames.map(() => 'pending'),

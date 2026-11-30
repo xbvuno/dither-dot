@@ -352,8 +352,8 @@ export default function ImportStudio() {
     async (blob, name) => {
       const { getImageDimensions, LARGE_IMAGE_THRESHOLD } = await import('../../utils/importUtils');
       const dimensions = await getImageDimensions(blob);
-      const isOversized =
-        dimensions.width > LARGE_IMAGE_THRESHOLD || dimensions.height > LARGE_IMAGE_THRESHOLD;
+      // LARGE_IMAGE_THRESHOLD is a pixel count (e.g. 1920*1080), not a side length.
+      const isOversized = dimensions.width * dimensions.height > LARGE_IMAGE_THRESHOLD;
 
       if (isOversized) {
         setPendingImport({ blob, name, dimensions });
@@ -593,7 +593,6 @@ export default function ImportStudio() {
         <div
           ref={mediaColRef}
           className={`${styles.col} ${styles['col-media']}`}
-          onPaste={handlePaste}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDropActive(true);
@@ -887,7 +886,9 @@ export default function ImportStudio() {
 
       {pendingImport && (
         <LargeImageDialog
-          pendingImport={pendingImport}
+          file={pendingImport.blob}
+          name={pendingImport.name}
+          dims={pendingImport.dimensions}
           onConfirm={async (blob, name) => {
             setPendingImport(null);
             await doImport(blob, name);
