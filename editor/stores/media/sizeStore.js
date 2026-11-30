@@ -704,4 +704,4 @@ export const selectIsResizeModified = (state) => {
   return curW !== croppedW || curH !== croppedH || !state.ratioLocked;
 };
 
-export default useSizeStore;
+export default useSizeStore;
