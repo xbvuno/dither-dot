@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { TEMPLATES } from '../../constants/templates';
 import usePaletteStore from './paletteStore';
 import useDitherStore from '../engine/ditherStore';
@@ -8,8 +8,11 @@ import usePinnedStore from '../ui/pinnedStore';
 import usePageStore, { PAGE } from '../ui/pageStore';
 import { notify } from '../ui/popupStore';
 import { normalizeTemplate } from '../../utils/templateSchema';
+import { createPersistOptions, nullable } from '../persistUtils';
 
 let isApplyingTemplate = false;
+// Pending debounced LAST USED snapshot (see onParameterModified below).
+let lastUsedTimer = null;
 
 export function buildCurrentTemplate() {
   const paramsState = useParamsStore.getState();
@@ -114,6 +117,7 @@ const useTemplateStore = create(
           return false;
         }
 
+        cancelPendingLastUsedUpdate();
         isApplyingTemplate = true;
         try {
           set({
@@ -178,13 +182,15 @@ const useTemplateStore = create(
         }
       },
     }),
-    {
+    createPersistOptions({
       name: 'dither-dot:template',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        currentTemplate: state.currentTemplate,
-      }),
-    }
+      version: 1,
+      schema: {
+        // A malformed LAST USED template is dropped (it is rebuilt from the
+        // live stores on startup).
+        currentTemplate: nullable((v) => normalizeTemplate(v) ?? undefined),
+      },
+    })
   )
 );
 
@@ -221,24 +227,73 @@ export function initTemplateStoreOnStartup() {
 // Automatically initialize on startup
 initTemplateStoreOnStartup();
 
-function onParameterModified() {
-  if (isApplyingTemplate) return;
-  if (usePaletteStore.getState().isAutoExtracting) return;
-  const currentPage = usePageStore.getState().currentPage;
-  // If modifying parameters outside the import studio, update CURRENT / LAST USED
-  if (currentPage !== PAGE.IMPORT) {
-    const current = buildCurrentTemplate();
-    useTemplateStore.setState({
-      currentTemplate: current,
-      selectedTemplateId: 'current',
-    });
+/* ---------------------------------- */
+/* LAST USED TRACKING                 */
+/* ---------------------------------- */
+
+const LAST_USED_DEBOUNCE_MS = 250;
+
+// Only these fields end up in a template (see buildCurrentTemplate); changes
+// to anything else (generation flags, UI prefs, user library...) are ignored.
+const TEMPLATE_PARAM_KEYS = [
+  'gamma', 'blacks', 'whites', 'contrast', 'saturation', 'hue',
+  'noiseEnabled', 'noiseCoverage', 'noiseIntensity', 'noiseSaturation',
+  'blurEnabled', 'blurStrength', 'edgeStrength', 'passes',
+];
+const TEMPLATE_DITHER_KEYS = ['enabled', 'method', 'amount', 'matrixScale', 'seed'];
+const TEMPLATE_PALETTE_KEYS = ['colors', 'method', 'colorCount', 'selectedLibraryPaletteId', 'name'];
+const TEMPLATE_PINNED_KEYS = ['pinnedIds'];
+
+function cancelPendingLastUsedUpdate() {
+  if (lastUsedTimer !== null) {
+    clearTimeout(lastUsedTimer);
+    lastUsedTimer = null;
   }
 }
 
-useParamsStore.subscribe(() => onParameterModified());
-useDitherStore.subscribe(() => onParameterModified());
-usePaletteStore.subscribe(() => onParameterModified());
-usePinnedStore.subscribe(() => onParameterModified());
+function canRecordLastUsed() {
+  return !isApplyingTemplate && usePageStore.getState().currentPage !== PAGE.IMPORT;
+}
+
+function flushLastUsedUpdate() {
+  lastUsedTimer = null;
+  if (!canRecordLastUsed()) return;
+  useTemplateStore.setState({ currentTemplate: buildCurrentTemplate() });
+}
+
+function onParameterModified() {
+  if (!canRecordLastUsed()) return;
+  if (usePaletteStore.getState().isAutoExtracting) return;
+
+  // The selection flips to LAST USED right away (cheap, only once); the
+  // snapshot itself is rebuilt and persisted once the edits settle.
+  if (useTemplateStore.getState().selectedTemplateId !== 'current') {
+    useTemplateStore.setState({ selectedTemplateId: 'current' });
+  }
+  cancelPendingLastUsedUpdate();
+  lastUsedTimer = setTimeout(flushLastUsedUpdate, LAST_USED_DEBOUNCE_MS);
+}
+
+function watchTemplateFields(store, keys) {
+  store.subscribe((state, prev) => {
+    if (keys.some((key) => state[key] !== prev?.[key])) onParameterModified();
+  });
+}
+
+watchTemplateFields(useParamsStore, TEMPLATE_PARAM_KEYS);
+watchTemplateFields(useDitherStore, TEMPLATE_DITHER_KEYS);
+watchTemplateFields(usePaletteStore, TEMPLATE_PALETTE_KEYS);
+watchTemplateFields(usePinnedStore, TEMPLATE_PINNED_KEYS);
+
+// Don't lose the last edits when the tab is closed inside the debounce window.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    if (lastUsedTimer !== null) {
+      cancelPendingLastUsedUpdate();
+      flushLastUsedUpdate();
+    }
+  });
+}
 
 export default useTemplateStore;
 

@@ -1,14 +1,26 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { blendHex } from '../../utils/colorMath';
 import { sortColors } from '../../utils/colorConversions';
 import { getPaletteReference } from '../../utils/canvasRegistry';
 import useProcessingStore from '../engine/processingStore';
 import usePerformanceStore from '../engine/performanceStore';
 import useGifStore from '../media/gifStore';
+import {
+  arrayOf,
+  asBoolean,
+  asEnum,
+  asHexColor,
+  asNumber,
+  asString,
+  createPersistOptions,
+  isPlainObject,
+  nullable,
+  shape,
+} from '../persistUtils';
 
-const MAX_PALETTE_COLORS = 64;
-const MIN_PALETTE_COLORS = 2;
+export const MAX_PALETTE_COLORS = 64;
+export const MIN_PALETTE_COLORS = 2;
 
 let latestGenerationToken = 0;
 
@@ -36,12 +48,11 @@ function manualPaletteChange(updater) {
   };
 }
 
-const paletteWorker = typeof Worker !== 'undefined'
-  ? new Worker(new URL('../../workers/paletteWorker.js', import.meta.url), { type: 'module' })
-  : null;
+// A job that takes longer than this is considered stuck: the worker is
+// terminated and replaced, since it cannot be interrupted mid-computation.
+const PALETTE_JOB_TIMEOUT_MS = 20000;
 
-const PALETTE_WORKER_TIMEOUT_MS = 10000;
-
+let paletteWorker = null;
 let paletteWorkerJobId = 0;
 const paletteWorkerJobs = new Map();
 
@@ -49,14 +60,21 @@ function settlePaletteJob(jobId, fn) {
   const job = paletteWorkerJobs.get(jobId);
   if (!job) return;
   paletteWorkerJobs.delete(jobId);
-  if (job.timeoutId) {
-    clearTimeout(job.timeoutId);
-  }
   fn(job);
 }
 
-if (paletteWorker) {
-  paletteWorker.onmessage = (event) => {
+function rejectAllPaletteJobs(error) {
+  for (const jobId of [...paletteWorkerJobs.keys()]) {
+    settlePaletteJob(jobId, (job) => job.reject(error));
+  }
+}
+
+function createPaletteWorker() {
+  if (typeof Worker === 'undefined') return null;
+  const worker = new Worker(new URL('../../workers/paletteWorker.js', import.meta.url), { type: 'module' });
+
+  worker.onmessage = (event) => {
+    if (worker !== paletteWorker) return;
     const { jobId, palette, error, aborted } = event.data || {};
     settlePaletteJob(jobId, (job) => {
       if (aborted) {
@@ -71,13 +89,29 @@ if (paletteWorker) {
     });
   };
 
-  paletteWorker.onerror = (event) => {
-    const err = new Error(event?.message || 'Palette worker crashed');
-    for (const jobId of [...paletteWorkerJobs.keys()]) {
-      settlePaletteJob(jobId, (job) => job.reject(err));
-    }
+  worker.onerror = (event) => {
+    if (worker !== paletteWorker) return;
+    rejectAllPaletteJobs(new Error(event?.message || 'Palette worker crashed'));
   };
+
+  return worker;
 }
+
+/**
+ * Terminates the current worker (stopping whatever it is computing), rejects
+ * every job it still had, and starts a fresh one for the next extraction.
+ */
+function restartPaletteWorker(reason) {
+  const previous = paletteWorker;
+  paletteWorker = null;
+  if (previous) {
+    try { previous.terminate(); } catch { /* ignore */ }
+  }
+  rejectAllPaletteJobs(new Error(reason || 'Palette worker restarted'));
+  paletteWorker = createPaletteWorker();
+}
+
+paletteWorker = createPaletteWorker();
 
 /* ---------------------------------- */
 /* CONSTANTS                          */
@@ -195,11 +229,10 @@ function runExtractionAsync(target, method, count, options = {}) {
 
     const timeout = setTimeout(() => {
       if (settled) return;
-      settled = true;
-      paletteWorkerJobs.delete(jobId);
-      console.warn('[palette] Worker timed out');
-      reject(new Error('Palette extraction timed out'));
-    }, 20000);
+      console.warn('[palette] Worker timed out, restarting it');
+      // Rejects this job (and any job queued behind it) and frees the worker.
+      restartPaletteWorker('Palette extraction timed out');
+    }, PALETTE_JOB_TIMEOUT_MS);
 
     const wrappedResolve = (result) => {
       if (settled) return;
@@ -380,9 +413,132 @@ function splitColors(colors = []) {
   };
 }
 
+function samePaletteSnapshot(a, b) {
+  if (!a || !b || a.name !== b.name) return false;
+  if (!Array.isArray(a.colors) || !Array.isArray(b.colors)) return false;
+  if (a.colors.length !== b.colors.length) return false;
+  return a.colors.every((hex, i) => hex === b.colors[i]);
+}
+
+/**
+ * In CUSTOM mode `lastAppliedPalette` mirrors the visible colors and the
+ * palette name. Returns the patch that keeps it in sync, or null when it is
+ * already up to date (or the palette is not custom / too small).
+ */
+function lastAppliedPatch(state) {
+  if (state.method !== EXTRACT_METHOD.CUSTOM) return null;
+  const visible = normalizePaletteHexList(
+    (state.colors || []).filter((c) => !c.hidden).map((c) => c.hex),
+  );
+  if (visible.length < MIN_PALETTE_COLORS) return null;
+  const next = {
+    name: String(state.customPaletteName || 'Custom Palette').trim() || 'Custom Palette',
+    colors: visible,
+  };
+  return samePaletteSnapshot(state.lastAppliedPalette, next) ? null : { lastAppliedPalette: next };
+}
+
+/** Wraps an updater that edits the palette so lastAppliedPalette follows it in the same update. */
+function customEdit(updater) {
+  return (state) => {
+    const patch = updater(state);
+    if (!patch || patch === state) return patch;
+    const sync = lastAppliedPatch({ ...state, ...patch });
+    return sync ? { ...patch, ...sync } : patch;
+  };
+}
+
 function toCustomPresetName(name) {
   const raw = String(name || '').trim() || 'Custom Palette';
   return raw.toLowerCase().startsWith('(custom) ') ? raw : `(custom) ${raw}`;
+}
+
+/* ---------------------------------- */
+/* PERSISTENCE                        */
+/* ---------------------------------- */
+
+function persistedColor(value) {
+  if (!isPlainObject(value)) return undefined;
+  const id = asNumber(value.id, { min: 1, integer: true });
+  const hex = asHexColor(value.hex);
+  if (id === undefined || hex === undefined) return undefined;
+  const color = { id, hex, locked: value.locked === true, hidden: value.hidden === true };
+  if (value.isPadded === true) color.isPadded = true;
+  return color;
+}
+
+const persistedHexList = arrayOf(asHexColor, {
+  minLength: MIN_PALETTE_COLORS,
+  maxLength: MAX_PALETTE_COLORS,
+  uniqueBy: (hex) => hex,
+});
+
+const PALETTE_PERSIST_SCHEMA = {
+  colorCount: (v) => asNumber(v, { min: MIN_PALETTE_COLORS, max: MAX_PALETTE_COLORS, integer: true }),
+  autoFit: asBoolean,
+  autoFitMethod: (v) => asEnum(v, AUTOFIT_METHOD),
+  method: (v) => asEnum(v, EXTRACT_METHOD),
+  colors: arrayOf(persistedColor, { maxLength: MAX_PALETTE_COLORS, uniqueBy: (c) => c.id }),
+  customPaletteName: (v) => asString(v, { maxLength: 64 }),
+  lastAppliedPalette: nullable(shape({
+    name: (v) => asString(v, { maxLength: 64 }),
+    colors: persistedHexList,
+  })),
+  selectedLibraryPaletteId: nullable((v) => asString(v, { maxLength: 128, allowEmpty: false })),
+  userPalettes: arrayOf(
+    shape({
+      id: (v) => asString(v, { maxLength: 128, allowEmpty: false }),
+      name: (v) => asString(v, { maxLength: 64 }),
+      colors: persistedHexList,
+    }),
+    { maxLength: 64, uniqueBy: (entry) => entry.id },
+  ),
+};
+
+/**
+ * Cross-field rules for a loaded palette: a dangling library selection is
+ * cleared, and a palette with too few usable colors is rebuilt from the
+ * selected library entry when there is one (otherwise the default palette
+ * stays).
+ */
+function sanitizePersistedPalette(fields, current) {
+  const out = { ...fields };
+  const userPalettes = out.userPalettes ?? current.userPalettes ?? [];
+  const library = [...userPalettes, ...BUILTIN_PALETTES];
+
+  if (out.selectedLibraryPaletteId && !library.some((p) => p.id === out.selectedLibraryPaletteId)) {
+    out.selectedLibraryPaletteId = null;
+  }
+
+  if (out.colors && out.colors.filter((c) => !c.hidden).length < MIN_PALETTE_COLORS) {
+    delete out.colors;
+  }
+
+  if (!out.colors) {
+    const selected = out.selectedLibraryPaletteId
+      ? library.find((p) => p.id === out.selectedLibraryPaletteId)
+      : null;
+    const normalized = normalizePaletteHexList(selected?.colors || []);
+    if (selected && normalized.length >= MIN_PALETTE_COLORS) {
+      const isBuiltinPreset = BUILTIN_PALETTES.some((p) => p.id === selected.id);
+      const nextName = isBuiltinPreset ? toCustomPresetName(selected.name) : selected.name;
+      const nextCount = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, normalized.length));
+      out.method = EXTRACT_METHOD.CUSTOM;
+      out.customPaletteName = nextName;
+      out.colorCount = nextCount;
+      out.colors = normalized.map((hex, index) => ({ ...makeColor(hex), hidden: index >= nextCount, locked: false }));
+      out.lastAppliedPalette = { name: nextName, colors: normalized };
+    }
+    return out;
+  }
+
+  // A custom palette shows exactly colorCount colors.
+  if ((out.method ?? current.method) === EXTRACT_METHOD.CUSTOM) {
+    const visible = out.colors.filter((c) => !c.hidden).length;
+    out.colorCount = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, visible));
+  }
+
+  return out;
 }
 
 /* ---------------------------------- */
@@ -407,7 +563,7 @@ const usePaletteStore = create(persist((set, get) => ({
   /* ---- actions ---- */
 
   setColorCount: (n) => {
-    set(s => {
+    set(customEdit((s) => {
       const nextCount = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, Number(n) || MIN_PALETTE_COLORS));
 
       if (s.method === EXTRACT_METHOD.CUSTOM) {
@@ -439,7 +595,7 @@ const usePaletteStore = create(persist((set, get) => ({
       }
 
       return { colorCount: nextCount };
-    });
+    }));
   },
 
 
@@ -454,11 +610,11 @@ const usePaletteStore = create(persist((set, get) => ({
   setMethod: (m) => {
     if (m === EXTRACT_METHOD.CUSTOM) {
       // keep current palette but unlock everything
-      set(manualPaletteChange((s) => ({
+      set(manualPaletteChange(customEdit((s) => ({
         method: EXTRACT_METHOD.CUSTOM,
         customPaletteName: s.customPaletteName || 'Custom Palette',
         colors: s.colors.map(c => ({ ...c, locked: false })),
-      })));
+      }))));
       return;
     }
 
@@ -579,57 +735,48 @@ const usePaletteStore = create(persist((set, get) => ({
     }
   },
 
-  setColor: (id, hex) => set(s => ({
+  setColor: (id, hex) => set(customEdit(s => ({
     colors: s.colors.map(c => c.id === id ? { ...c, hex: normalizeHex(hex) || c.hex, isPadded: false } : c),
-  })),
+  }))),
 
-  updateMultipleColors: (updates) => set((s) => ({
+  updateMultipleColors: (updates) => set(customEdit((s) => ({
     colors: s.colors.map((c) => {
       const nextHex = updates[c.id];
       if (!nextHex) return c;
       return { ...c, hex: normalizeHex(nextHex) || c.hex, isPadded: false };
     }),
-  })),
+  }))),
 
-  sortCustomColors: (criteria) => set((s) => {
+  sortCustomColors: (criteria) => set(customEdit((s) => {
     const { used, unused } = splitColors(s.colors);
     const sortedUsed = sortColors(used, criteria);
     return { colors: [...sortedUsed, ...unused] };
-  }),
+  })),
 
-  setCustomPaletteName: (name) => set({
+  setCustomPaletteName: (name) => set(customEdit(() => ({
     customPaletteName: String(name || '').slice(0, 64),
-  }),
-
-  setLastAppliedPalette: (name, hexes) => set(() => {
-    const normalized = normalizePaletteHexList(hexes);
-    if (normalized.length < MIN_PALETTE_COLORS) return {};
-    return {
-      lastAppliedPalette: {
-        name: String(name || 'Custom Palette').trim() || 'Custom Palette',
-        colors: normalized,
-      },
-    };
-  }),
+  }))),
 
   toggleLock: (id) => set(s => ({
     colors: s.colors.map(c => c.id === id ? { ...c, locked: !c.locked } : c),
   })),
 
-  removeColor: (id) => set(s => {
+  removeColor: (id) => set(customEdit((s) => {
     const target = s.colors.find((c) => c.id === id);
     if (!target) return s;
 
     const colors = s.colors.filter(c => c.id !== id);
     const activeCount = colors.filter(c => !c.hidden).length;
+    // A palette always keeps at least MIN_PALETTE_COLORS visible colors.
+    if (!target.hidden && activeCount < MIN_PALETTE_COLORS) return s;
     const nextCount = target.hidden
       ? s.colorCount
       : Math.max(MIN_PALETTE_COLORS, Math.min(s.colorCount - 1, activeCount));
 
     return { colors, colorCount: nextCount };
-  }),
+  })),
 
-  addColor: () => set(s => {
+  addColor: () => set(customEdit((s) => {
     const active = s.colors.filter(c => !c.hidden);
     const hidden = s.colors.filter(c => c.hidden);
     if (active.length + hidden.length >= MAX_PALETTE_COLORS) return s;
@@ -651,9 +798,9 @@ const usePaletteStore = create(persist((set, get) => ({
     }
 
     return { colors: [...active, { ...newColor, hidden: true }, ...hidden] };
-  }),
+  })),
 
-  reorderColors: (fromId, toId) => set((s) => {
+  reorderColors: (fromId, toId) => set(customEdit((s) => {
     if (fromId === toId) return s;
     const fromIndex = s.colors.findIndex((c) => c.id === fromId);
     const toIndex = s.colors.findIndex((c) => c.id === toId);
@@ -663,9 +810,9 @@ const usePaletteStore = create(persist((set, get) => ({
     const [moved] = next.splice(fromIndex, 1);
     next.splice(toIndex, 0, moved);
     return { colors: next };
-  }),
+  })),
 
-  moveColorCustom: (fromId, toId) => set((s) => {
+  moveColorCustom: (fromId, toId) => set(customEdit((s) => {
     const source = s.colors.find((c) => c.id === fromId);
     const target = s.colors.find((c) => c.id === toId);
     if (!source || !target || source.id === target.id) return s;
@@ -705,7 +852,7 @@ const usePaletteStore = create(persist((set, get) => ({
     const [moved] = next.splice(fromIndex, 1);
     next.splice(toIndex, 0, moved);
     return { colors: next };
-  }),
+  })),
 
   applyPaletteByHexes: (hexes, name = null, persistAsUser = false) => set(manualPaletteChange((s) => {
     const normalized = normalizePaletteHexList(hexes);
@@ -823,68 +970,14 @@ const usePaletteStore = create(persist((set, get) => ({
       isGeneratingPalette: false,
     };
   })),
-}), {
+}), createPersistOptions({
   name: 'dither-dot:palette',
-  storage: createJSONStorage(() => localStorage),
+  version: 1,
+  schema: PALETTE_PERSIST_SCHEMA,
+  sanitize: sanitizePersistedPalette,
   onRehydrateStorage: () => (state) => {
     syncUidWithColors(state?.colors || []);
-    if (!state) return;
-
-    const persistedVisible = normalizePaletteHexList(
-      (state.colors || [])
-        .filter((color) => !color?.hidden)
-        .map((color) => color?.hex),
-    );
-
-    const hasValidPersistedPalette = persistedVisible.length >= MIN_PALETTE_COLORS;
-    if (hasValidPersistedPalette) {
-      if (state.selectedLibraryPaletteId) {
-        const allIds = new Set([
-          ...(state.userPalettes || []).map((entry) => entry.id),
-          ...BUILTIN_PALETTES.map((entry) => entry.id),
-        ]);
-        if (!allIds.has(state.selectedLibraryPaletteId)) {
-          state.selectedLibraryPaletteId = null;
-        }
-      }
-      return;
-    }
-
-    if (!state.selectedLibraryPaletteId) return;
-
-    const all = [...(state.userPalettes || []), ...BUILTIN_PALETTES];
-    const selected = all.find((entry) => entry.id === state.selectedLibraryPaletteId);
-    if (!selected) {
-      state.selectedLibraryPaletteId = null;
-      return;
-    }
-
-    const normalized = normalizePaletteHexList(selected.colors || []);
-    if (normalized.length < MIN_PALETTE_COLORS) {
-      return;
-    }
-
-    const isBuiltinPreset = BUILTIN_PALETTES.some((entry) => entry.id === selected.id);
-    const nextName = isBuiltinPreset ? toCustomPresetName(selected.name) : selected.name;
-
-    const nextCount = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, normalized.length));
-    state.method = EXTRACT_METHOD.CUSTOM;
-    state.customPaletteName = nextName;
-    state.colorCount = nextCount;
-    state.colors = normalized.map((hex, index) => ({ ...makeColor(hex), hidden: index >= nextCount, locked: false }));
-    state.lastAppliedPalette = { name: nextName, colors: normalized };
   },
-  partialize: (state) => ({
-    colorCount: state.colorCount,
-    autoFit: state.autoFit,
-    autoFitMethod: state.autoFitMethod,
-    method: state.method,
-    colors: state.colors,
-    customPaletteName: state.customPaletteName,
-    lastAppliedPalette: state.lastAppliedPalette,
-    selectedLibraryPaletteId: state.selectedLibraryPaletteId,
-    userPalettes: state.userPalettes,
-  }),
-}));
+})));
 
 export default usePaletteStore;

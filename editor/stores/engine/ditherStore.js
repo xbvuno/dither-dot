@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { asBoolean, asEnum, asNumber, createPersistOptions } from '../persistUtils';
 
 export const DITHER_METHOD = {
   ONLY_PALETTE: 'only_palette',
@@ -47,6 +48,16 @@ const INITIAL_DITHER_STATE = {
   seed: DITHER_CONTROLS.seed.default,
 };
 
+const controlValidator = (cfg) => (v) => asNumber(v, { min: cfg.min, max: cfg.max });
+
+const PERSIST_SCHEMA = {
+  enabled: asBoolean,
+  method: (v) => asEnum(v, DITHER_METHOD),
+  amount: controlValidator(DITHER_CONTROLS.amount),
+  matrixScale: controlValidator(DITHER_CONTROLS.matrixScale),
+  seed: controlValidator(DITHER_CONTROLS.seed),
+};
+
 const useDitherStore = create(persist((set) => ({
   ...INITIAL_DITHER_STATE,
 
@@ -70,10 +81,11 @@ const useDitherStore = create(persist((set) => ({
       };
     }),
   resetDither: () => set({ ...INITIAL_DITHER_STATE }),
-}), {
+}), createPersistOptions({
   name: 'dither-dot:dither',
-  storage: createJSONStorage(() => localStorage),
-}));
+  version: 1,
+  schema: PERSIST_SCHEMA,
+})));
 
 export const selectIsDitherControlsModified = (state) => {
   const { enabled, method, amount, matrixScale, seed } = state;

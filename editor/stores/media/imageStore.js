@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { asNumber, createPersistOptions } from '../persistUtils';
 import useGalleryStore, { GALLERY_PRESETS } from '../data/galleryStore';
 
 const IMAGE_STORE_KEY = 'dither-dot:image';
@@ -147,20 +148,15 @@ const useImageStore = create(
 
       clearExportPreviewUrl: () => set({ exportPreviewUrl: null }),
     }),
-    {
+    // Only the export upscale is persisted; the source always starts from the
+    // default placeholder (older versions stored it, it is ignored on load).
+    createPersistOptions({
       name: IMAGE_STORE_KEY,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        exportUpscale: state.exportUpscale,
-      }),
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          state.sourceImg = DEFAULT_IMAGE_STATE.sourceImg;
-          state.sourceName = DEFAULT_IMAGE_STATE.sourceName;
-          state.sourceKind = DEFAULT_IMAGE_STATE.sourceKind;
-        }
+      version: 1,
+      schema: {
+        exportUpscale: (v) => asNumber(v, { min: 1, max: 10, integer: true }),
       },
-    }
+    })
   )
 );
 

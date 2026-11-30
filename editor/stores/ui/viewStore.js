@@ -1,6 +1,19 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { asBoolean, asEnum, createPersistOptions } from '../persistUtils';
 import useGifStore from '../media/gifStore';
+
+const SPLIT_DIRECTIONS = ['vertical', 'horizontal'];
+const SPLIT_FIRST_VIEWS = ['original', 'pre_dithering'];
+
+const PERSIST_SCHEMA = {
+  splitView: asBoolean,
+  splitDirection: (v) => asEnum(v, SPLIT_DIRECTIONS),
+  // 'post_process' was renamed to 'pre_dithering'.
+  splitFirstView: (v) => asEnum(v === 'post_process' ? 'pre_dithering' : v, SPLIT_FIRST_VIEWS),
+  previewScrollbars: asBoolean,
+  gifThumbnails: asBoolean,
+};
 
 const useViewStore = create(
   persist(
@@ -49,22 +62,11 @@ const useViewStore = create(
       setActiveSliderId: (id) => set({ activeSliderId: id }),
       clearActiveSlider: () => set({ activeSliderId: null }),
     }),
-    {
+    createPersistOptions({
       name: 'dither-dot:view-state',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        splitView: state.splitView,
-        splitDirection: state.splitDirection,
-        splitFirstView: state.splitFirstView === 'post_process' ? 'pre_dithering' : state.splitFirstView,
-        previewScrollbars: state.previewScrollbars,
-        gifThumbnails: state.gifThumbnails,
-      }),
-      onRehydrateStorage: () => (state) => {
-        if (state && (state.splitFirstView === 'post_process' || !state.splitFirstView)) {
-          state.splitFirstView = 'pre_dithering';
-        }
-      },
-    }
+      version: 1,
+      schema: PERSIST_SCHEMA,
+    })
   )
 );
 

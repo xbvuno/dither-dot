@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { X, Plus, Upload, Download } from 'lucide-react';
-import usePaletteStore, { EXTRACT_METHOD, SAMPLE_FRAME_MODE } from '../stores/data/paletteStore';
+import usePaletteStore, { EXTRACT_METHOD, MIN_PALETTE_COLORS, SAMPLE_FRAME_MODE } from '../stores/data/paletteStore';
 import useGifStore from '../stores/media/gifStore';
 import { getHexTextStyle } from '../utils/colorConversions';
 import SliderBundle from '../components/ui/SliderBundle';
@@ -141,7 +141,7 @@ function ColorEntry({ color }) {
   );
 }
 
-function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropColor }) {
+function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropColor, canRemove = true }) {
   return (
     <div
       role="button"
@@ -175,8 +175,10 @@ function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropCol
         <button
           type="button"
           className={styles['swatch-delete']}
-          title={`Delete ${color.hex.toUpperCase()}`}
+          title={canRemove ? `Delete ${color.hex.toUpperCase()}` : `A palette needs at least ${MIN_PALETTE_COLORS} colors`}
           aria-label={`Delete ${color.hex.toUpperCase()}`}
+          disabled={!canRemove}
+          style={canRemove ? undefined : { opacity: 0.35, cursor: 'not-allowed' }}
           onClick={(event) => {
             event.stopPropagation();
             onRemoveColor(color.id);
@@ -208,6 +210,7 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
   const handleRemove = (id) => {
     removeColor(id);
   };
+  const canRemoveActive = active.length > MIN_PALETTE_COLORS;
 
   return (
     <ControlSection>
@@ -253,6 +256,7 @@ function ColorsSection({ selectedIds, onToggleSelect }) {
                 onSelect={onToggleSelect}
                 onRemoveColor={handleRemove}
                 onDropColor={handleDropColor}
+                canRemove={canRemoveActive}
               />
             ))}
           </div>
@@ -383,7 +387,6 @@ export default function PalettePage() {
   const customPaletteName = usePaletteStore(s => s.customPaletteName);
   const setColor = usePaletteStore(s => s.setColor);
   const updateMultipleColors = usePaletteStore(s => s.updateMultipleColors);
-  const setLastAppliedPalette = usePaletteStore(s => s.setLastAppliedPalette);
   const applyPaletteByHexes = usePaletteStore(s => s.applyPaletteByHexes);
 
   const [selectedIds, setSelectedIds] = useState([]);
@@ -402,12 +405,6 @@ export default function PalettePage() {
     if (!node) return;
     setShellHost(node.closest(`.${asideStyles.shell}`) || null);
   }, []);
-
-  useEffect(() => {
-    if (method !== EXTRACT_METHOD.CUSTOM) return;
-    const visibleHexes = colors.filter((c) => !c.hidden).map((c) => c.hex);
-    setLastAppliedPalette(customPaletteName, visibleHexes);
-  }, [method, customPaletteName, colors, setLastAppliedPalette]);
 
   const handleToggleSelect = useCallback((id, event) => {
     const isMultiModifier = event?.ctrlKey || event?.metaKey || event?.shiftKey;

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { PIN_ID } from '../../constants/pinnedRegistry';
+import { arrayOf, createPersistOptions } from '../persistUtils';
 
 export const DEFAULT_PINNED_IDS = [
   PIN_ID.COLOR_GAMMA,
@@ -12,6 +13,16 @@ export const DEFAULT_PINNED_IDS = [
   PIN_ID.DITHER_AMOUNT,
   PIN_ID.RESIZE_SCALE,
 ];
+
+const KNOWN_PIN_IDS = new Set(Object.values(PIN_ID));
+
+const PERSIST_SCHEMA = {
+  // Unknown ids (removed controls, garbage) are dropped; an empty list is valid.
+  pinnedIds: arrayOf(
+    (id) => (typeof id === 'string' && KNOWN_PIN_IDS.has(id) ? id : undefined),
+    { uniqueBy: (id) => id },
+  ),
+};
 
 const usePinnedStore = create(
   persist(
@@ -58,10 +69,11 @@ const usePinnedStore = create(
         }
       },
     }),
-    {
+    createPersistOptions({
       name: 'dither-dot:pinned-controls',
-      storage: createJSONStorage(() => localStorage),
-    }
+      version: 1,
+      schema: PERSIST_SCHEMA,
+    })
   )
 );
 
