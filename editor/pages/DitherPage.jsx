@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import MacroSection from '../components/ui/MacroSection';
-import SliderBundle from '../components/ui/shared/SliderBundle';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import SliderBundle from '../components/ui/SliderBundle';
+import ToggleGroup from '../components/ui/ToggleGroup';
+import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import useAccordion from '../hooks/useAccordion';
 import useDitherStore, {
   DITHER_CONTROLS,
@@ -9,7 +10,7 @@ import useDitherStore, {
   selectIsDitherControlsModified,
 } from '../stores/engine/ditherStore';
 import { getDitherPreview } from '../utils/ditherGradientPreview';
-import '../styles/app-dither.css';
+import styles from './DitherPage.module.css';
 
 const ALL_DITHER_METHODS = [
   {
@@ -89,17 +90,17 @@ function DitherMethodPreview({ methodId }) {
   }, [methodId]);
 
   return (
-    <div className="dither-method-preview-wrap">
+    <div className={styles['preview-wrap']}>
       {src ? (
         <img
           src={src}
           alt=""
-          className="dither-method-preview-img"
+          className={styles['preview-img']}
           loading="lazy"
           decoding="async"
         />
       ) : (
-        <div className="dither-method-preview-placeholder" />
+        <div className={styles['preview-placeholder']} />
       )}
     </div>
   );
@@ -159,14 +160,14 @@ export default function DitherPage() {
   return (
     <div>
       <MacroSection title="DITHER">
-        <div className="bv-section">
-          <div className="bv-controls-row">
-            <span className="bv-label">METHOD</span>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>METHOD</ControlLabel>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
               {getActiveMethodName()}
             </span>
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {showControls && (
@@ -178,17 +179,17 @@ export default function DitherPage() {
           isModified={isControlsModified}
           onReset={resetControls}
         >
-          <div className="bv-section">
+          <ControlSection>
             {showSierraVariants && (
-              <div className="bv-controls-row">
-                <span className="bv-label">TYPE</span>
-                <OptionGroup
+              <ControlRow>
+                <ControlLabel>TYPE</ControlLabel>
+                <ToggleGroup
                   options={SIERRA_VARIANTS}
                   value={method}
                   onChange={setMethod}
                   ariaLabel="Sierra algorithm variant"
                 />
-              </div>
+              </ControlRow>
             )}
             {showAmount && (
               <SliderBundle
@@ -229,7 +230,7 @@ export default function DitherPage() {
                 pinId="dither:seed"
               />
             )}
-          </div>
+          </ControlSection>
         </MacroSection>
       )}
 
@@ -239,8 +240,8 @@ export default function DitherPage() {
         isOpen={openSections.methods}
         onToggle={() => toggleSection('methods')}
       >
-        <div className="bv-section">
-          <div className="dither-method-list">
+        <ControlSection>
+          <div className={styles['method-list']}>
             {ALL_DITHER_METHODS.map((item) => {
               const isSelected = item.id === 'disabled'
                 ? !enabled
@@ -256,19 +257,19 @@ export default function DitherPage() {
                 <button
                   key={item.id}
                   type="button"
-                  className={`dither-method-card${isSelected ? ' active' : ''}`}
+                  className={`${styles['method-card']}${isSelected ? ` ${styles.active}` : ''}`}
                   onClick={() => handleSelectMethod(item.id)}
                   title={item.name}
                 >
                   <DitherMethodPreview methodId={previewMethodId} />
-                  <div className="dither-method-head">
-                    <span className="dither-method-name">{item.name}</span>
+                  <div className={styles['method-head']}>
+                    <span className={styles['method-name']}>{item.name}</span>
                   </div>
                 </button>
               );
             })}
           </div>
-        </div>
+        </ControlSection>
       </MacroSection>
     </div>
   );

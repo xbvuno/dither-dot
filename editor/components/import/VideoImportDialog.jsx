@@ -9,9 +9,9 @@ import {
 } from '../../utils/videoDecodeUtils';
 import useViewStore from '../../stores/ui/viewStore';
 import VideoRangeSlider from './VideoRangeSlider';
-import Slider from '../ui/shared/Slider';
-import OptionGroup from '../ui/shared/OptionGroup';
-import WaveGridSpinner from '../ui/shared/WaveGridSpinner';
+import Slider from '../ui/Slider';
+import ToggleGroup from '../ui/ToggleGroup';
+import Spinner from '../ui/Spinner';
 import './styles/VideoImportDialog.css';
 
 function getFpsOptions(detectedFps) {
@@ -448,7 +448,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
             >
               {!isVideoReady && (
                 <div className="video-dialog-preview-loader" aria-label="Loading video preview">
-                  <WaveGridSpinner />
+                  <Spinner />
                 </div>
               )}
 
@@ -581,7 +581,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
                   {fps} FPS
                 </span>
               </div>
-              <OptionGroup
+              <ToggleGroup
                 options={fpsOptions.map((f) => ({
                   value: f,
                   label: f === detectedFps ? `SOURCE [${detectedFps}]` : `${f}`,
@@ -601,7 +601,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
                   {gifThumbnails ? `ENABLED (~${thumbnailRamMb} MB)` : 'DISABLED (SAVING RAM)'}
                 </span>
               </div>
-              <OptionGroup
+              <ToggleGroup
                 options={[
                   { value: 'disabled', label: 'DISABLED' },
                   { value: 'enabled', label: 'ENABLED' },

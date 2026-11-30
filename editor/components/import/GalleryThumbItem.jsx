@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Film, Trash2 } from 'lucide-react';
+import styles from './GalleryThumbItem.module.css';
 
 export default function GalleryThumbItem({ item, isActive, onSelect, onDelete, showDelete = true }) {
   const [hovered, setHovered] = useState(false);
@@ -8,20 +9,20 @@ export default function GalleryThumbItem({ item, isActive, onSelect, onDelete, s
 
   return (
     <div
-      className={`gallery-thumb-wrap${isActive ? ' gallery-thumb-wrap--active' : ''}`}
+      className={`${styles.wrap}${isActive ? ` ${styles['wrap-active']}` : ''}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       <button
         type='button'
-        className={`gallery-thumb${isActive ? ' gallery-thumb--active' : ''}`}
+        className={`${styles.thumb}${isActive ? ` ${styles['thumb-active']}` : ''}`}
         onClick={onSelect}
         title={item.name}
       >
         <img src={displaySrc} alt={item.name} draggable={false} />
-        <span className='gallery-thumb-label'>{item.name}</span>
+        <span className={styles.label}>{item.name}</span>
         {isAnimated && (
-          <span className='gallery-thumb-anim-badge' aria-hidden='true'>
+          <span className={styles['anim-badge']} aria-hidden='true'>
             <Film size={14} strokeWidth={1.5} />
           </span>
         )}
@@ -29,7 +30,7 @@ export default function GalleryThumbItem({ item, isActive, onSelect, onDelete, s
       {showDelete && (
         <button
           type='button'
-          className='gallery-thumb-delete'
+          className={styles['delete-btn']}
           onClick={onDelete}
           title={`Delete ${item.name}`}
           aria-label={`Delete ${item.name}`}

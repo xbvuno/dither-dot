@@ -1,6 +1,7 @@
 import MacroSection from "../ui/MacroSection";
-import SliderBundle from "../ui/shared/SliderBundle";
-import OptionGroup from "../ui/shared/OptionGroup";
+import SliderBundle from "../ui/SliderBundle";
+import ToggleGroup from "../ui/ToggleGroup";
+import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import useSizeStore, {
   getAspectCroppedAxis,
   selectIsAspectModified,
@@ -8,6 +9,7 @@ import useSizeStore, {
   selectIsResizeModified,
 } from "../../stores/media/sizeStore";
 import useAccordion from "../../hooks/useAccordion";
+import styles from "./SizeControls.module.css";
 
 const ASPECT_PRESET_OPTIONS = ['free', '1:1', '4:3', '16:9'];
 const ORIENTATION_OPTIONS = [
@@ -111,26 +113,26 @@ export default function SizeControls() {
   return (
     <>
       <MacroSection title="RESIZING">
-        <div className="bv-section">
-          <div className="bv-controls-row">
-            <span className="bv-label">RATIO</span>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>RATIO</ControlLabel>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
               {currentRatioLabel || '-'}
             </span>
-          </div>
-          <div className="bv-controls-row" style={{ marginTop: '0.45rem' }}>
-            <span className="bv-label">WIDTH</span>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+          </ControlRow>
+          <ControlRow>
+            <ControlLabel>WIDTH</ControlLabel>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
               {currentCroppedW}px
             </span>
-          </div>
-          <div className="bv-controls-row" style={{ marginTop: '0.45rem' }}>
-            <span className="bv-label">HEIGHT</span>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em' }}>
+          </ControlRow>
+          <ControlRow>
+            <ControlLabel>HEIGHT</ControlLabel>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em' }}>
               {currentCroppedH}px
             </span>
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       <MacroSection
@@ -141,32 +143,32 @@ export default function SizeControls() {
         isModified={isAspectModified}
         onReset={resetAspectRatio}
       >
-        <div className="bv-section">
-          <div className="bv-controls-row">
-            <span className="bv-label">RATIO</span>
-            <OptionGroup
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>RATIO</ControlLabel>
+            <ToggleGroup
               options={ASPECT_PRESET_OPTIONS}
               value={aspectPreset}
               onChange={setAspectPreset}
               ariaLabel="Aspect ratio preset"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className="bv-section">
-          <div className="bv-controls-row">
-            <span className="bv-label">ORIENTATION</span>
-            <OptionGroup
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>ORIENTATION</ControlLabel>
+            <ToggleGroup
               options={ORIENTATION_OPTIONS}
               value={aspectOrientation}
               onChange={setAspectOrientation}
               disabled={isFree}
               ariaLabel="Aspect ratio orientation"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className="bv-section">
+        <ControlSection>
           <SliderBundle
             label="POSITION"
             min={0}
@@ -178,7 +180,7 @@ export default function SizeControls() {
             disabled={isFree}
             pinId="resizing:aspectOffset"
           />
-        </div>
+        </ControlSection>
       </MacroSection>
 
       <MacroSection
@@ -189,9 +191,9 @@ export default function SizeControls() {
         isModified={isCroppingModified}
         onReset={resetCrop}
       >
-        <div className="bv-section">
-          <div className="crop-preview-container">
-            <div className="crop-preview-frame" style={{ width: frameW, height: frameH, position: 'relative', border: '1px solid var(--color-border)', overflow: 'hidden', background: 'var(--color-surface)' }}>
+        <ControlSection>
+          <div className={styles['crop-wrap']}>
+            <div className={styles['crop-frame']} style={{ width: frameW, height: frameH, position: 'relative', border: '1px solid var(--color-border)', overflow: 'hidden', background: 'var(--color-surface)' }}>
               {/* Shaded cropped areas */}
               <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${pctTop}%`, background: 'var(--color-danger-bg-hover)' }} />
               <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pctBottom}%`, background: 'var(--color-danger-bg-hover)' }} />
@@ -250,7 +252,7 @@ export default function SizeControls() {
             disabled={isLeftRightDisabled}
             pinId="resizing:cropRight"
           />
-        </div>
+        </ControlSection>
       </MacroSection>
 
       <MacroSection
@@ -261,20 +263,19 @@ export default function SizeControls() {
         isModified={isResizeModified}
         onReset={resetSizeToCurrent}
       >
-        <div className="bv-section">
-          <div className="bv-controls-row">
-            <span className="bv-label">RATIO</span>
-            <OptionGroup
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>RATIO</ControlLabel>
+            <ToggleGroup
               options={RESIZE_RATIO_OPTIONS}
               value={ratioLocked}
               onChange={setRatioLocked}
               ariaLabel="Resize ratio lock mode"
             />
-          </div>
-        </div>
+          </ControlRow>
+        </ControlSection>
 
-        <div className="bv-section">
-          <p className="bv-label">SIZE</p>
+        <ControlSection label="SIZE">
           {ratioLocked ? (
             <SliderBundle
               min={0}
@@ -310,7 +311,7 @@ export default function SizeControls() {
               />
             </>
           )}
-        </div>
+        </ControlSection>
       </MacroSection>
     </>
   );

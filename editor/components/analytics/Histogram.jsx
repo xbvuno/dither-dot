@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
-import "./styles/Histogram.css";
+import styles from './Histogram.module.css';
 import { getPaletteReference, subscribePaletteReference } from '../../utils/canvasRegistry';
 import useParamsStore from '../../stores/data/paramsStore';
 
@@ -105,10 +105,10 @@ export default function Histogram() {
   }
 
   return (
-    <div className="histogram-container">
+    <div className={styles.wrap}>
       <canvas
         ref={canvasRef}
-        className="histogram-canvas"
+        className={styles.canvas}
         width={256}
         height={64}
         aria-label="RGB histogram of the processed image before dithering"

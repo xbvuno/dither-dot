@@ -81,29 +81,17 @@ const useWebcamStore = create((set, get) => ({
     try {
       let stream;
       try {
-        // Try exact facingMode first (ensures physical rear/front camera switch on mobile)
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { exact: mode },
             frameRate: { ideal: 30, max: 30 },
           },
           audio: false,
         });
       } catch {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: mode },
-              frameRate: { ideal: 30, max: 30 },
-            },
-            audio: false,
-          });
-        } catch {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false,
-          });
-        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
       }
 
       if (token !== startToken) {

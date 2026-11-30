@@ -1,3 +1,5 @@
+import { rgbToHex as baseRgbToHex } from './colorConversions';
+
 const MAX_PALETTE_COLORS = 64;
 const MIN_PALETTE_COLORS = 2;
 
@@ -19,11 +21,7 @@ export function normalizeHex(hex) {
  * Converts RGB numbers (0-255) to '#rrggbb'.
  */
 export function rgbToHex(r, g, b) {
-  const toHex = (n) => {
-    const clamped = Math.max(0, Math.min(255, Math.round(Number(n) || 0)));
-    return clamped.toString(16).padStart(2, '0');
-  };
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  return baseRgbToHex(r, g, b, { lowercase: true });
 }
 
 /**

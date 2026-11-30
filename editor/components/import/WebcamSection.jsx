@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Save, Copy, FlipHorizontal, SwitchCamera, Zap } from 'lucide-react';
-import OptionGroup from '../ui/shared/OptionGroup';
+import ToggleGroup from '../ui/ToggleGroup';
+import Button from '../ui/Button';
+import ControlSection, { ControlGroup } from '../ui/ControlSection';
 import useWebcamStore from '../../stores/media/webcamStore';
 import {
   compositeWithWatermark,
@@ -8,6 +10,7 @@ import {
   saveCanvasAsPng,
   copyCanvasToClipboard,
 } from '../../utils/importUtils';
+import styles from './WebcamSection.module.css';
 
 const FPS_OPTIONS = [5, 10, 15, 20, 30];
 
@@ -54,73 +57,70 @@ export default function WebcamSection() {
 
   return (
     <>
-      <div className='bv-section'>
-        <p className='bv-label'>CAMERA CONTROLS</p>
-        <div className='bv-option-group'>
-          <button
-            type='button'
-            className={`bv-option-btn import-btn cam-facing-toggle-btn${facingMode === 'environment' ? ' active' : ''}`}
+      <ControlSection label="CAMERA CONTROLS">
+        <ControlGroup>
+          <Button
+            hasIcon
+            active={facingMode === 'environment'}
+            className={styles['cam-facing-btn']}
             onClick={toggleFacingMode}
             disabled={starting}
             title='Switch between front and back camera'
           >
             <SwitchCamera size={13} strokeWidth={1.5} />
             {facingMode === 'user' ? 'CAM: FRONT' : 'CAM: REAR'}
-          </button>
+          </Button>
           {torchSupported && (
-            <button
-              type='button'
-              className={`bv-option-btn import-btn${torchOn ? ' active' : ''}`}
+            <Button
+              hasIcon
+              active={torchOn}
               onClick={toggleTorch}
               title='Toggle camera torch / flashlight'
             >
-              <Zap size={13} strokeWidth={1.5} className={torchOn ? 'fill-current' : ''} />
+              <Zap size={13} strokeWidth={1.5} />
               {torchOn ? 'TORCH: ON' : 'TORCH: OFF'}
-            </button>
+            </Button>
           )}
-          <button
-            type='button'
-            className={`bv-option-btn import-btn${mirrored ? ' active' : ''}`}
+          <Button
+            hasIcon
+            active={mirrored}
             onClick={toggleMirrored}
             title='Mirror video horizontally'
           >
             <FlipHorizontal size={13} strokeWidth={1.5} />
             FLIP
-          </button>
-          <button
-            type='button'
-            className='bv-option-btn import-btn'
+          </Button>
+          <Button
+            hasIcon
             onClick={handleSaveScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
           >
             <Save size={13} strokeWidth={1.5} />
             SAVE SHOT
-          </button>
-          <button
-            type='button'
-            className='bv-option-btn import-btn'
+          </Button>
+          <Button
+            hasIcon
             onClick={handleCopyScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
           >
             <Copy size={13} strokeWidth={1.5} />
             COPY SHOT
-          </button>
-        </div>
-        {error && <p className='import-export-status'>{error}</p>}
-        {!error && status && <p className='import-export-status'>{status}</p>}
-      </div>
+          </Button>
+        </ControlGroup>
+        {error && <p className={styles.status}>{error}</p>}
+        {!error && status && <p className={styles.status}>{status}</p>}
+      </ControlSection>
 
-      <div className='bv-section'>
-        <p className='bv-label'>TARGET FPS</p>
-        <OptionGroup
+      <ControlSection label="TARGET FPS">
+        <ToggleGroup
           options={FPS_OPTIONS}
           value={targetFps}
           onChange={setTargetFps}
           ariaLabel="Target camera FPS"
         />
-      </div>
+      </ControlSection>
     </>
   );
 }

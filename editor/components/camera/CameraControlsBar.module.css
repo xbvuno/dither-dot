@@ -1,0 +1,16 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.shoots-label {
+  user-select: none;
+  margin-left: auto;
+}

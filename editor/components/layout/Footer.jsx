@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from "react";
-import "./styles/Footer.css";
+import styles from "./Footer.module.css";
+import asideStyles from "./Aside.module.css";
+import gifStyles from "../timeline/GifTimeline.module.css";
 import useSizeStore from "../../stores/media/sizeStore";
 import useProcessingStore from "../../stores/engine/processingStore";
 import useViewStore from "../../stores/ui/viewStore";
@@ -89,7 +91,7 @@ export default function Footer() {
 
   const updateTooltipPosition = () => {
     const aside = document.querySelector('aside');
-    const timelineShell = document.querySelector('.gif-timeline-shell');
+    const timelineShell = document.querySelector(`.${gifStyles.shell}`);
     const footerNode = timingRef.current?.closest('footer');
 
     const asideRect = aside?.getBoundingClientRect();
@@ -131,9 +133,9 @@ export default function Footer() {
     window.addEventListener('scroll', handleWindowChange, true);
 
     const aside = document.querySelector('aside');
-    const timelineShell = document.querySelector('.gif-timeline-shell');
+    const timelineShell = document.querySelector(`.${gifStyles.shell}`);
     const footerNode = timingRef.current?.closest('footer');
-    const resizableShell = document.querySelector('.resizable-shell');
+    const resizableShell = document.querySelector(`.${asideStyles.shell}`);
 
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -186,34 +188,21 @@ export default function Footer() {
       : (isProcessing ? (processingLabel || 'PROCESSING...') : ''));
 
   return (
-    <footer className={`app-footer${webcamActive ? ' is-camera-active' : ''}`}>
-      <div className="app-footer-left">
+    <footer className={`${styles.footer}${webcamActive ? ` ${styles['camera-active']}` : ''}`}>
+      <div className={styles.left}>
         <button
           type="button"
-          className={`footer-preview-btn${previewingOriginal ? ' footer-preview-btn--active' : ''}`}
+          className={`${styles['preview-btn']}${previewingOriginal ? ` ${styles['preview-active']}` : ''}`}
           onMouseDown={() => setPreviewingOriginal(true)}
           onMouseUp={() => setPreviewingOriginal(false)}
           onMouseLeave={() => setPreviewingOriginal(false)}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            setPreviewingOriginal(true);
-          }}
-          onPointerUp={() => setPreviewingOriginal(false)}
-          onPointerLeave={() => setPreviewingOriginal(false)}
-          onPointerCancel={() => setPreviewingOriginal(false)}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            setPreviewingOriginal(true);
-          }}
-          onTouchEnd={() => setPreviewingOriginal(false)}
-          onTouchCancel={() => setPreviewingOriginal(false)}
         >
           COMPARE
         </button>
 
         <div
           ref={timingRef}
-          className={`pipeline-timing${showBusyState ? ' pipeline-timing--busy' : ''}`}
+          className={`${styles.timing}${showBusyState ? ` ${styles.busy}` : ''}`}
           onMouseEnter={handleTimingHover}
           onMouseLeave={handleTimingLeave}
         >
@@ -222,9 +211,8 @@ export default function Footer() {
             {statusSuffix && (
               <>
                 {' | '}
-                <span className={activePhaseLabel ? 'pipeline-timing-active-phase' : ''}>
-                  <span className="phase-label-desktop">{statusSuffix}</span>
-                  <span className="phase-label-mobile">{statusSuffix.replace('DITHERING', 'D')}</span>
+                <span className={activePhaseLabel ? styles['active-phase'] : ''}>
+                  {statusSuffix}
                 </span>
               </>
             )}
@@ -232,7 +220,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <span className="app-footer-status">
+      <span className={styles.status}>
         {previewingOriginal
           ? `${displayOriginalWidth} x ${displayOriginalHeight} | COLORS: ${displayColorCount}`
           : `${displayWidth} x ${displayHeight} | COLORS: ${displayColorCount}${webcamActive ? ` | FPS: ${webcamFps}` : ''}`}

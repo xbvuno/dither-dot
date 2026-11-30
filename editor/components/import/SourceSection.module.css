@@ -1,0 +1,6 @@
+.current-file {
+  font-size: var(--text-md);
+  color: var(--color-text-subtle);
+  overflow-wrap: anywhere;
+}
+

@@ -20,12 +20,23 @@
 :root {
     /* Typography */
     --font-mono: 'Sono', monospace;
+    font-family: var(--font-mono);
+    font-weight: 300;
     font-variation-settings: 'MONO' 1;
     font-feature-settings: 'mono' 1;
+
+    /* Font Size Scale (Golden Ratio half-steps √φ ≈ 1.272, centered on 1rem) */
+    --text-2xs: 0.486rem;
+    --text-xs: 0.618rem;
+    --text-sm: 0.786rem;
+    --text-md: 1rem;
+    --text-lg: 1.272rem;
+    --text-xl: 1.618rem;
 
     /* Color Palette */
     --color-bg: #12120F;
     --color-text: #EEEEDF;
+    --color-text-strong: #FFFFFF;
     
     /* Interactive & Utility Overlays */
     --color-hover: color-mix(in srgb, var(--color-text) 10%, transparent);
@@ -70,13 +81,37 @@
     --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.5);
     --shadow-floating-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     --filter-floating-blur: blur(4px);
+
+    /* Checkerboard (Transparency Grid) */
+    --checkerboard-color-1: #101010;
+    --checkerboard-color-2: #1d1d1d;
+    --checkerboard-image:
+      linear-gradient(45deg, var(--checkerboard-color-2) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--checkerboard-color-2) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--checkerboard-color-2) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--checkerboard-color-2) 75%);
     
     /* State & Accent Colors */
-    --color-danger: #b53636;
-    --color-danger-text: #ffc8c8;
-    --color-danger-hover: #e43b44;
+    --color-danger: #e43b44;
+    --color-danger-text: var(--color-danger);
+    --color-danger-hover: var(--color-danger);
     --color-danger-bg-hover: color-mix(in srgb, var(--color-danger) 15%, transparent);
     --color-success: #5cd56f;
     --color-pending: #56a8ff;
     --color-modified: #e43b44;
+
+    /* Spacing Scale (Golden Ratio φ ≈ 1.618, centered on 1rem) */
+    --space-1: 0.236rem;
+    --space-2: 0.382rem;
+    --space-3: 0.618rem;
+    --space-4: 1rem;
+    --space-5: 1.618rem;
+    --space-6: 2.618rem;
+
+    /* Z-Index Layers */
+    --z-header: 20;
+    --z-overlay: 40;
+    --z-floating: 60;
+    --z-modal: 100;
+    --z-toast: 120;
 }

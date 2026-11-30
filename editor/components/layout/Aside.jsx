@@ -1,20 +1,13 @@
-import { useEffect, useRef, lazy, Suspense } from "react";
-import { setupMobileResize } from "../../utils/mobileResize";
-import usePageStore, { PAGE } from "../../stores/ui/pageStore";
-import { AsideLoadingFallback } from "./AsideRouter";
-import "./styles/Aside.css";
-
-const SettingsPage = lazy(() => import("../../pages/SettingsPage"));
+import { useEffect, useRef } from "react";
+import styles from "./Aside.module.css";
 
 const ASIDE_WIDTH_STORAGE_KEY_LEFT = 'dither-dot:aside-width';
 const ASIDE_WIDTH_STORAGE_KEY_RIGHT = 'dither-dot:export-aside-width';
 
 export default function Aside({ children, side = "left", storageKey, className = "" }) {
-  const currentPage = usePageStore((s) => s.currentPage);
   const shellRef = useRef(null);
   const asideRef = useRef(null);
   const resizeHandleRef = useRef(null);
-  const mobileHandleRef = useRef(null);
 
   const key = storageKey || (side === "right" ? ASIDE_WIDTH_STORAGE_KEY_RIGHT : ASIDE_WIDTH_STORAGE_KEY_LEFT);
 
@@ -58,14 +51,14 @@ export default function Aside({ children, side = "left", storageKey, className =
       isResizing = true;
       startX = e.clientX;
       startWidth = shell.getBoundingClientRect().width;
-      handle.classList.add('dragging');
+      handle.classList.add(styles.dragging);
       root?.classList.add('is-resizing-aside');
     };
 
     const stopResize = () => {
       if (!isResizing) return;
       isResizing = false;
-      handle.classList.remove('dragging');
+      handle.classList.remove(styles.dragging);
       root?.classList.remove('is-resizing-aside');
 
       if (frameId !== null) {
@@ -111,35 +104,14 @@ export default function Aside({ children, side = "left", storageKey, className =
     };
   }, [key, side]);
 
-  useEffect(() => {
-    if (!mobileHandleRef.current) return;
-    const cleanup = setupMobileResize(mobileHandleRef.current, () => shellRef.current);
-    return () => cleanup();
-  }, []);
-
   return (
-    <div ref={shellRef} className={`resizable-shell resizable-shell--${side} ${className}`.trim()}>
-      <div
-        ref={mobileHandleRef}
-        className="mobile-resize-handle"
-        role="separator"
-        aria-label="Resize control panel height"
-      >
-        <span className="mobile-resize-pill" />
-      </div>
+    <div ref={shellRef} className={`${styles.shell} ${styles[side]} ${className}`.trim()}>
       <aside ref={asideRef}>
         {children}
-        {side === "left" && currentPage !== PAGE.SETTINGS && (
-          <div className="aside-mobile-settings">
-            <Suspense fallback={<AsideLoadingFallback label="LOADING SETTINGS..." />}>
-              <SettingsPage />
-            </Suspense>
-          </div>
-        )}
       </aside>
       <div
         ref={resizeHandleRef}
-        className={`resize-handle resize-handle--${side === "right" ? "left" : "right"}`}
+        className={`${styles.handle} ${side === "right" ? styles['handle-left'] : styles['handle-right']}`}
         role="separator"
       />
     </div>

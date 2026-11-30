@@ -2,6 +2,7 @@ import { encode } from 'modern-gif';
 import gifWorkerUrl from 'modern-gif/dist/worker.js?url';
 import useGifStore from '../stores/media/gifStore';
 import { getOutputCanvas } from './canvasRegistry';
+import { getExportBaseName } from './importUtils';
 
 function waitForFrameRendered(frameIndex, timeoutMs = 20000) {
   const initial = useGifStore.getState();
@@ -48,10 +49,6 @@ function captureCompositedPixels() {
   }
 
   return captureCanvasPixels(outputCanvas);
-}
-
-function getExportBaseName(sourceName = '') {
-  return sourceName.replace(/\.[^.]+$/, '').trim() || 'export';
 }
 
 function upscaleFramePixels({ width, height, pixels }, upscaleFactor) {

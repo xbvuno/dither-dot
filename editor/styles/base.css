@@ -1,0 +1,162 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-weight: inherit;
+    font-variation-settings: inherit;
+    font-feature-settings: inherit;
+}
+
+h2,
+p {
+    font-size: var(--text-md);
+}
+
+h2 {
+    color: var(--color-text-strong);
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-transform: uppercase;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    user-select: none;
+}
+
+html {
+    background-color: #000000;
+}
+
+#root {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+::selection {
+  background-color: var(--color-text); /* colore evidenziazione */
+  color: var(--color-bg);              /* colore testo */
+}
+
+footer {
+    padding: var(--space-3) var(--space-4);
+}
+
+main {
+    width: 100%;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+input[type='text'],
+input[type='number'] {
+    background-color: var(--input-surface);
+    border: none;
+    color: var(--color-text);
+    padding: var(--space-2) var(--space-4);
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+input[type='text']:hover,
+input[type='number']:hover {
+    background-color: var(--input-surface-hover);
+}
+
+input[type='text']:focus,
+input[type='number']:focus,
+input[type='text']:focus-visible,
+input[type='number']:focus-visible {
+    outline: none;
+    border: 1px solid var(--color-border-focus);
+    background-color: var(--input-surface-focus);
+}
+
+input[type='text'][aria-invalid='true'],
+input[type='number'][aria-invalid='true'] {
+    border: 1px solid var(--color-danger);
+}
+
+input[type='number'] {
+    text-align: right;
+    appearance: textfield;
+}
+
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Aside Media & Template Header Banner */
+.aside-media-template-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    background: var(--btn-bg-default);
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-strong);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    width: 100%;
+    text-align: left;
+    flex-shrink: 0;
+}
+
+canvas {
+    image-rendering: pixelated;
+}
+
+h1,
+h3 {
+    margin-bottom: var(--space-4);
+    letter-spacing: 0.2rem;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-text) var(--color-surface);
+    }
+}
+
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+    background-color: var(--color-surface);
+}
+
+::-webkit-scrollbar-track {
+    background-color: var(--color-surface);
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: var(--color-text);
+    opacity: 0.2;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text);
+    cursor: grab;
+}
+
+::-webkit-scrollbar-corner {
+    background: var(--color-surface);
+}

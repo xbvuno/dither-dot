@@ -1,0 +1,12 @@
+/* --- Crop Preview --- */
+.crop-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: var(--space-3) 0 var(--space-4) 0;
+}
+
+.crop-frame {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+  border: 1px solid #3c3c3c;
+}

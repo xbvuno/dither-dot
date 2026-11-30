@@ -25,11 +25,12 @@ export function hexToRgb(hex) {
   };
 }
 
-export function rgbToHex(r, g, b) {
+export function rgbToHex(r, g, b, { lowercase = false } = {}) {
   const clampR = Math.max(0, Math.min(255, Math.round(Number(r) || 0)));
   const clampG = Math.max(0, Math.min(255, Math.round(Number(g) || 0)));
   const clampB = Math.max(0, Math.min(255, Math.round(Number(b) || 0)));
-  return `#${((1 << 24) + (clampR << 16) + (clampG << 8) + clampB).toString(16).slice(1).toUpperCase()}`;
+  const hex = `#${((1 << 24) + (clampR << 16) + (clampG << 8) + clampB).toString(16).slice(1)}`;
+  return lowercase ? hex.toLowerCase() : hex.toUpperCase();
 }
 
 export function rgbToHsv(r, g, b) {
@@ -178,4 +179,17 @@ export function applyTonalAdjustments(hex, { brightness = 0, gamma = 1, blacks =
   }
 
   return rgbToHex(rNorm * 255, gNorm * 255, bNorm * 255);
+}
+
+export function getHexTextColor(hex) {
+  return getLuminance(hex) > 0.58 ? '#12120F' : '#EEEEDF';
+}
+
+export function getHexTextStyle(hex) {
+  const isLight = getLuminance(hex) > 0.58;
+  return {
+    backgroundColor: hex,
+    color: isLight ? '#12120F' : '#EEEEDF',
+    ...(isLight ? { fontWeight: 400 } : {}),
+  };
 }

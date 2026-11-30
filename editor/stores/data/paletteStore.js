@@ -16,28 +16,42 @@ const paletteWorker = typeof Worker !== 'undefined'
   ? new Worker(new URL('../../workers/paletteWorker.js', import.meta.url), { type: 'module' })
   : null;
 
+const PALETTE_WORKER_TIMEOUT_MS = 10000;
+
 let paletteWorkerJobId = 0;
 const paletteWorkerJobs = new Map();
+
+function settlePaletteJob(jobId, fn) {
+  const job = paletteWorkerJobs.get(jobId);
+  if (!job) return;
+  paletteWorkerJobs.delete(jobId);
+  if (job.timeoutId) {
+    clearTimeout(job.timeoutId);
+  }
+  fn(job);
+}
 
 if (paletteWorker) {
   paletteWorker.onmessage = (event) => {
     const { jobId, palette, error, aborted } = event.data || {};
-    const job = paletteWorkerJobs.get(jobId);
-    if (!job) return;
+    settlePaletteJob(jobId, (job) => {
+      if (aborted) {
+        job.resolve([]);
+        return;
+      }
+      if (error) {
+        job.reject(new Error(error));
+        return;
+      }
+      job.resolve(Array.isArray(palette) ? palette : []);
+    });
+  };
 
-    paletteWorkerJobs.delete(jobId);
-
-    if (aborted) {
-      job.resolve([]);
-      return;
+  paletteWorker.onerror = (event) => {
+    const err = new Error(event?.message || 'Palette worker crashed');
+    for (const jobId of [...paletteWorkerJobs.keys()]) {
+      settlePaletteJob(jobId, (job) => job.reject(err));
     }
-
-    if (error) {
-      job.reject(new Error(error));
-      return;
-    }
-
-    job.resolve(Array.isArray(palette) ? palette : []);
   };
 }
 
@@ -102,8 +116,7 @@ function downsampleFramePixels(srcPixels, srcWidth, srcHeight, maxDim = 128) {
 }
 
 function logPaletteTime(method, count, duration) {
-  const isDebugEnabled = typeof window !== 'undefined' && window.ditherEngine?.debugEnabled;
-  if (!isDebugEnabled) return;
+  if (!import.meta.env?.DEV) return;
 
   console.log(
     `%c[PaletteWorker]%c\u00A0Palette generated in ${duration.toFixed(2)}ms (Method: ${method}, Colors: ${count})`,

@@ -1,0 +1,9 @@
+.cam-facing-btn {
+  display: none !important;
+}
+
+.status {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  margin-top: var(--space-1);
+}

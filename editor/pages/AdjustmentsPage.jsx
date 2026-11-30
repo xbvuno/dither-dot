@@ -1,9 +1,11 @@
 import { RotateCcw, Dices } from "lucide-react";
+import Button from "../components/ui/Button";
+import ControlSection, { ControlGroup } from "../components/ui/ControlSection";
 import MacroSection from "../components/ui/MacroSection";
-import ColorControls from "../components/controls/ColorControls";
 import BlurControls from "../components/controls/BlurControls";
-import Histogram from "../components/analytics/Histogram";
+import ColorControls from "../components/controls/ColorControls";
 import NoiseControls from "../components/controls/NoiseControls";
+import Histogram from "../components/analytics/Histogram";
 import useAccordion from "../hooks/useAccordion";
 import useParamsStore, {
     selectIsColorModified,
@@ -39,32 +41,28 @@ export default function AdjustmentsPage() {
         <div>
             <MacroSection title="ADJUSTMENTS">
                 {histogramEnabled && (
-                    <div className="bv-section histogram-section">
-                        <span className="bv-label">HISTOGRAM</span>
+                    <ControlSection label="HISTOGRAM">
                         <Histogram />
-                    </div>
+                    </ControlSection>
                 )}
-                <div className="bv-section">
-                    <p className="bv-label">ACTIONS</p>
-                    <div className="bv-option-group">
-                        <button
-                            type="button"
-                            className="bv-option-btn icon-btn"
+                <ControlSection label="ACTIONS">
+                    <ControlGroup>
+                        <Button
+                            hasIcon
                             onClick={resetParams}
                         >
                             <RotateCcw size={14} strokeWidth={1.5} />
                             RESET DEFAULT
-                        </button>
-                        <button
-                            type="button"
-                            className="bv-option-btn icon-btn"
+                        </Button>
+                        <Button
+                            hasIcon
                             onClick={randomizeParams}
                         >
                             <Dices size={14} strokeWidth={1.5} />
                             RANDOMIZE
-                        </button>
-                    </div>
-                </div>
+                        </Button>
+                    </ControlGroup>
+                </ControlSection>
             </MacroSection>
 
             <MacroSection

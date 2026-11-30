@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { isGifFile, getReducedDimensions, scaleDownBlob, getExportBaseName } from '../../utils/importUtils';
-import './styles/importPage.css';
+import { notify } from '../../stores/ui/popupStore';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import styles from './LargeImageDialog.module.css';
 
 export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel }) {
   const gif = isGifFile(file);
@@ -16,7 +18,7 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
       const reducedName = `${getExportBaseName(name)}-${reduced.width}x${reduced.height}.png`;
       await onConfirm(scaledBlob, reducedName);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'IMAGE REDUCTION FAILED.');
+      notify(error instanceof Error ? error.message : 'IMAGE REDUCTION FAILED.', 'error');
     } finally {
       setIsReducing(false);
     }
@@ -26,45 +28,42 @@ export default function LargeImageDialog({ file, name, dims, onConfirm, onCancel
     await onConfirm(file, name);
   };
 
-  return createPortal(
-    <div className='large-file-overlay' onClick={onCancel}>
-      <div className='large-file-dialog' onClick={(event) => event.stopPropagation()}>
-        <p className='large-file-dialog-title'>LARGE IMAGE DETECTED</p>
-        <p className='large-file-dialog-dims'>CURRENT SIZE: {dims.width} x {dims.height}</p>
-        <p className='large-file-dialog-body'>
-          LARGE IMAGE. PROCESSING MAY BE SLOW.
-          {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
-        </p>
-        <div className='large-file-dialog-actions'>
-          {!gif && (
-            <button
-              type='button'
-              className='bv-option-btn large-file-btn-reduce'
-              onClick={handleReduce}
-              disabled={isReducing}
-            >
-              {isReducing ? 'REDUCING...' : `REDUCE TO ${reduced.width}x${reduced.height}`}
-            </button>
-          )}
-          <button
-            type='button'
-            className='bv-option-btn'
-            onClick={handleContinue}
+  return (
+    <Modal
+      onClose={onCancel}
+      className={styles.dialog}
+      overlayClassName={styles.overlay}
+    >
+      <p className={styles.title}>LARGE IMAGE DETECTED</p>
+      <p className={styles.dims}>CURRENT SIZE: {dims.width} x {dims.height}</p>
+      <p className={styles.body}>
+        LARGE IMAGE. PROCESSING MAY BE SLOW.
+        {gif && <><br />GIFS WITH MANY FRAMES MAY BECOME SIGNIFICANTLY SLOWER.</>}
+      </p>
+      <div className={styles.actions}>
+        {!gif && (
+          <Button
+            className={styles['reduce-btn']}
+            onClick={handleReduce}
             disabled={isReducing}
           >
-            CONTINUE {dims.width}x{dims.height}
-          </button>
-          <button
-            type='button'
-            className='bv-option-btn danger-btn'
-            onClick={onCancel}
-            disabled={isReducing}
-          >
-            CANCEL
-          </button>
-        </div>
+            {isReducing ? 'REDUCING...' : `REDUCE TO ${reduced.width}x${reduced.height}`}
+          </Button>
+        )}
+        <Button
+          onClick={handleContinue}
+          disabled={isReducing}
+        >
+          CONTINUE {dims.width}x{dims.height}
+        </Button>
+        <Button
+          variant='danger'
+          onClick={onCancel}
+          disabled={isReducing}
+        >
+          CANCEL
+        </Button>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
