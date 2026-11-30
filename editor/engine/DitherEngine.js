@@ -97,6 +97,7 @@ class DitherEngine {
     this.lifecycleToken = 0;
     this.viewerLoadingTimer = null;
     this.sourceLoadTaskId = null;
+    this.lastSizedSourceImg = null;
     this.previousColorParams = null;
     
     this.idleRenderTimer = null;
@@ -424,7 +425,11 @@ const action = this.debugEnabled ? "disable" : "enable";
         throw new Error('Unable to create texture from watermark image');
       }
 
-      useSizeStore.getState().setSize({ width, height }, { resetCustom: true });
+      // Custom size and crop belong to the source: keep them when the same
+      // source is re-initialized (remount, split view, recovery).
+      const isNewSource = this.lastSizedSourceImg !== sourceImg;
+      useSizeStore.getState().setSize({ width, height }, { resetCustom: isNewSource });
+      this.lastSizedSourceImg = sourceImg;
       this.recreateViewportCanvas();
 
       if (!this.isWebcamMode) {
@@ -568,9 +573,6 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     this.subscriptions.push(
       usePaletteStore.subscribe((state) => {
-        this.syncWatermarkPalette();
-        this.syncVisibleLayer();
-
         const prevState = this.previousPaletteState;
         const methodChanged = !prevState || state.method !== prevState.method;
         const colorCountChanged = !prevState || state.colorCount !== prevState.colorCount;
@@ -585,6 +587,15 @@ const action = this.debugEnabled ? "disable" : "enable";
           sampleFrameMode: state.sampleFrameMode,
           colors: state.colors,
         };
+
+        // The palette store also holds UI flags (isGeneratingPalette,
+        // lastAppliedPalette, user library...). Those must not trigger renders.
+        if (!(methodChanged || colorCountChanged || samplingAccuracyChanged || sampleFrameModeChanged || colorsChanged)) {
+          return;
+        }
+
+        this.syncWatermarkPalette();
+        this.syncVisibleLayer();
 
         const shouldRefreshPalette =
           state.method !== EXTRACT_METHOD.CUSTOM && (methodChanged || colorCountChanged || samplingAccuracyChanged || sampleFrameModeChanged);
@@ -1658,6 +1669,8 @@ const action = this.debugEnabled ? "disable" : "enable";
   }
 
   async initWebcam(lifecycleToken) {
+    // A re-init (e.g. switching camera) must release the previous element and loop.
+    this.cleanupWebcam();
     this.isWebcamMode = true;
     this.paletteFrozenForWebcam = false;
 
