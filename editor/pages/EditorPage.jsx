@@ -24,6 +24,7 @@ import Footer from '../components/layout/Footer';
 import Spinner from '../components/ui/Spinner';
 import PopupMessage from '../components/layout/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
+import useGifPlaybackClock from '../hooks/useGifPlaybackClock';
 import SupportModal from '../components/layout/SupportModal';
 import usePageStore, { PAGE } from '../stores/ui/pageStore';
 import useImageStore, { fetchAutoDefaultImage } from '../stores/media/imageStore';
@@ -52,6 +53,8 @@ const MAIN_NAV_ITEMS = [
 
 export default function EditorPage() {
   const [modalType, setModalType] = useState(null);
+  // Single playback clock for the timeline and the import view.
+  useGifPlaybackClock();
 
   const currentPage = usePageStore((s) => s.currentPage);
   const setPage = usePageStore((s) => s.setPage);

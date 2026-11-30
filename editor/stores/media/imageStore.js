@@ -128,7 +128,6 @@ const useImageStore = create(
     (set) => ({
       ...DEFAULT_IMAGE_STATE,
       engineReady: false,
-      exportPreviewUrl: null,
       exportUpscale: 1,
       lastRenderJobId: null,
 
@@ -143,10 +142,6 @@ const useImageStore = create(
       setSource: (src, name, kind = 'preset') => set({ sourceImg: src, sourceName: name, sourceKind: kind }),
 
       setSourceName: (name) => set({ sourceName: name }),
-
-      setExportPreviewUrl: (url) => set({ exportPreviewUrl: url || null }),
-
-      clearExportPreviewUrl: () => set({ exportPreviewUrl: null }),
     }),
     // Only the export upscale is persisted; the source always starts from the
     // default placeholder (older versions stored it, it is ignored on load).

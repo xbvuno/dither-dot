@@ -89,6 +89,9 @@ export default function GifTimeline() {
   const gifThumbnails = useViewStore((s) => s.gifThumbnails);
   const thumbnailsEnabled = useGifStore((s) => s.thumbnailsEnabled) !== false && gifThumbnails !== false;
   const decoding = useHasTask(TASK.DECODE);
+  const exporting = useGifStore((s) => s.exporting);
+  // Decoding or exporting: frames must not change, so editing and playback controls are off.
+  const locked = decoding || exporting;
   const clipboardFrames = useGifStore((s) => s.clipboardFrames) || [];
 
   const setCurrentFrameIndex = useGifStore((s) => s.setCurrentFrameIndex);
@@ -119,13 +122,10 @@ export default function GifTimeline() {
   const [editingDelay, setEditingDelay] = useState(null);
   const displayDelayValue = editingDelay !== null ? editingDelay : String(canonicalDelay);
 
+  // Typing only edits the field; the delay is applied on blur / Enter, so
+  // intermediate values ("1", "15") never get written to the frames.
   const handleDelayChange = (e) => {
-    const val = e.target.value;
-    setEditingDelay(val);
-    const num = parseInt(val, 10);
-    if (!Number.isNaN(num) && Number.isFinite(num)) {
-      setPlaybackDelay(num);
-    }
+    setEditingDelay(e.target.value);
   };
 
   const handleDelayBlur = () => {
@@ -318,36 +318,6 @@ export default function GifTimeline() {
     };
   }, [frames.length, zoom]);
 
-  const isCurrentFrameDone = frameStates[currentFrameIndex] === 'done';
-
-  useEffect(() => {
-    if (!playing || frames.length <= 1) return;
-    if (!isCurrentFrameDone) return;
-
-    const nextIndex = (currentFrameIndex + 1) % frames.length;
-    if (!frames[nextIndex]) {
-      // Pause playing if the next frame hasn't loaded yet
-      setPlaying(false);
-      return;
-    }
-
-    const activeFrameDelay = frames[currentFrameIndex]?.delay;
-    const delay = Math.max(20, Number(activeFrameDelay) || 100);
-    const timer = window.setTimeout(() => {
-      setCurrentFrameIndex(nextIndex);
-    }, delay);
-
-    return () => window.clearTimeout(timer);
-  }, [currentFrameIndex, isCurrentFrameDone, frames, playing, setCurrentFrameIndex, setPlaying]);
-
-  useEffect(() => {
-    const activeFrameDelay = frames[currentFrameIndex]?.delay;
-    if (!activeFrameDelay) return;
-    const normalized = Math.max(20, Number(activeFrameDelay) || 100);
-    if (Number(playbackDelay) === normalized) return;
-    setPlaybackDelay(normalized);
-  }, [currentFrameIndex, frames, playbackDelay, setPlaybackDelay]);
-
   useEffect(() => {
     if (!playing) return;
     const strip = stripRef.current;
@@ -378,30 +348,38 @@ export default function GifTimeline() {
 
     let active = true;
     let index = 0;
+    let timer = null;
+    const generated = {};
 
-    const generateNext = () => {
-      if (!active || index >= frames.length) return;
+    // Build thumbnails in ~12ms slices and publish each slice with one state
+    // update, instead of re-rendering the whole strip once per frame.
+    const generateSlice = () => {
+      timer = null;
+      if (!active) return;
+      const sliceStart = performance.now();
+      const batch = {};
 
-      const frame = frames[index];
-      if (frame) {
-        const originKey = frame.originId || index;
-        setRawThumbnails((prev) => {
-          if (prev[originKey]) {
-            return prev[index] ? prev : { ...prev, [index]: prev[originKey] };
-          }
-          const url = toThumbnailDataUrl(frame);
-          return { ...prev, [originKey]: url, [index]: url };
-        });
+      while (index < frames.length && performance.now() - sliceStart < 12) {
+        const frame = frames[index];
+        if (frame) {
+          const originKey = frame.originId || index;
+          const url = generated[originKey] || toThumbnailDataUrl(frame);
+          generated[originKey] = url;
+          batch[originKey] = url;
+          batch[index] = url;
+        }
+        index += 1;
       }
 
-      index += 1;
-      setTimeout(generateNext, 0);
+      setRawThumbnails((prev) => ({ ...prev, ...batch }));
+      if (index < frames.length) timer = setTimeout(generateSlice, 0);
     };
 
-    generateNext();
+    generateSlice();
 
     return () => {
       active = false;
+      if (timer !== null) clearTimeout(timer);
     };
   }, [frames, thumbnailsEnabled]);
 
@@ -498,6 +476,8 @@ export default function GifTimeline() {
       const state = useGifStore.getState();
       const totalFrames = state.frames.length;
       if (totalFrames === 0) return;
+      // The export owns the frames until it finishes.
+      if (state.exporting) return;
 
       const isCtrlOrCmd = e.ctrlKey || e.metaKey;
 
@@ -908,7 +888,7 @@ export default function GifTimeline() {
                   e.currentTarget.blur();
                 }
               }}
-              disabled={decoding}
+              disabled={locked}
               aria-label='Playback Delay (MS)'
             />
           </label>
@@ -918,7 +898,7 @@ export default function GifTimeline() {
             onClick={goToPreviousFrame}
             aria-label='Previous frame'
             title='PREVIOUS FRAME'
-            disabled={decoding}
+            disabled={locked}
           >
             <SkipBack size={14} strokeWidth={2} />
           </Button>
@@ -928,7 +908,7 @@ export default function GifTimeline() {
             onClick={stopAndReset}
             aria-label='Stop and go to first frame'
             title='STOP AND RESET'
-            disabled={decoding || stopDisabled}
+            disabled={locked || stopDisabled}
           >
             <Square size={12} strokeWidth={2.4} />
           </Button>
@@ -939,7 +919,7 @@ export default function GifTimeline() {
             onClick={() => setPlaying(!playing)}
             aria-label={playing ? 'Pause GIF playback' : 'Play GIF playback'}
             title={playing ? 'PAUSE (SPACE)' : 'PLAY (SPACE)'}
-            disabled={decoding}
+            disabled={locked}
           >
             {playing ? <Pause size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={2} />}
           </Button>
@@ -949,13 +929,13 @@ export default function GifTimeline() {
             onClick={goToNextFrame}
             aria-label='Next frame'
             title='NEXT FRAME'
-            disabled={decoding}
+            disabled={locked}
           >
             <SkipForward size={14} strokeWidth={2} />
           </Button>
 
           <span className={`${styles.label} ${styles.counter}${decoding ? ` ${styles['decoding-label']}` : ''}`}>
-            {decoding ? 'DECODING...' : `${currentFrameIndex + 1} / ${totalFrames} | R: ${totalFrames > 0 ? Math.round((frameStates.filter((s) => s === 'done').length / totalFrames) * 100) : 0}%`}
+            {decoding ? 'DECODING...' : exporting ? 'EXPORTING...' : `${currentFrameIndex + 1} / ${totalFrames} | R: ${totalFrames > 0 ? Math.round((frameStates.filter((s) => s === 'done').length / totalFrames) * 100) : 0}%`}
           </span>
 
           <div className={styles['zoom-controls']}>

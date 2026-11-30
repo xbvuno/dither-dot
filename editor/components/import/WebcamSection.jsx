@@ -5,8 +5,7 @@ import Button from '../ui/Button';
 import ControlSection, { ControlGroup } from '../ui/ControlSection';
 import useWebcamStore from '../../stores/media/webcamStore';
 import {
-  compositeWithWatermark,
-  getExportCanvasOrThrow,
+  snapshotOutputCanvas,
   saveCanvasAsPng,
   copyCanvasToClipboard,
 } from '../../utils/importUtils';
@@ -38,7 +37,8 @@ export default function WebcamSection() {
 
   const withOutputCanvas = async (action) => {
     try {
-      const canvas = await compositeWithWatermark(getExportCanvasOrThrow());
+      if (!useWebcamStore.getState().frameReady) throw new Error('The camera is not ready yet.');
+      const canvas = snapshotOutputCanvas();
       await action(canvas);
       setStatus(null);
     } catch (cameraError) {

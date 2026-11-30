@@ -54,9 +54,6 @@ export default function ImportStudio() {
 
   const frames = useGifStore((s) => s.frames);
   const currentFrameIndex = useGifStore((s) => s.currentFrameIndex);
-  const playing = useGifStore((s) => s.playing);
-  const frameStates = useGifStore((s) => s.frameStates);
-  const setCurrentFrameIndex = useGifStore((s) => s.setCurrentFrameIndex);
   const setPlaying = useGifStore((s) => s.setPlaying);
 
   const webcamActive = useWebcamStore((s) => s.active);
@@ -115,29 +112,6 @@ export default function ImportStudio() {
       setPlaying(wasPlaying);
     };
   }, [frames.length, setPlaying]);
-
-  const isCurrentFrameDone = frameStates[currentFrameIndex] === 'done';
-
-  // GIF playback animation loop in Import view
-  useEffect(() => {
-    if (!playing || frames.length <= 1) return;
-    if (!isCurrentFrameDone) return;
-
-    const nextIndex = (currentFrameIndex + 1) % frames.length;
-    if (!frames[nextIndex]) {
-      setPlaying(false);
-      return;
-    }
-
-    const activeFrameDelay = frames[currentFrameIndex]?.delay;
-    const delay = Math.max(20, Number(activeFrameDelay) || 100);
-
-    const timer = window.setTimeout(() => {
-      setCurrentFrameIndex(nextIndex);
-    }, delay);
-
-    return () => window.clearTimeout(timer);
-  }, [currentFrameIndex, isCurrentFrameDone, frames, playing, setCurrentFrameIndex, setPlaying]);
 
   // Resize column 1 handler
   useEffect(() => {

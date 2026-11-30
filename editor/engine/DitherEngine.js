@@ -102,6 +102,7 @@ class DitherEngine {
     
     this.idleRenderTimer = null;
     this.idleGeneration = 0;
+    this.priorityFrameIndex = null;
     this.latestForegroundRequestId = 0;
     this.frameSourceCanvas = null;
     this.frameSourceCtx = null;
@@ -1904,7 +1905,9 @@ const action = this.debugEnabled ? "disable" : "enable";
     }
 
     const totalFrames = gifState.frames.length;
-    const currentActiveIndex = Math.max(0, Math.min(totalFrames - 1, Number(gifState.currentFrameIndex) || 0));
+    // An export waiting on a frame goes first; otherwise start from the visible frame.
+    const startIndex = Number.isInteger(this.priorityFrameIndex) ? this.priorityFrameIndex : gifState.currentFrameIndex;
+    const currentActiveIndex = Math.max(0, Math.min(totalFrames - 1, Number(startIndex) || 0));
     let pendingIndex = -1;
 
     for (let offset = 0; offset < totalFrames; offset++) {
@@ -1919,7 +1922,10 @@ const action = this.debugEnabled ? "disable" : "enable";
       return;
     }
 
-    const scheduleFn = typeof requestIdleCallback === 'function' ? requestIdleCallback : (cb) => setTimeout(cb, 40);
+    // The timeout keeps background renders (and exports) moving on a busy main thread.
+    const scheduleFn = typeof requestIdleCallback === 'function'
+      ? (cb) => requestIdleCallback(cb, { timeout: 250 })
+      : (cb) => setTimeout(cb, 40);
     this.idleRenderTimer = scheduleFn(() => {
       this.idleRenderTimer = null;
       void this.runIdleFrameRender(pendingIndex);
@@ -2002,6 +2008,94 @@ const action = this.debugEnabled ? "disable" : "enable";
       this.error('Worker', 'Failed to dispatch idle frame job: %o', error);
       this.releaseJob(job.id, { revertFrame: true });
     }
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Export API: read rendered frames without touching the visible frame.      */
+  /* ------------------------------------------------------------------------ */
+
+  /**
+   * Resolves with the cached render of a GIF frame ({ width, height, pixels }),
+   * asking the background renderer to do that frame next if it is not ready.
+   * Rejects if the frame disappears, the signal aborts or the timeout expires.
+   */
+  waitForRenderedFrame(frameIndex, { signal, timeoutMs = 30000 } = {}) {
+    return new Promise((resolve, reject) => {
+      const frame = useGifStore.getState().frames?.[frameIndex];
+      if (!frame) {
+        reject(new Error(`Frame ${frameIndex + 1} does not exist.`));
+        return;
+      }
+
+      let settled = false;
+      let unsubscribe = null;
+      let timer = null;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        unsubscribe?.();
+        if (timer !== null) clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+        if (this.priorityFrameIndex === frameIndex) this.priorityFrameIndex = null;
+        fn(value);
+      };
+      const onAbort = () => finish(reject, signal.reason || new DOMException('Export cancelled.', 'AbortError'));
+
+      const check = (state) => {
+        const index = state.frames?.[frameIndex] === frame ? frameIndex : state.frames?.indexOf(frame) ?? -1;
+        if (index < 0) {
+          finish(reject, new Error('The frames changed while exporting.'));
+          return;
+        }
+        if (state.frameStates?.[index] !== 'done') return;
+        const cached = (frame.originId && state.renderedFrames?.[frame.originId]) || state.renderedFrames?.[index];
+        if (cached?.pixels?.length) {
+          finish(resolve, cached);
+          return;
+        }
+        // Marked done without pixels (e.g. thumbnail-only update): render it again.
+        useGifStore.setState((current) => ({
+          frameStates: current.frameStates.map((st, idx) => (idx === index ? 'pending' : st)),
+        }));
+        this.scheduleIdleFrameRender();
+      };
+
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener('abort', onAbort, { once: true });
+      check(useGifStore.getState());
+      if (settled) return;
+
+      unsubscribe = useGifStore.subscribe(check);
+      timer = setTimeout(() => {
+        finish(reject, new Error(`Frame ${frameIndex + 1} did not finish rendering in time.`));
+      }, timeoutMs);
+
+      this.priorityFrameIndex = frameIndex;
+      this.scheduleIdleFrameRender();
+    });
+  }
+
+  /**
+   * Draws a rendered frame as it appears in the viewer (watermark included)
+   * onto a new canvas.
+   */
+  composeExportFrame(cachedFrame) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, cachedFrame.width);
+    canvas.height = Math.max(1, cachedFrame.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Canvas 2D context is unavailable.');
+    const pixels = cachedFrame.pixels instanceof Uint8ClampedArray
+      ? cachedFrame.pixels
+      : new Uint8ClampedArray(cachedFrame.pixels);
+    ctx.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+    if (this.watermarkEnabled) {
+      this.watermarkRenderer.drawToContext(ctx, canvas.width, canvas.height);
+    }
+    return canvas;
   }
 
   markGifFramesPending() {

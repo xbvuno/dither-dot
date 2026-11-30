@@ -15,6 +15,8 @@ const DEFAULT_GIF_STATE = {
   zoom: 1,
   exporting: false,
   clipboardFrames: [],
+  /** Bumped whenever every rendered frame becomes stale (new frames, new settings). */
+  renderGeneration: 0,
 };
 
 const clampFrameIndex = (index, max) => {
@@ -48,7 +50,20 @@ let instanceIdCounter = 0;
 export const createOriginId = () => `orig_${Date.now().toString(36)}_${(++originIdCounter).toString(36)}`;
 export const createInstanceId = () => `tl_${Date.now().toString(36)}_${(++instanceIdCounter).toString(36)}`;
 
-const useGifStore = create((set) => ({
+// Monotonic across clearFrames(), so an old generation can never match a new source.
+let renderGenerationCounter = 0;
+const nextRenderGeneration = () => ++renderGenerationCounter;
+
+/**
+ * Wraps a frame-editing action so it does nothing while a GIF export is
+ * reading the frames: the export must see the same frames from start to end.
+ */
+const unlessExporting = (get, action) => (...args) => {
+  if (get().exporting) return;
+  action(...args);
+};
+
+const useGifStore = create((set, get) => ({
   ...DEFAULT_GIF_STATE,
 
   setFrames: (frames, loopCount = 0, options = {}) => {
@@ -75,11 +90,12 @@ const useGifStore = create((set) => ({
       renderedFrames: {},
       thumbnailsEnabled,
       loopCount: Number.isFinite(loopCount) ? loopCount : 0,
+      renderGeneration: nextRenderGeneration(),
     });
   },
 
   clearFrames: () => {
-    set({ ...DEFAULT_GIF_STATE });
+    set({ ...DEFAULT_GIF_STATE, renderGeneration: nextRenderGeneration() });
   },
 
   setExporting: (exporting) => {
@@ -124,7 +140,12 @@ const useGifStore = create((set) => ({
     set({ thumbnailsEnabled: Boolean(enabled) });
   },
 
-  setPlaybackDelay: (delay) => {
+  /**
+   * Sets the delay of the selected frames (or the current one). playbackDelay
+   * always mirrors the current frame, so editing frames that do not include
+   * the current one leaves it unchanged.
+   */
+  setPlaybackDelay: unlessExporting(get, (delay) => {
     set((state) => {
       const nextDelay = clampDelay(delay);
       if (state.frames.length <= 0) {
@@ -136,22 +157,23 @@ const useGifStore = create((set) => ({
         : [state.currentFrameIndex];
 
       const targetsSet = new Set(targetIndices.map((i) => clampFrameIndex(i, state.frames.length)));
+      let changed = false;
       const nextFrames = state.frames.map((frame, idx) => {
-        if (targetsSet.has(idx)) {
-          return {
-            ...frame,
-            delay: nextDelay,
-          };
+        if (targetsSet.has(idx) && frame.delay !== nextDelay) {
+          changed = true;
+          return { ...frame, delay: nextDelay };
         }
         return frame;
       });
+      if (!changed) return state;
 
+      const currentIndex = clampFrameIndex(state.currentFrameIndex, nextFrames.length);
       return {
         frames: nextFrames,
-        playbackDelay: nextDelay,
+        playbackDelay: clampDelay(nextFrames[currentIndex]?.delay),
       };
     });
-  },
+  }),
 
   markFrameRendering: (indexOrOrigin) => {
     set((state) => {
@@ -240,10 +262,11 @@ const useGifStore = create((set) => ({
       frameStates: state.frames.map(() => 'pending'),
       renderedThumbnails: {},
       renderedFrames: {},
+      renderGeneration: nextRenderGeneration(),
     }));
   },
 
-  duplicateFrames: (indices) => {
+  duplicateFrames: unlessExporting(get, (indices) => {
     set((state) => {
       if (!state.frames.length) return state;
       const targets = (Array.isArray(indices) ? indices : [indices])
@@ -306,9 +329,9 @@ const useGifStore = create((set) => ({
         selectedFrameIndices: newSelected,
       };
     });
-  },
+  }),
 
-  deleteFrames: (indices) => {
+  deleteFrames: unlessExporting(get, (indices) => {
     set((state) => {
       if (state.frames.length <= 1) return state;
       const targetSet = new Set(
@@ -389,7 +412,7 @@ const useGifStore = create((set) => ({
         selectedFrameIndices: [safeCurrentIndex],
       };
     });
-  },
+  }),
 
   copyFrames: (indices) => {
     set((state) => {
@@ -415,7 +438,7 @@ const useGifStore = create((set) => ({
     });
   },
 
-  cutFrames: (indices) => {
+  cutFrames: unlessExporting(get, (indices) => {
     const state = useGifStore.getState();
     const targetIndices = (Array.isArray(indices) ? indices : [indices])
       .map((i) => clampFrameIndex(i, state.frames.length))
@@ -437,9 +460,9 @@ const useGifStore = create((set) => ({
 
     useGifStore.setState({ clipboardFrames: clipboard });
     state.deleteFrames(targetIndices);
-  },
+  }),
 
-  pasteFrames: (targetIndex, position = 'after') => {
+  pasteFrames: unlessExporting(get, (targetIndex, position = 'after') => {
     set((state) => {
       if (!state.clipboardFrames || state.clipboardFrames.length === 0) return state;
 
@@ -497,7 +520,7 @@ const useGifStore = create((set) => ({
         selectedFrameIndices: newSelected,
       };
     });
-  },
+  }),
 }));
 
 export default useGifStore;
