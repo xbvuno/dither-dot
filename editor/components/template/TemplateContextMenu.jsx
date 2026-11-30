@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Copy, Clipboard } from 'lucide-react';
 import { notify } from '../../stores/ui/popupStore';
 import { copyTextToClipboard } from '../../utils/importUtils';
+import { useShortcutLayer } from '../../hooks/useShortcut';
 import styles from './TemplateContextMenu.module.css';
 
 export default function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
@@ -19,24 +20,22 @@ export default function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplat
     });
   }, [x, y]);
 
+  // Captures the keyboard while open: Escape closes it, other shortcuts are blocked.
+  useShortcutLayer(true, onClose);
+
   useEffect(() => {
     const handleClose = () => onClose();
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
 
     window.addEventListener('click', handleClose);
     window.addEventListener('contextmenu', handleClose);
     window.addEventListener('scroll', handleClose, true);
     window.addEventListener('resize', handleClose);
-    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       window.removeEventListener('click', handleClose);
       window.removeEventListener('contextmenu', handleClose);
       window.removeEventListener('scroll', handleClose, true);
       window.removeEventListener('resize', handleClose);
-      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose]);
 

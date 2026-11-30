@@ -38,6 +38,8 @@ import zoomStyles from '../components/canvas/ZoomableDiv.module.css';
 import importStudioStyles from '../components/import/ImportStudio.module.css';
 import Button from '../components/ui/Button';
 import ErrorBoundary from '../components/ui/ErrorBoundary';
+import useShortcut from '../hooks/useShortcut';
+import { SCOPE } from '../services/shortcuts';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -109,67 +111,28 @@ export default function EditorPage() {
     };
   }, [sourceName]);
 
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      const target = e.target;
-      const tagName = target?.tagName?.toUpperCase();
-      if (
-        tagName === 'INPUT' ||
-        tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
+  // Global shortcuts. 1..N: switch page. E: toggle export. Hold C: preview the original.
+  useShortcut(
+    SCOPE.GLOBAL,
+    MAIN_NAV_ITEMS.map((_, i) => String(i + 1)),
+    (e) => setPage(MAIN_NAV_ITEMS[parseInt(e.key, 10) - 1].id),
+    { anyModifiers: true }
+  );
 
-      const keyNum = parseInt(e.key, 10);
-      if (!isNaN(keyNum)) {
-        if (keyNum >= 1 && keyNum <= MAIN_NAV_ITEMS.length) {
-          e.preventDefault();
-          setPage(MAIN_NAV_ITEMS[keyNum - 1].id);
-          return;
-        }
-      }
+  useShortcut(SCOPE.GLOBAL, 'e', (e) => {
+    if (e.repeat) return false;
+    toggleExportOpen();
+  }, { anyModifiers: true });
 
-      if (e.key === 'e' || e.key === 'E') {
-        if (!e.repeat) {
-          e.preventDefault();
-          toggleExportOpen();
-          return;
-        }
-      }
+  useShortcut(SCOPE.GLOBAL, 'c', (e) => {
+    if (e.repeat) return false;
+    useViewStore.getState().setPreviewingOriginal(true);
+  }, { preventDefault: false });
 
-      if (e.key === 'c' || e.key === 'C') {
-        if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          useViewStore.getState().setPreviewingOriginal(true);
-        }
-      }
-    };
-
-    const handleKeyUp = (e) => {
-      const target = e.target;
-      const tagName = target?.tagName?.toUpperCase();
-      if (
-        tagName === 'INPUT' ||
-        tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
-
-      if (e.key === 'c' || e.key === 'C') {
-        useViewStore.getState().setPreviewingOriginal(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, [setPage, toggleExportOpen]);
+  // The release always ends the preview, even if a dialog opened meanwhile.
+  useShortcut(SCOPE.GLOBAL, 'c', () => {
+    useViewStore.getState().setPreviewingOriginal(false);
+  }, { event: 'keyup', anyModifiers: true, ignoreModal: true, preventDefault: false });
 
   useEffect(() => {
     currentPageRef.current = currentPage;

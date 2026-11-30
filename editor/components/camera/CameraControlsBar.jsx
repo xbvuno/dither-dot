@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Aperture, Zap } from 'lucide-react';
 import useWebcamStore from '../../stores/media/webcamStore';
 import { snapshotOutputCanvas } from '../../utils/importUtils';
@@ -8,6 +8,8 @@ import snapSound from '../../assets/sounds/snap.mp3';
 import Button from '../ui/Button';
 import { ControlLabel } from '../ui/ControlSection';
 import styles from './CameraControlsBar.module.css';
+import useShortcut from '../../hooks/useShortcut';
+import { SCOPE, PRIORITY_OVER_FOCUS } from '../../services/shortcuts';
 
 export default function CameraControlsBar() {
   const active = useWebcamStore((s) => s.active);
@@ -63,28 +65,11 @@ export default function CameraControlsBar() {
     }
   }, [capturing, addShoot]);
 
-  useEffect(() => {
-    if (!active) return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === ' ' || event.code === 'Space') {
-        const activeEl = document.activeElement;
-        const isInput = activeEl && (
-          activeEl.tagName === 'INPUT' ||
-          activeEl.tagName === 'TEXTAREA' ||
-          activeEl.isContentEditable
-        );
-
-        if (!isInput) {
-          event.preventDefault();
-          handleTakeShoot();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [active, handleTakeShoot]);
+  // Space snaps while the webcam is active. It outranks the timeline (even a
+  // focused one), which otherwise uses Space for play / pause.
+  useShortcut(SCOPE.CAMERA, 'space', () => {
+    handleTakeShoot();
+  }, { enabled: active, anyModifiers: true, priority: PRIORITY_OVER_FOCUS });
 
   if (!active) return null;
 
