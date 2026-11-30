@@ -11,8 +11,6 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-family: var(--font-mono);
-  box-sizing: border-box;
   animation: ctx-fade 0.08s ease-out;
 }
 
@@ -35,16 +33,13 @@
   background: transparent;
   border: none;
   color: var(--color-text-subtle);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--text-sm);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
   text-align: left;
   width: 100%;
-  box-sizing: border-box;
 }
 
 .item:hover,

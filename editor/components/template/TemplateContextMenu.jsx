@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Copy, Clipboard } from 'lucide-react';
 import { notify } from '../../stores/ui/popupStore';
+import { copyTextToClipboard } from '../../utils/importUtils';
 import styles from './TemplateContextMenu.module.css';
 
 export default function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
@@ -44,7 +45,7 @@ export default function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplat
     onClose();
     try {
       const jsonString = JSON.stringify(tpl, null, 2);
-      await navigator.clipboard.writeText(jsonString);
+      await copyTextToClipboard(jsonString);
       notify('TEMPLATE JSON COPIED', 'success');
     } catch (err) {
       console.error('[COPY TEMPLATE JSON ERROR]', err);

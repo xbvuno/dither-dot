@@ -3,26 +3,23 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface);
+  border: 1px solid transparent;
+  background: var(--input-surface);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
   padding: 0;
   text-align: left;
-  font-family: var(--font-mono);
-  box-sizing: border-box;
   overflow: hidden;
 }
 
 .card:hover {
-  border-color: var(--color-border-hover);
-  background: var(--color-surface-hover);
+  border-color: var(--btn-border-hover);
+  background: var(--btn-bg-hover);
 }
 
 .card.selected {
-  border-color: var(--color-text);
-  box-shadow: 0 0 0 1px var(--color-text);
-  background: var(--color-bg-subtle-hover);
+  border-color: transparent;
+  background: var(--btn-bg-active);
 }
 
 .wrap {
@@ -33,15 +30,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-bottom: 1px solid var(--color-border-subtle);
-  --checkerboard-color-1: #101010;
-  --checkerboard-color-2: #1d1d1d;
   background-color: var(--checkerboard-color-1);
-  background-image:
-    linear-gradient(45deg, var(--checkerboard-color-2) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--checkerboard-color-2) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--checkerboard-color-2) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--checkerboard-color-2) 75%);
+  background-image: var(--checkerboard-image);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
@@ -62,17 +52,14 @@
 }
 
 .bottom {
-  padding: 6px 8px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  background-color: var(--color-surface);
-  box-sizing: border-box;
+  gap: var(--space-1);
 }
 
 .name {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--text-sm);
   letter-spacing: 0.04em;
   white-space: nowrap;
   overflow: hidden;
@@ -84,8 +71,7 @@
 }
 
 .author {
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
   white-space: nowrap;
@@ -93,4 +79,17 @@
   text-overflow: ellipsis;
   min-width: 0;
   line-height: 1.2;
+}
+
+.card.selected .name,
+.card.selected .author {
+  font-weight: 400;
+}
+
+.card.selected .name {
+  color: var(--btn-color-active);
+}
+
+.card.selected .author {
+  color: color-mix(in srgb, var(--btn-color-active) 72%, transparent);
 }
