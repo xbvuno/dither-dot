@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useShortcutLayer } from '../../hooks/useShortcut';
 import styles from './Modal.module.css';
 
 /**
@@ -18,17 +18,8 @@ export default function Modal({
   children,
   ...rest
 }) {
-  useEffect(() => {
-    if (!isOpen || !onClose) return;
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  // Captures the keyboard while open: Escape closes it, other shortcuts are blocked.
+  useShortcutLayer(isOpen, onClose);
 
   if (!isOpen) return null;
 

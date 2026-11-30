@@ -31,6 +31,8 @@ import TemplateCard from '../template/TemplateCard';
 import OriginalMediaPreview from '../canvas/OriginalMediaPreview';
 import Button from '../ui/Button';
 import ControlSection, { ControlLabel } from '../ui/ControlSection';
+import useShortcut, { useShortcutLayer } from '../../hooks/useShortcut';
+import { SCOPE } from '../../services/shortcuts';
 import styles from './ImportStudio.module.css';
 import zoomableStyles from '../canvas/ZoomableDiv.module.css';
 
@@ -229,45 +231,32 @@ export default function ImportStudio() {
     if (files.length) await importFiles(files);
   };
 
-  const handlePaste = useCallback(
-    async (event) => {
-      const clipboardData = event.clipboardData;
-      if (!clipboardData) return;
+  // Paste an image from the clipboard. Returns false (not handled) when the
+  // clipboard holds no image, so other paste targets can take the event.
+  const handlePaste = (event) => {
+    const clipboardData = event.clipboardData;
+    if (!clipboardData) return false;
 
-      const item = Array.from(clipboardData.items || []).find((entry) => entry.type.startsWith('image/'));
-      if (item) {
-        event.preventDefault();
-        const blob = item.getAsFile();
-        if (blob) {
-          await importFiles([blob]);
-          return;
-        }
-      }
+    const item = Array.from(clipboardData.items || []).find((entry) => entry.type.startsWith('image/'));
+    const blob = item?.getAsFile();
+    if (blob) {
+      importFiles([blob]);
+      return true;
+    }
 
-      const files = Array.from(clipboardData.files || []).filter((f) => f.type.startsWith('image/'));
-      if (files.length > 0) {
-        event.preventDefault();
-        await importFiles(files);
-      }
-    },
-    [importFiles]
-  );
+    const files = Array.from(clipboardData.files || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length > 0) {
+      importFiles(files);
+      return true;
+    }
+    // An image item without a file: still ours, nothing to import.
+    return item ? true : false;
+  };
 
-  useEffect(() => {
-    const onGlobalPaste = (event) => {
-      // Dialogs own the keyboard while they are open.
-      if (pendingImport || pendingVideo) return;
-      const target = event.target;
-      const isInput = target instanceof HTMLInputElement && target.type === 'text';
-      const isTextarea = target instanceof HTMLTextAreaElement;
-      if (isInput || isTextarea) return;
-
-      handlePaste(event);
-    };
-
-    window.addEventListener('paste', onGlobalPaste);
-    return () => window.removeEventListener('paste', onGlobalPaste);
-  }, [handlePaste, pendingImport, pendingVideo]);
+  // The import page owns paste while it is open; its dialogs own the keyboard.
+  useShortcut(SCOPE.IMPORT, 'paste', handlePaste, { enabled: !pendingImport && !pendingVideo });
+  // The video dialog is not a Modal: open a layer so it captures shortcuts too.
+  useShortcutLayer(Boolean(pendingVideo));
 
   const importFromClipboardButton = async () => {
     if (!navigator.clipboard?.read) {

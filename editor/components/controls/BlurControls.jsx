@@ -1,9 +1,10 @@
 import Toggle from "../ui/Toggle";
 import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import ParamSlider from "./ParamSlider";
-import useParamsStore, { BLUR_CONTROLS } from "../../stores/data/paramsStore";
+import { paramPinIds } from "./sliderBindings";
+import useParamsStore from "../../stores/data/paramsStore";
 
-const BLUR_ENTRIES = Object.entries(BLUR_CONTROLS);
+const BLUR_PIN_IDS = paramPinIds('blur');
 
 export default function BlurControls({ showLabel = true }) {
   const blurEnabled = useParamsStore((s) => s.blurEnabled);
@@ -20,14 +21,8 @@ export default function BlurControls({ showLabel = true }) {
         />
       </ControlRow>
 
-      {BLUR_ENTRIES.map(([key, cfg]) => (
-        <ParamSlider
-          key={key}
-          controlKey={key}
-          config={cfg}
-          pinCategory="blur"
-          disabled={!blurEnabled}
-        />
+      {BLUR_PIN_IDS.map((pinId) => (
+        <ParamSlider key={pinId} pinId={pinId} />
       ))}
     </ControlSection>
   );

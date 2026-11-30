@@ -9,7 +9,7 @@ import usePerformanceStore from "../../stores/engine/performanceStore";
 import useParamsStore from "../../stores/data/paramsStore";
 import useWebcamStore from "../../stores/media/webcamStore";
 import usePaletteStore from "../../stores/data/paletteStore";
-import { getRenderSnapshot, subscribeRenderSnapshot } from "../../utils/canvasRegistry";
+import { useRenderSnapshot } from "../../utils/canvasRegistry";
 import PipelineTimingTooltip from "../analytics/PipelineTimingTooltip";
 
 function formatMs(value) {
@@ -62,8 +62,9 @@ export default function Footer() {
   const colorCount = usePaletteStore(s => s.colorCount);
   const activePaletteCount = (colors || []).filter(c => !c.hidden).slice(0, Math.max(2, Math.min(64, Number(colorCount) || 2))).length;
 
-  const [uniqueColors, setUniqueColors] = useState(() => getRenderSnapshot().uniqueColors ?? 0);
-  const [originalUniqueColors, setOriginalUniqueColors] = useState(() => getRenderSnapshot().originalUniqueColors ?? 0);
+  const renderSnapshot = useRenderSnapshot();
+  const uniqueColors = renderSnapshot?.uniqueColors ?? 0;
+  const originalUniqueColors = renderSnapshot?.originalUniqueColors ?? 0;
   const [showTimingTooltip, setShowTimingTooltip] = useState(false);
   const [tooltipPosition, setTooltipPosition] = useState({});
   const timingRef = useRef(null);
@@ -81,13 +82,6 @@ export default function Footer() {
       queueMicrotask(() => setLastTotalTime(timing.pipelineTotal));
     }
   }, [timing.pipelineTotal]);
-
-  useEffect(() => {
-    return subscribeRenderSnapshot((snapshot) => {
-      setUniqueColors(snapshot?.uniqueColors ?? 0);
-      setOriginalUniqueColors(snapshot?.originalUniqueColors ?? 0);
-    });
-  }, []);
 
   const updateTooltipPosition = () => {
     const aside = document.querySelector('aside');

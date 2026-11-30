@@ -1,0 +1,14 @@
+# Store text with LF in the repository; checkouts follow core.autocrlf.
+* text=auto
+
+# Binary assets: never touched by line-ending conversion or diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.mp3 binary
+*.woff binary
+*.woff2 binary
+*.wasm binary
