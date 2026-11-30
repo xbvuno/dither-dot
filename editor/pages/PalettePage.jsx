@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { X, Plus, Upload, Download } from 'lucide-react';
-import usePaletteStore, { EXTRACT_METHOD } from '../stores/data/paletteStore';
+import usePaletteStore, { EXTRACT_METHOD, SAMPLE_FRAME_MODE } from '../stores/data/paletteStore';
+import useGifStore from '../stores/media/gifStore';
 import { getHexTextStyle } from '../utils/colorConversions';
 import SliderBundle from '../components/ui/SliderBundle';
 import ToggleGroup from '../components/ui/ToggleGroup';
@@ -54,10 +55,20 @@ const GENERATED_METHODS = [
   { value: EXTRACT_METHOD.KMEANS, label: 'K-MEANS' },
 ];
 
+const SAMPLE_FRAME_OPTIONS = [
+  { value: SAMPLE_FRAME_MODE.CURRENT, label: 'CURRENT FRAME' },
+  { value: SAMPLE_FRAME_MODE.SELECTED, label: 'SELECTED FRAMES' },
+];
+
 function PaletteTypeAndMethodSection() {
   const method = usePaletteStore(s => s.method);
   const setMethod = usePaletteStore(s => s.setMethod);
+  const sampleFrameMode = usePaletteStore(s => s.sampleFrameMode) || SAMPLE_FRAME_MODE.CURRENT;
+  const setSampleFrameMode = usePaletteStore(s => s.setSampleFrameMode);
   const isCustom = method === EXTRACT_METHOD.CUSTOM;
+
+  const framesCount = useGifStore(s => s.frames.length);
+  const selectedCount = useGifStore(s => s.selectedFrameIndices?.length || 0);
 
   const handleSelectType = (targetType) => {
     if (targetType === 'custom') {
@@ -86,14 +97,33 @@ function PaletteTypeAndMethodSection() {
       </ControlSection>
 
       {!isCustom && (
-        <ControlSection label="METHOD">
-          <ToggleGroup
-            options={GENERATED_METHODS}
-            value={method}
-            onChange={setMethod}
-            ariaLabel="Palette generation method"
-          />
-        </ControlSection>
+        <>
+          <ControlSection label="METHOD">
+            <ToggleGroup
+              options={GENERATED_METHODS}
+              value={method}
+              onChange={setMethod}
+              ariaLabel="Palette generation method"
+            />
+          </ControlSection>
+
+          <ControlSection>
+            <ControlRow>
+              <ControlLabel>SAMPLE FRAME</ControlLabel>
+              {sampleFrameMode === SAMPLE_FRAME_MODE.SELECTED && framesCount > 1 && (
+                <span style={{ fontSize: 'var(--text-xs)', opacity: 0.65, letterSpacing: '0.04em' }}>
+                  {selectedCount > 0 ? `${selectedCount} SELECTED` : 'ALL FRAMES'}
+                </span>
+              )}
+            </ControlRow>
+            <ToggleGroup
+              options={SAMPLE_FRAME_OPTIONS}
+              value={sampleFrameMode}
+              onChange={setSampleFrameMode}
+              ariaLabel="Palette sample frame mode"
+            />
+          </ControlSection>
+        </>
       )}
     </>
   );

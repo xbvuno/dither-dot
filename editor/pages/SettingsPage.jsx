@@ -8,21 +8,27 @@ import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../compo
 import CoreSettingsToggles from '../components/controls/CoreSettingsToggles';
 import useAccordion from '../hooks/useAccordion';
 import useViewStore from '../stores/ui/viewStore';
+import useParamsStore from '../stores/data/paramsStore';
 
 export default function SettingsPage() {
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-settings', {
     settings: true,
+    ui: true,
+    engine: true,
     splitView: true,
     storage: false,
-    about: true,
   });
 
   const splitView = useViewStore((s) => s.splitView);
   const setSplitView = useViewStore((s) => s.setSplitView);
   const splitDirection = useViewStore((s) => s.splitDirection || 'vertical');
   const setSplitDirection = useViewStore((s) => s.setSplitDirection);
-  const splitFirstView = useViewStore((s) => s.splitFirstView || 'post_process');
+  const splitFirstView = useViewStore((s) => s.splitFirstView || 'pre_dithering');
   const setSplitFirstView = useViewStore((s) => s.setSplitFirstView);
+  const gifThumbnails = useViewStore((s) => s.gifThumbnails ?? true);
+  const setGifThumbnails = useViewStore((s) => s.setGifThumbnails);
+  const histogramEnabled = useParamsStore((s) => s.histogramEnabled ?? true);
+  const setHistogramEnabled = useParamsStore((s) => s.setHistogramEnabled);
 
   const handleClearCache = () => {
     if (window.confirm('Reset all saved settings and reload DITHER-DOT?')) {
@@ -38,14 +44,74 @@ export default function SettingsPage() {
 
   return (
     <div>
-      {/* 1. CORE SETTINGS (From original Import section) */}
+      {/* 1. SETTINGS (GENERAL & ABOUT INFO) */}
       <MacroSection
         title="SETTINGS"
         collapsible
-        isOpen={openSections.settings}
+        isOpen={openSections.settings ?? true}
         onToggle={() => toggleSection('settings')}
       >
+        <ControlSection>
+          <ControlLabel>
+            DITHER-DOT v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.4'}
+          </ControlLabel>
+
+          <ControlGroup>
+            <Button
+              href="https://ko-fi.com/xbvuno"
+              target="_blank"
+              rel="noopener noreferrer"
+              hasIcon
+              style={{ textDecoration: 'none' }}
+            >
+              <Heart size={13} />
+              SUPPORT ON KO-FI
+            </Button>
+
+            <Button
+              href="https://github.com/xbvuno/dither-dot"
+              target="_blank"
+              rel="noopener noreferrer"
+              hasIcon
+              style={{ textDecoration: 'none' }}
+            >
+              <Cat size={13} />
+              SOURCE CODE (GITHUB)
+            </Button>
+          </ControlGroup>
+        </ControlSection>
+      </MacroSection>
+
+      {/* 2. UI & ENGINE SETTINGS */}
+      <MacroSection
+        title="UI & ENGINE"
+        collapsible
+        isOpen={openSections.ui ?? true}
+        onToggle={() => toggleSection('ui')}
+      >
         <CoreSettingsToggles showScrollbars />
+
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>GIF THUMBNAILS</ControlLabel>
+            <Toggle
+              value={gifThumbnails}
+              onChange={setGifThumbnails}
+              ariaLabel="GIF thumbnails"
+            />
+          </ControlRow>
+        </ControlSection>
+
+        <ControlSection>
+          <ControlRow>
+            <ControlLabel>HISTOGRAM</ControlLabel>
+            <Toggle
+              value={histogramEnabled}
+              onChange={setHistogramEnabled}
+              ariaLabel="Histogram display and computation"
+            />
+          </ControlRow>
+        </ControlSection>
       </MacroSection>
 
       {/* 2. SPLIT VIEW SETTINGS */}
@@ -88,7 +154,7 @@ export default function SettingsPage() {
             <ToggleGroup
               options={[
                 { value: 'original', label: 'ORIGINAL' },
-                { value: 'post_process', label: 'POST P.' },
+                { value: 'pre_dithering', label: 'PRE DITH.' },
               ]}
               value={splitFirstView}
               onChange={setSplitFirstView}
@@ -121,49 +187,6 @@ export default function SettingsPage() {
               RESET PREFERENCES
             </Button>
           </ControlRow>
-        </ControlSection>
-      </MacroSection>
-
-      {/* 3. ABOUT & SUPPORT */}
-      <MacroSection
-        title="ABOUT"
-        collapsible
-        isOpen={openSections.about}
-        onToggle={() => toggleSection('about')}
-      >
-        <ControlSection>
-          <div>
-            <ControlLabel>
-              DITHER-DOT v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.4'}
-            </ControlLabel>
-            <p style={{ margin: 'var(--space-2) 0 0 0', lineHeight: 1.4, fontSize: 'var(--text-sm)', letterSpacing: '0.08em', color: 'var(--color-text-subtle)' }}>
-              A FAST, OPEN-SOURCE BROWSER DITHERING STUDIO FOR IMAGES AND GIFS — RUNNING ENTIRELY IN YOUR BROWSER WITH CLIENT-SIDE WEBGL SHADERS AND WEBASSEMBLY. 10+ ALGORITHMS, PALETTES &amp; WEBCAM SUPPORT.
-            </p>
-          </div>
-
-          <ControlGroup>
-            <Button
-              href="https://ko-fi.com/xbvuno"
-              target="_blank"
-              rel="noopener noreferrer"
-              hasIcon
-              style={{ textDecoration: 'none' }}
-            >
-              <Heart size={13} />
-              SUPPORT ON KO-FI
-            </Button>
-
-            <Button
-              href="https://github.com/xbvuno/dither-dot"
-              target="_blank"
-              rel="noopener noreferrer"
-              hasIcon
-              style={{ textDecoration: 'none' }}
-            >
-              <Cat size={13} />
-              SOURCE CODE (GITHUB)
-            </Button>
-          </ControlGroup>
         </ControlSection>
       </MacroSection>
     </div>

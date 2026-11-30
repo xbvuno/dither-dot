@@ -35,13 +35,16 @@ export default function AdjustmentsPage() {
     const isColorModified = useParamsStore(selectIsColorModified);
     const isNoiseModified = useParamsStore(selectIsNoiseModified);
     const isBlurModified = useParamsStore(selectIsBlurModified);
+    const histogramEnabled = useParamsStore((s) => s.histogramEnabled ?? true);
 
     return (
         <div>
             <MacroSection title="ADJUSTMENTS">
-                <ControlSection label="HISTOGRAM">
-                    <Histogram />
-                </ControlSection>
+                {histogramEnabled && (
+                    <ControlSection label="HISTOGRAM">
+                        <Histogram />
+                    </ControlSection>
+                )}
                 <ControlSection label="ACTIONS">
                     <ControlGroup>
                         <Button

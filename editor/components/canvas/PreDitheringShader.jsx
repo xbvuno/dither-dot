@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { getPaletteReference, subscribePaletteReference } from "../../utils/canvasRegistry";
 import styles from "./CanvasLayer.module.css";
 
-export default function PostProcessShader() {
+export default function PreDitheringShader() {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
   const hostRef = useRef(null);
