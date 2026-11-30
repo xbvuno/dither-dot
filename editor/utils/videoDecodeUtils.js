@@ -526,6 +526,8 @@ export async function getVideoMetadata(fileOrBlob) {
 
     let timeoutId = setTimeout(() => {
       cleanup();
+      URL.revokeObjectURL(url);
+      video.removeAttribute('src');
       reject(new Error('Timeout reading video metadata.'));
     }, 10000);
 
@@ -556,7 +558,11 @@ export async function getVideoMetadata(fileOrBlob) {
     video.src = url;
   });
 
-  const [meta, containerFps] = await Promise.all([videoMetaPromise, containerFpsPromise]);
+  const [meta, containerFps] = await Promise.all([
+    videoMetaPromise,
+    // A container we cannot parse must not discard valid metadata (and leak its URL).
+    containerFpsPromise.catch(() => null),
+  ]);
   return {
     ...meta,
     fps: containerFps || null,

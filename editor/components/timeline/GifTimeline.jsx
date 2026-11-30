@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import useGifStore from '../../stores/media/gifStore';
 import useViewStore from '../../stores/ui/viewStore';
+import useTaskStore, { TASK, hasTask, useHasTask } from '../../stores/ui/taskStore';
 
 const THUMB_WIDTH = 50;
 const THUMB_HEIGHT = 36;
@@ -87,7 +88,7 @@ export default function GifTimeline() {
   const renderedThumbnails = useGifStore((s) => s.renderedThumbnails);
   const gifThumbnails = useViewStore((s) => s.gifThumbnails);
   const thumbnailsEnabled = useGifStore((s) => s.thumbnailsEnabled) !== false && gifThumbnails !== false;
-  const decoding = useGifStore((s) => s.decoding);
+  const decoding = useHasTask(TASK.DECODE);
   const clipboardFrames = useGifStore((s) => s.clipboardFrames) || [];
 
   const setCurrentFrameIndex = useGifStore((s) => s.setCurrentFrameIndex);
@@ -503,7 +504,7 @@ export default function GifTimeline() {
       // Space: play / pause
       if ((e.key === ' ' || e.code === 'Space') && !isCtrlOrCmd && !e.altKey) {
         e.preventDefault();
-        if (state.decoding || totalFrames <= 1) return;
+        if (hasTask(useTaskStore.getState(), TASK.DECODE) || totalFrames <= 1) return;
         state.setPlaying(!state.playing);
         return;
       }

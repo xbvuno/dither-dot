@@ -37,6 +37,18 @@ export function createRandomItems(seeds = INITIAL_RANDOM_SEEDS) {
 
 const MAX_HISTORY_ITEMS = 20;
 
+/**
+ * Writes history to IndexedDB, but never before the stored history was
+ * loaded: an early write would replace the user's saved history with only
+ * the items imported in the first moments after startup.
+ */
+function persistHistory(get, nextHistory) {
+  if (!get().hasHydratedHistory) return;
+  saveGalleryHistoryToDb(nextHistory).catch((error) => {
+    console.warn('[gallery] Failed to save history:', error);
+  });
+}
+
 function normalizeHistoryEntry(entry) {
   if (!entry || typeof entry !== 'object') return null;
   const src = typeof entry.src === 'string' ? entry.src : '';
@@ -110,15 +122,31 @@ const useGalleryStore = create((set, get) => ({
   },
 
   hydrateHistory: async () => {
-    const storedHistory = await loadGalleryHistoryFromDb();
+    let storedHistory = [];
+    try {
+      storedHistory = await loadGalleryHistoryFromDb();
+    } catch (error) {
+      console.warn('[gallery] Failed to load history:', error);
+    }
     const normalized = Array.isArray(storedHistory)
       ? storedHistory.map(normalizeHistoryEntry).filter(Boolean)
       : [];
     const filtered = normalized.filter((entry) => !isPresetItem(entry.src, entry.name, entry.gifDataUrl));
-    set({
-      history: filtered.slice(0, MAX_HISTORY_ITEMS),
-      hasHydratedHistory: true,
-    });
+
+    // Items imported while the database was still loading come first and are
+    // merged with the stored ones instead of being overwritten by them.
+    const pending = get().history;
+    const pendingIds = new Set(pending.map((entry) => entry.id));
+    const pendingNames = new Set(pending.map((entry) => String(entry.name).toUpperCase()));
+    const merged = [
+      ...pending,
+      ...filtered.filter((entry) => !pendingIds.has(entry.id) && !pendingNames.has(String(entry.name).toUpperCase())),
+    ].slice(0, MAX_HISTORY_ITEMS);
+
+    set({ history: merged, hasHydratedHistory: true });
+    if (pending.length > 0) {
+      void saveGalleryHistoryToDb(merged);
+    }
   },
 
   pushHistory: (src, name) => {
@@ -136,7 +164,7 @@ const useGalleryStore = create((set, get) => ({
       nextHistory = [entry, ...deduped].slice(0, MAX_HISTORY_ITEMS);
       return { history: nextHistory };
     });
-    void saveGalleryHistoryToDb(nextHistory);
+    persistHistory(get, nextHistory);
   },
 
   pushGifHistory: (previewSrc, name, gifDataUrl) => {
@@ -158,7 +186,7 @@ const useGalleryStore = create((set, get) => ({
       nextHistory = [entry, ...deduped].slice(0, MAX_HISTORY_ITEMS);
       return { history: nextHistory };
     });
-    void saveGalleryHistoryToDb(nextHistory);
+    persistHistory(get, nextHistory);
   },
 
   removeHistoryItem: (id) => {
@@ -167,7 +195,7 @@ const useGalleryStore = create((set, get) => ({
       nextHistory = state.history.filter((entry) => entry.id !== id);
       return { history: nextHistory };
     });
-    void saveGalleryHistoryToDb(nextHistory);
+    persistHistory(get, nextHistory);
   },
 
   renameHistoryItem: (id, name) => {
@@ -178,7 +206,7 @@ const useGalleryStore = create((set, get) => ({
       );
       return { history: nextHistory };
     });
-    void saveGalleryHistoryToDb(nextHistory);
+    persistHistory(get, nextHistory);
   },
 
   clearHistory: () => {

@@ -10,6 +10,8 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import { notify } from '../stores/ui/popupStore';
+import { TASK, beginTask, endTask } from '../stores/ui/taskStore';
+import { resetToDefault as resetSourceToDefault } from '../services/mediaService';
 
 import {
   registerPaletteReference,
@@ -94,6 +96,7 @@ class DitherEngine {
     this.internalFrameSwap = false;
     this.lifecycleToken = 0;
     this.viewerLoadingTimer = null;
+    this.sourceLoadTaskId = null;
     this.previousColorParams = null;
     
     this.idleRenderTimer = null;
@@ -169,11 +172,14 @@ const action = this.debugEnabled ? "disable" : "enable";
     }
   }
 
+  /** Cancels the delayed "loading source" spinner and closes its task. */
   clearViewerLoadingTimer() {
     if (this.viewerLoadingTimer !== null) {
       window.clearTimeout(this.viewerLoadingTimer);
       this.viewerLoadingTimer = null;
     }
+    endTask(this.sourceLoadTaskId);
+    this.sourceLoadTaskId = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -334,7 +340,6 @@ const action = this.debugEnabled ? "disable" : "enable";
       }
 
       this.clearViewerLoadingTimer();
-      useImageStore.getState().setViewerLoading(false);
       useImageStore.getState().setEngineReady(true);
       return;
     }
@@ -352,11 +357,11 @@ const action = this.debugEnabled ? "disable" : "enable";
     const lifecycleToken = ++this.lifecycleToken;
     
     this.clearViewerLoadingTimer();
-    useImageStore.getState().setViewerLoading(false);
+    // Only show the source spinner if loading takes noticeably long.
     this.viewerLoadingTimer = window.setTimeout(() => {
       this.viewerLoadingTimer = null;
       if (this.lifecycleToken !== lifecycleToken || this.disposed) return;
-      useImageStore.getState().setViewerLoading(true);
+      this.sourceLoadTaskId = beginTask(TASK.SOURCE_LOAD, 'Loading source');
     }, VIEWER_LOADING_VISIBILITY_DELAY_MS);
 
     // Clean up previous worker and subscriptions if re-initializing with new source
@@ -479,17 +484,20 @@ const action = this.debugEnabled ? "disable" : "enable";
       this.queueProcessing(true);
       
       this.clearViewerLoadingTimer();
-      useImageStore.getState().setViewerLoading(false);
       useImageStore.getState().setEngineReady(true);
     } catch (error) {
       if (this.lifecycleToken === lifecycleToken && !this.disposed) {
         useProcessingStore.getState().setRenderProcessing(false);
         this.clearViewerLoadingTimer();
-        useImageStore.getState().setViewerLoading(false);
         useImageStore.getState().setEngineReady(true);
         this.setEngineState('ERROR');
         this.error('Pipeline', 'Error during initialization: %o', error);
         notify('Unable to load the selected image. Please try another file.', 'error');
+      }
+    } finally {
+      // Early returns (webcam failure, ...) must not leave the source spinner open.
+      if (this.lifecycleToken === lifecycleToken) {
+        this.clearViewerLoadingTimer();
       }
     }
   }
@@ -732,7 +740,7 @@ const action = this.debugEnabled ? "disable" : "enable";
           // stopping the webcam is usually a side effect of choosing a new source.
           Promise.resolve().then(() => {
             if (useImageStore.getState().sourceImg === WEBCAM_SOURCE) {
-              useImageStore.getState().resetToDefault();
+              resetSourceToDefault();
             }
           });
         }
@@ -842,7 +850,6 @@ const action = this.debugEnabled ? "disable" : "enable";
     registerRenderSnapshot({ uniqueColors: 0, originalUniqueColors: 0 });
 
     this.clearViewerLoadingTimer();
-    useImageStore.getState().setViewerLoading(false);
     useProcessingStore.getState().setRenderProcessing(false);
 
     // Reset references
@@ -883,7 +890,6 @@ const action = this.debugEnabled ? "disable" : "enable";
       this.processingVisibilityTimer = null;
     }
 
-    useImageStore.getState().setViewerLoading(false);
     this.setProcessingVisible(false);
   }
 

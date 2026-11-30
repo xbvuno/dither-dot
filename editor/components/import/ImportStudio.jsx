@@ -12,7 +12,9 @@ import {
 import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore, { GALLERY_PRESETS } from '../../stores/data/galleryStore';
 import useGifStore from '../../stores/media/gifStore';
-import useWebcamStore, { WEBCAM_SOURCE } from '../../stores/media/webcamStore';
+import useWebcamStore from '../../stores/media/webcamStore';
+import { TASK, useHasTask } from '../../stores/ui/taskStore';
+import * as mediaService from '../../services/mediaService';
 import useTemplateStore, { buildCurrentTemplate } from '../../stores/data/templateStore';
 import { TEMPLATES } from '../../constants/templates';
 import { notify } from '../../stores/ui/popupStore';
@@ -42,16 +44,11 @@ export default function ImportStudio() {
 
   const sourceImg = useImageStore((s) => s.sourceImg);
   const sourceName = useImageStore((s) => s.sourceName);
-  const viewerLoading = useImageStore((s) => s.viewerLoading);
-  const setViewerLoading = useImageStore((s) => s.setViewerLoading);
-  const setSourceFromBlob = useImageStore((s) => s.setSourceFromBlob);
-  const setSourceDirect = useImageStore((s) => s.setSourceDirect);
+  const viewerLoading = useHasTask(TASK.SOURCE_LOAD, TASK.IMPORT);
 
   const history = useGalleryStore((s) => s.history);
   const randomImages = useGalleryStore((s) => s.randomImages);
   const addRandomImage = useGalleryStore((s) => s.addRandomImage);
-  const pushHistory = useGalleryStore((s) => s.pushHistory);
-  const pushGifHistory = useGalleryStore((s) => s.pushGifHistory);
   const removeHistoryItem = useGalleryStore((s) => s.removeHistoryItem);
   const clearHistory = useGalleryStore((s) => s.clearHistory);
 
@@ -61,16 +58,11 @@ export default function ImportStudio() {
   const frameStates = useGifStore((s) => s.frameStates);
   const setCurrentFrameIndex = useGifStore((s) => s.setCurrentFrameIndex);
   const setPlaying = useGifStore((s) => s.setPlaying);
-  const setGifFrames = useGifStore((s) => s.setFrames);
-  const setDecoding = useGifStore((s) => s.setDecoding);
-  const clearGifFrames = useGifStore((s) => s.clearFrames);
 
   const webcamActive = useWebcamStore((s) => s.active);
   const webcamStarting = useWebcamStore((s) => s.starting);
   const webcamStream = useWebcamStore((s) => s.stream);
   const webcamMirrored = useWebcamStore((s) => s.mirrored);
-  const startWebcam = useWebcamStore((s) => s.startWebcam);
-  const stopWebcam = useWebcamStore((s) => s.stopWebcam);
 
   const selectedTemplateId = useTemplateStore((s) => s.selectedTemplateId);
   const applyTemplate = useTemplateStore((s) => s.applyTemplate);
@@ -241,163 +233,26 @@ export default function ImportStudio() {
     };
   }, []);
 
-  // Import handlers
-  const doImport = useCallback(
-    async (blob, name) => {
-      const isGif = blob?.type === 'image/gif' || name?.toLowerCase().endsWith('.gif');
-      if (isGif) {
-        setDecoding(true);
-        setViewerLoading(true);
-        try {
-          const { decodeGifWithWorker, rgbaFrameToPngBlob, blobToDataUrl } = await import('../../utils/gifDecodeUtils');
-          const decoded = await decodeGifWithWorker(blob);
-          if (!decoded.frames.length) {
-            throw new Error('GIF decode returned no frames.');
-          }
+  // Import handlers: all source changes go through mediaService, which owns
+  // loading state, staleness and error reporting. This component only shows
+  // the dialogs the service asks for.
+  const handleImportResult = useCallback((result) => {
+    if (result?.status === 'needs-size-confirmation') {
+      setPendingImport({ blob: result.blob, name: result.name, dimensions: result.dimensions });
+    } else if (result?.status === 'needs-video-dialog') {
+      setPendingVideo({ file: result.file, name: result.name });
+    }
+  }, []);
 
-          setGifFrames(decoded.frames, decoded.loop);
-          setPlaying(true);
-
-          const firstFrameBlob = await rgbaFrameToPngBlob(decoded.frames[0]);
-          await setSourceFromBlob(firstFrameBlob, name, { skipHistory: true });
-
-          const previewSrc = await blobToDataUrl(firstFrameBlob);
-          const gifDataUrl = await blobToDataUrl(blob);
-          pushGifHistory(previewSrc, name, gifDataUrl);
-        } catch (error) {
-          alert(error instanceof Error ? error.message : 'GIF decode failed.');
-        } finally {
-          setDecoding(false);
-          setViewerLoading(false);
-        }
-        return;
-      }
-
-      clearGifFrames();
-
-      const isWebp = blob?.type === 'image/webp' || name?.toLowerCase().endsWith('.webp');
-      if (isWebp) {
-        const { blobToDataUrl, getStaticPreviewFromBlob } = await import('../../utils/gifDecodeUtils');
-        const animDataUrl = await blobToDataUrl(blob);
-        const previewSrc = await getStaticPreviewFromBlob(blob);
-        await setSourceFromBlob(blob, name, { skipHistory: true });
-        pushGifHistory(previewSrc, name, animDataUrl);
-        return;
-      }
-
-      await setSourceFromBlob(blob, name);
-    },
-    [clearGifFrames, pushGifHistory, setDecoding, setGifFrames, setPlaying, setSourceFromBlob, setViewerLoading]
-  );
-
-  const confirmVideoImport = useCallback(
-    async (frames, name, options = {}) => {
-      setPendingVideo(null);
-      setViewerLoading(true);
-      setDecoding(true);
-      try {
-        const { rgbaFrameToPngBlob, blobToDataUrl } = await import('../../utils/gifDecodeUtils');
-        setGifFrames(frames, 0, options);
-        setPlaying(true);
-
-        const firstFrameBlob = await rgbaFrameToPngBlob(frames[0]);
-        await setSourceFromBlob(firstFrameBlob, name, { skipHistory: true });
-
-        const previewSrc = await blobToDataUrl(firstFrameBlob);
-        pushHistory(previewSrc, name);
-      } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to finalize video import.');
-      } finally {
-        setViewerLoading(false);
-        setDecoding(false);
-      }
-    },
-    [pushHistory, setDecoding, setGifFrames, setPlaying, setSourceFromBlob, setViewerLoading]
-  );
-
-  const importMultiImages = useCallback(
-    async (files) => {
-      setViewerLoading(true);
-      setDecoding(true);
-      try {
-        const { loadImagesAsFrames } = await import('../../utils/videoDecodeUtils');
-        const { rgbaFrameToPngBlob, blobToDataUrl } = await import('../../utils/gifDecodeUtils');
-        const { stripExtension } = await import('../../utils/importUtils');
-
-        const result = await loadImagesAsFrames(files);
-        if (!result.frames.length) {
-          throw new Error('No valid frames extracted from image files.');
-        }
-
-        const name = `${stripExtension(files[0].name).toUpperCase()} (${files.length} FRAMES)`;
-        setGifFrames(result.frames, 0);
-        setPlaying(true);
-
-        const firstFrameBlob = await rgbaFrameToPngBlob(result.frames[0]);
-        await setSourceFromBlob(firstFrameBlob, name, { skipHistory: true });
-
-        const previewSrc = await blobToDataUrl(firstFrameBlob);
-        pushGifHistory(previewSrc, name, previewSrc);
-      } catch (err) {
-        alert(err instanceof Error ? err.message : 'Multi-image sequence import failed.');
-      } finally {
-        setViewerLoading(false);
-        setDecoding(false);
-      }
-    },
-    [pushGifHistory, setDecoding, setGifFrames, setPlaying, setSourceFromBlob, setViewerLoading]
-  );
-
-  const importWithSizeCheck = useCallback(
-    async (blob, name) => {
-      const { getImageDimensions, LARGE_IMAGE_THRESHOLD } = await import('../../utils/importUtils');
-      const dimensions = await getImageDimensions(blob);
-      // LARGE_IMAGE_THRESHOLD is a pixel count (e.g. 1920*1080), not a side length.
-      const isOversized = dimensions.width * dimensions.height > LARGE_IMAGE_THRESHOLD;
-
-      if (isOversized) {
-        setPendingImport({ blob, name, dimensions });
-        return;
-      }
-
-      await doImport(blob, name);
-    },
-    [doImport]
-  );
-
-  const importFromFile = useCallback(
-    async (file) => {
-      const { validateImageFile, stripExtension, isVideoFile } = await import('../../utils/importUtils');
-      try {
-        await validateImageFile(file);
-        const name = stripExtension(file.name).toUpperCase();
-
-        if (isVideoFile(file)) {
-          if (typeof window.VideoDecoder === 'undefined') {
-            alert('Your browser does not support VideoDecoder');
-            return;
-          }
-          setPendingVideo({ file, name });
-          return;
-        }
-
-        await importWithSizeCheck(file, name);
-      } catch (error) {
-        notify(error instanceof Error ? error.message : 'Media import failed.', 'error');
-      }
-    },
-    [importWithSizeCheck]
+  const importFiles = useCallback(
+    async (files) => handleImportResult(await mediaService.importFiles(files)),
+    [handleImportResult]
   );
 
   const handleFilePickerChange = async (event) => {
     const files = Array.from(event.target.files || []);
-    if (!files.length) return;
-    if (files.length > 1) {
-      await importMultiImages(files);
-    } else {
-      await importFromFile(files[0]);
-    }
     event.target.value = '';
+    if (files.length) await importFiles(files);
   };
 
   const handlePaste = useCallback(
@@ -410,25 +265,24 @@ export default function ImportStudio() {
         event.preventDefault();
         const blob = item.getAsFile();
         if (blob) {
-          await importFromFile(blob);
+          await importFiles([blob]);
           return;
         }
       }
 
       const files = Array.from(clipboardData.files || []).filter((f) => f.type.startsWith('image/'));
-      if (files.length > 1) {
+      if (files.length > 0) {
         event.preventDefault();
-        await importMultiImages(files);
-      } else if (files.length === 1) {
-        event.preventDefault();
-        await importFromFile(files[0]);
+        await importFiles(files);
       }
     },
-    [importFromFile, importMultiImages]
+    [importFiles]
   );
 
   useEffect(() => {
     const onGlobalPaste = (event) => {
+      // Dialogs own the keyboard while they are open.
+      if (pendingImport || pendingVideo) return;
       const target = event.target;
       const isInput = target instanceof HTMLInputElement && target.type === 'text';
       const isTextarea = target instanceof HTMLTextAreaElement;
@@ -439,7 +293,7 @@ export default function ImportStudio() {
 
     window.addEventListener('paste', onGlobalPaste);
     return () => window.removeEventListener('paste', onGlobalPaste);
-  }, [handlePaste]);
+  }, [handlePaste, pendingImport, pendingVideo]);
 
   const importFromClipboardButton = async () => {
     if (!navigator.clipboard?.read) {
@@ -447,53 +301,39 @@ export default function ImportStudio() {
       return;
     }
 
+    let blob;
+    let fileName;
     try {
       const items = await navigator.clipboard.read();
       const imageItem = items.find((item) => item.types.some((type) => type.startsWith('image/')));
-
-      if (!imageItem) {
+      const imageType = imageItem?.types.find((type) => type.startsWith('image/'));
+      if (!imageType) {
         notify('No image found in clipboard.', 'warning');
         return;
       }
-
-      const imageType = imageItem.types.find((type) => type.startsWith('image/'));
-      if (!imageType) return;
-
-      const blob = await imageItem.getType(imageType);
-      const { validateImageFile, buildClipboardFileName } = await import('../../utils/importUtils');
-      await validateImageFile(blob);
-      await importWithSizeCheck(blob, buildClipboardFileName(imageType));
+      blob = await imageItem.getType(imageType);
+      const { buildClipboardFileName } = await import('../../utils/importUtils');
+      fileName = buildClipboardFileName(imageType);
     } catch {
       notify('Failed to read image from clipboard.', 'error');
+      return;
     }
+    await importFiles([new File([blob], fileName, { type: blob.type })]);
   };
 
   const handleDrop = async (event) => {
     event.preventDefault();
     setIsDropActive(false);
-
     const files = Array.from(event.dataTransfer?.files || []);
-    if (!files.length) return;
-
-    if (files.length > 1) {
-      await importMultiImages(files);
-    } else {
-      await importFromFile(files[0]);
-    }
+    if (files.length) await importFiles(files);
   };
 
   const handleWebcamToggle = async () => {
     if (webcamActive) {
-      stopWebcam();
-      useImageStore.getState().resetToDefault();
+      mediaService.stopCamera();
       return;
     }
-
-    await startWebcam();
-    const state = useWebcamStore.getState();
-    if (!state.active) return;
-    clearGifFrames();
-    setSourceDirect(WEBCAM_SOURCE, 'CAMERA', 'webcam');
+    await mediaService.startCamera();
   };
 
   const handleRandomImage = async () => {
@@ -509,76 +349,15 @@ export default function ImportStudio() {
         isRandom: true,
       };
       addRandomImage(newItem);
-      await handleSelectPreset(newItem);
-    } catch (error) {
-      console.error('Random image fetch failed:', error);
+      await mediaService.selectPreset(newItem);
     } finally {
       setIsRandomLoading(false);
     }
   };
 
-  const handleSelectPreset = async (preset) => {
-    const isGifPreset = Boolean(preset.isGif || preset.src?.endsWith?.('.gif') || preset.name?.toLowerCase().includes('cow'));
-    if (isGifPreset) {
-      setDecoding(true);
-      setViewerLoading(true);
-      try {
-        const response = await fetch(preset.src);
-        if (!response.ok) throw new Error('Failed to load preset GIF');
-        const blob = await response.blob();
-        const { decodeGifWithWorker, rgbaFrameToPngBlob } = await import('../../utils/gifDecodeUtils');
-        const decoded = await decodeGifWithWorker(blob);
-        if (!decoded.frames.length) throw new Error('No frames in preset GIF');
+  const handleSelectPreset = (preset) => mediaService.selectPreset(preset);
 
-        setGifFrames(decoded.frames, decoded.loop);
-        setPlaying(true);
-
-        const firstFrameBlob = await rgbaFrameToPngBlob(decoded.frames[0]);
-        await setSourceFromBlob(firstFrameBlob, preset.name, { skipHistory: true });
-      } catch (err) {
-        console.error('Failed to load preset GIF:', err);
-      } finally {
-        setDecoding(false);
-        setViewerLoading(false);
-      }
-      return;
-    }
-
-    clearGifFrames();
-    setSourceDirect(preset.src, preset.name, 'preset');
-  };
-
-  const handleSelectHistory = async (item) => {
-    if (item.kind === 'gif') {
-      if (item.gifDataUrl) {
-        setDecoding(true);
-        setViewerLoading(true);
-        try {
-          const response = await fetch(item.gifDataUrl);
-          const blob = await response.blob();
-          const { decodeGifWithWorker, rgbaFrameToPngBlob } = await import('../../utils/gifDecodeUtils');
-          const decoded = await decodeGifWithWorker(blob);
-          if (decoded.frames.length) {
-            setGifFrames(decoded.frames, decoded.loop);
-            setPlaying(true);
-            const firstFrameBlob = await rgbaFrameToPngBlob(decoded.frames[0]);
-            await setSourceFromBlob(firstFrameBlob, item.name, { skipHistory: true });
-          }
-        } catch (err) {
-          console.error('Failed to re-decode history GIF:', err);
-        } finally {
-          setDecoding(false);
-          setViewerLoading(false);
-        }
-        return;
-      }
-      setSourceDirect(item.src, item.name, 'imported');
-      return;
-    }
-
-    clearGifFrames();
-    setSourceDirect(item.src, item.name, 'imported');
-  };
+  const handleSelectHistory = (item) => mediaService.selectHistoryItem(item);
 
   const handleSelectTemplate = (tplId) => {
     applyTemplate(tplId);
@@ -891,7 +670,7 @@ export default function ImportStudio() {
           dims={pendingImport.dimensions}
           onConfirm={async (blob, name) => {
             setPendingImport(null);
-            await doImport(blob, name);
+            await mediaService.importBlob(blob, name);
           }}
           onCancel={() => setPendingImport(null)}
         />
@@ -901,7 +680,10 @@ export default function ImportStudio() {
         <VideoImportDialog
           file={pendingVideo.file}
           name={pendingVideo.name}
-          onConfirm={confirmVideoImport}
+          onConfirm={(frames, name, options) => {
+            setPendingVideo(null);
+            return mediaService.importVideoFrames(frames, name, options);
+          }}
           onCancel={() => setPendingVideo(null)}
         />
       )}

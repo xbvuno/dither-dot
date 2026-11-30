@@ -13,6 +13,7 @@ import Slider from '../ui/Slider';
 import ToggleGroup from '../ui/ToggleGroup';
 import Spinner from '../ui/Spinner';
 import './styles/VideoImportDialog.css';
+import { notify } from '../../stores/ui/popupStore';
 
 function getFpsOptions(detectedFps) {
   const safeFps = Math.max(1, Math.min(120, Number(detectedFps) || 24));
@@ -66,7 +67,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
 
   useEffect(() => {
     if (!isWebCodecsSupported()) {
-      alert('Your browser does not support VideoDecoder');
+      notify('Your browser does not support video import (VideoDecoder is unavailable).', 'error');
       onCancel();
     }
   }, [onCancel]);
@@ -109,6 +110,15 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
       active = false;
     };
   }, [file]);
+
+  // The preview object URL holds the whole video file in memory: release it
+  // when the metadata changes or the dialog closes (confirm or cancel).
+  useEffect(() => {
+    const url = meta?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [meta?.url]);
 
   const startTimeRef = useRef(startTime);
   startTimeRef.current = startTime;
@@ -381,7 +391,7 @@ export default function VideoImportDialog({ file, name, onConfirm, onCancel }) {
 
       await onConfirm(result.frames, name, { thumbnailsEnabled: gifThumbnails });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Video frame extraction failed.');
+      notify(err instanceof Error ? err.message : 'Video frame extraction failed.', 'error');
       isExtractingRef.current = false;
       setIsExtracting(false);
     }

@@ -1,8 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import useGalleryStore, { GALLERY_PRESETS } from '../data/galleryStore';
-import useGifStore from './gifStore';
-import useWebcamStore, { WEBCAM_SOURCE } from './webcamStore';
 
 const IMAGE_STORE_KEY = 'dither-dot:image';
 
@@ -87,7 +85,7 @@ export function fetchAutoDefaultImage() {
 
       useGalleryStore.getState().addRandomImage(newItem);
       if (isStillDefault()) {
-        useImageStore.getState().setSourceDirect(newItem.src, newItem.name, 'default');
+        useImageStore.getState().setSource(newItem.src, newItem.name, 'default');
       }
       return newItem;
     } catch (error) {
@@ -122,22 +120,12 @@ function purgeOversizedPersistedState(storageKey) {
   }
 }
 
-function readBlobAsDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Unable to read image data.'));
-    reader.readAsDataURL(blob);
-  });
-}
-
 purgeOversizedPersistedState(IMAGE_STORE_KEY);
 
 const useImageStore = create(
   persist(
-    (set, get) => ({
+    (set) => ({
       ...DEFAULT_IMAGE_STATE,
-      viewerLoading: false,
       engineReady: false,
       exportPreviewUrl: null,
       exportUpscale: 1,
@@ -147,44 +135,17 @@ const useImageStore = create(
 
       setExportUpscale: (upscale) => set({ exportUpscale: Math.max(1, Math.floor(Number(upscale) || 1)) }),
 
-      setSourceFromBlob: async (blob, fileName = 'clipboard-image.png', options = {}) => {
-        useWebcamStore.getState().stopWebcam?.();
-        const nextUrl = await readBlobAsDataUrl(blob);
-        if (!options?.skipHistory) {
-          useGalleryStore.getState().pushHistory(nextUrl, fileName);
-        }
-        set({ sourceImg: nextUrl, sourceName: fileName, sourceKind: 'imported' });
-      },
-
-      setSourceFromFile: async (file) => {
-        await get().setSourceFromBlob(file, file?.name || 'imported-image');
-      },
-
-      // Select an existing preset or history URL without creating a new blob
-      setSourceDirect: (src, name, kind = 'preset') => {
-        if (src !== WEBCAM_SOURCE) {
-          useWebcamStore.getState().stopWebcam?.();
-        }
-        useGifStore.getState().clearFrames?.();
-        set({ sourceImg: src, sourceName: name, sourceKind: kind });
-      },
+      /**
+       * Plain setter. Side effects of a source change (stopping the webcam,
+       * clearing animation frames, history) are coordinated by mediaService.
+       */
+      setSource: (src, name, kind = 'preset') => set({ sourceImg: src, sourceName: name, sourceKind: kind }),
 
       setSourceName: (name) => set({ sourceName: name }),
-
-      setViewerLoading: (viewerLoading) => set({ viewerLoading: Boolean(viewerLoading) }),
 
       setExportPreviewUrl: (url) => set({ exportPreviewUrl: url || null }),
 
       clearExportPreviewUrl: () => set({ exportPreviewUrl: null }),
-
-      resetToDefault: () => {
-        useWebcamStore.getState().stopWebcam?.();
-        useGifStore.getState().clearFrames?.();
-        set({ ...DEFAULT_IMAGE_STATE, exportPreviewUrl: null });
-        fetchAutoDefaultImage().catch((err) => {
-          console.warn('Failed to fetch auto default on reset:', err);
-        });
-      },
     }),
     {
       name: IMAGE_STORE_KEY,

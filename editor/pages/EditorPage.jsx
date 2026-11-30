@@ -31,6 +31,7 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import { TASK, useHasTask } from '../stores/ui/taskStore';
 import styles from './EditorPage.module.css';
 import zoomStyles from '../components/canvas/ZoomableDiv.module.css';
 import importStudioStyles from '../components/import/ImportStudio.module.css';
@@ -59,7 +60,7 @@ export default function EditorPage() {
 
   const sourceImg = useImageStore((s) => s.sourceImg);
   const sourceName = useImageStore((s) => s.sourceName);
-  const viewerLoading = useImageStore((s) => s.viewerLoading);
+  const viewerLoading = useHasTask(TASK.SOURCE_LOAD, TASK.IMPORT);
   const renderProcessing = useProcessingStore((s) => s.renderProcessing);
   const webcamActive = useWebcamStore((s) => s.active);
   const watermarkEnabled = useWatermarkStore((s) => s.enabled);

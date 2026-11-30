@@ -11,7 +11,6 @@ const DEFAULT_GIF_STATE = {
   renderedFrames: {},
   thumbnailsEnabled: true,
   loopCount: 0,
-  decoding: false,
   selectedFrameIndices: [0],
   zoom: 1,
   exporting: false,
@@ -76,16 +75,11 @@ const useGifStore = create((set) => ({
       renderedFrames: {},
       thumbnailsEnabled,
       loopCount: Number.isFinite(loopCount) ? loopCount : 0,
-      decoding: false,
     });
   },
 
   clearFrames: () => {
     set({ ...DEFAULT_GIF_STATE });
-  },
-
-  setDecoding: (decoding) => {
-    set({ decoding: Boolean(decoding) });
   },
 
   setExporting: (exporting) => {
