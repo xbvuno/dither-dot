@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Save, Copy, Eye, Trash2 } from 'lucide-react';
+import { Save, Copy, Eye } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import OptionGroup from '../components/ui/shared/OptionGroup';
+import CameraShootsSection from '../components/camera/CameraShootsSection';
+import Toggle from '../components/ui/Toggle';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import { getExportBaseName } from '../utils/importUtils';
 import { getOutputCanvas } from '../utils/canvasRegistry';
 import { exportCurrentGif } from '../utils/exportGif';
-import SliderBundle from '../components/ui/shared/SliderBundle';
+import SliderBundle from '../components/ui/SliderBundle';
+import Button from '../components/ui/Button';
+import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import TextInput from '../components/ui/TextInput';
+import styles from './ExportPage.module.css';
 
 const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
 
@@ -18,10 +24,6 @@ function getStoredLivePreview() {
   } catch {
     return true;
   }
-}
-
-function getExportBaseName(sourceName = '') {
-  return sourceName.replace(/\.[^.]+$/, '').trim() || 'export';
 }
 
 function getDefaultExportName(sourceName = '') {
@@ -358,42 +360,35 @@ export default function ExportPage() {
   return (
     <div>
       <MacroSection title="EXPORT">
-        <div className='bv-section'>
-          <label htmlFor='export-name-input' className='bv-label' style={{ display: 'block' }}>EXPORT NAME</label>
-          <div className='export-name-input-row'>
-            <input
-              type='text'
-              className='import-name-input'
-              name='exportName'
-              id='export-name-input'
-              value={exportName}
-              onChange={(event) => setExportName(event.target.value)}
-              spellCheck={false}
-              disabled={gifExporting}
-              aria-label='Export Name'
-            />
-            <span className='export-name-format'>{exportFormat}</span>
-          </div>
-        </div>
+        <ControlSection>
+          <label htmlFor='export-name-input' style={{ display: 'block' }}>
+            <ControlLabel>EXPORT NAME</ControlLabel>
+          </label>
+          <TextInput
+            name='exportName'
+            id='export-name-input'
+            value={exportName}
+            onChange={(event) => setExportName(event.target.value)}
+            disabled={gifExporting}
+            aria-label='Export Name'
+            suffix={`.${exportFormat.toLowerCase()}`}
+          />
+        </ControlSection>
 
         {!isGifSource && (
-          <div className='bv-section'>
-            <div className='bv-controls-row'>
-              <span className='bv-label'>LIVE PREVIEW</span>
-              <OptionGroup
-                options={[
-                  { value: true, label: 'ON' },
-                  { value: false, label: 'OFF' },
-                ]}
+          <ControlSection>
+            <ControlRow>
+              <ControlLabel>LIVE PREVIEW</ControlLabel>
+              <Toggle
                 value={livePreview}
                 onChange={handleToggleLivePreview}
                 ariaLabel="Live preview"
               />
-            </div>
-          </div>
+            </ControlRow>
+          </ControlSection>
         )}
 
-        <div className='bv-section'>
+        <ControlSection>
           <SliderBundle
             label='UPSCALE'
             min={1}
@@ -405,120 +400,65 @@ export default function ExportPage() {
             disabled={isLivePreviewActive}
             pinId="export:upscale"
           />
-        </div>
+        </ControlSection>
 
-        <div className='bv-section'>
-          <div className='bv-option-group'>
-            <button
-              type='button'
-              className='bv-option-btn export-btn'
+        <ControlSection>
+          <ControlGroup>
+            <Button
+              className={styles['export-btn']}
               onClick={handleGeneratePreview}
               disabled={isLivePreviewActive || gifExporting || previewGenerating}
               title={isLivePreviewActive ? 'Disabled while Live Preview is active' : 'Generate preview'}
             >
               <Eye size={13} strokeWidth={1.5} />
               {previewGenerating ? 'GENERATING...' : 'GENERATE'}
-            </button>
-            <button
-              type='button'
-              className='bv-option-btn export-btn'
+            </Button>
+            <Button
+              className={styles['export-btn']}
               onClick={handleSave}
               disabled={gifExporting || previewGenerating || !isPreviewValid}
             >
               <Save size={13} strokeWidth={1.5} />
               {gifExporting ? 'EXPORTING GIF...' : isGifSource ? 'SAVE GIF' : 'SAVE PNG'}
-            </button>
-            <button
-              type='button'
-              className='bv-option-btn export-btn'
+            </Button>
+            <Button
+              className={styles['export-btn']}
               onClick={handleCopy}
               disabled={gifExporting || previewGenerating || !isPreviewValid}
             >
               <Copy size={13} strokeWidth={1.5} />
               COPY
-            </button>
-          </div>
-          {status && <p className='import-export-status'>{status}</p>}
-        </div>
+            </Button>
+          </ControlGroup>
+          {status && <p className={styles.status}>{status}</p>}
+        </ControlSection>
 
         {isGifSource && !isPreviewValid && (
-          <div className='bv-section' style={{ marginBottom: '14px' }}>
-            <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: '12px', letterSpacing: '0.03em', margin: 0 }}>
+          <ControlSection>
+            <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: 'var(--text-xs)', letterSpacing: '0.03em', margin: 0 }}>
               YOU MUST RENDER ALL THE FRAMES BEFORE EXPORT
             </p>
-          </div>
+          </ControlSection>
         )}
 
         {shoots.length > 0 ? (
-          <div className='bv-section camera-shoots-section'>
-            <div className='bv-controls-row camera-shoots-header'>
-              <span className='bv-label' style={{ margin: 0 }}>CAMERA SHOOTS ({shoots.length})</span>
-              <button
-                type='button'
-                className='bv-option-btn export-btn danger-btn'
-                onClick={clearShoots}
-              >
-                <Trash2 size={13} strokeWidth={1.5} />
-                CLEAR ALL
-              </button>
-            </div>
-
-            <div className='camera-shoots-vertical-list'>
-              {shoots.map((shoot, index) => (
-                <div key={shoot.id} className='camera-shoot-card'>
-                  <div className='camera-shoot-card-top'>
-                    <span className='bv-label camera-shoot-label'>
-                      SHOT #{shoots.length - index} • {new Date(shoot.timestamp).toLocaleTimeString()}
-                    </span>
-                    <button
-                      type='button'
-                      className='bv-option-btn export-btn'
-                      onClick={() => deleteShoot(shoot.id)}
-                      title='Delete photo'
-                    >
-                      <Trash2 size={13} strokeWidth={1.5} />
-                    </button>
-                  </div>
-
-                  <img
-                    src={shoot.dataUrl}
-                    className='export-preview-floating camera-shoot-img'
-                    alt={`camera shoot ${index + 1}`}
-                  />
-
-                  <div className='bv-option-group'>
-                    <button
-                      type='button'
-                      className='bv-option-btn export-btn'
-                      onClick={() => handleSaveShoot(shoot)}
-                    >
-                      <Save size={13} strokeWidth={1.5} />
-                      SAVE
-                    </button>
-                    <button
-                      type='button'
-                      className='bv-option-btn export-btn'
-                      onClick={() => handleCopyShoot(shoot)}
-                    >
-                      <Copy size={13} strokeWidth={1.5} />
-                      COPY
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <CameraShootsSection
+            shoots={shoots}
+            onClearShoots={clearShoots}
+            onDeleteShoot={deleteShoot}
+            onSaveShoot={handleSaveShoot}
+            onCopyShoot={handleCopyShoot}
+          />
         ) : (
           previewUrl && (
-            <div className='bv-section'>
-              <p className='bv-label'>PREVIEW ({finalWidth} x {finalHeight})</p>
+            <ControlSection label={`PREVIEW (${finalWidth} x ${finalHeight})`}>
               <img
                 src={previewUrl}
-                className='export-preview-floating'
+                className={styles.preview}
                 alt='preview'
               />
-              <p className='export-preview-hint'>DRAG AND DROP IT EVERYWHERE</p>
-            </div>
+              <p className={styles['preview-hint']}>DRAG AND DROP IT EVERYWHERE</p>
+            </ControlSection>
           )
         )}
       </MacroSection>

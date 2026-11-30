@@ -1,0 +1,223 @@
+.header {
+    background-color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    height: 2rem;
+    width: 100%;
+    padding: 0 var(--space-3) 0 var(--space-3);
+    flex-shrink: 0;
+    z-index: 20;
+}
+
+.header-title {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    gap: var(--space-2);
+    position: relative;
+    white-space: nowrap;
+    padding: 0;
+    margin: 0;
+}
+
+.logo-img {
+    display: block;
+    height: 1.3rem;
+    width: auto;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.title-name {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0;
+    font-size: var(--text-sm);
+    line-height: normal;
+    white-space: nowrap;
+    letter-spacing: 0.08em;
+}
+
+.header-links {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: var(--space-3);
+}
+
+.header-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    gap: var(--space-2);
+    border: none;
+    border-top: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text);
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+    line-height: normal;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.header-label {
+    display: inline-flex;
+    align-items: center;
+    line-height: normal;
+}
+
+.header-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.header-btn:hover {
+    border-bottom-color: var(--color-text);
+}
+
+.layout > main {
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    flex: 1;
+    height: 100%;
+}
+
+.layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+.nav {
+    height: 100%;
+    width: 3.2rem;
+    background-color: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 10;
+}
+
+.nav-links {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    row-gap: var(--space-3);
+    width: 100%;
+}
+
+.nav-export {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-2) 0;
+    margin-top: auto;
+}
+
+.nav-btn {
+    position: relative;
+    box-sizing: content-box;
+    padding: var(--space-4) 0;
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--color-text);
+    display: grid;
+    place-items: center;
+    transition: background-color 0.2s;
+}
+
+.nav-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 0.7rem);
+    top: 50%;
+    transform: translateY(-50%) translateX(-0.35rem);
+    padding: var(--space-3) var(--space-3);
+    background: black;
+    color: var(--color-text);
+    font-size: var(--text-md);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+    z-index: 20;
+}
+
+@media (hover: hover) {
+    .nav-btn:hover::after,
+    .nav-btn:focus-visible::after,
+    .nav-btn:focus-visible::after {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    .nav-btn:hover::after,
+    .nav-btn:focus-visible::after {
+        transform: translateY(-50%) translateX(0);
+    }
+}
+
+.nav-btn:hover {
+    background-color: var(--color-hover);
+    cursor: pointer;
+}
+
+.nav-btn:disabled,
+.nav-btn.disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.nav-btn.selected {
+    background-color: var(--color-text);
+    color: var(--color-bg);
+    font-weight: 400;
+}
+
+.nav-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.flex-v {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

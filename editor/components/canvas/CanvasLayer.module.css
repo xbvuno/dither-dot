@@ -1,0 +1,11 @@
+.host {
+  display: block;
+  width: min-content;
+  height: min-content;
+  position: relative;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}

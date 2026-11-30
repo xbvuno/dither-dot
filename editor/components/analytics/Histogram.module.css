@@ -1,0 +1,11 @@
+.wrap {
+  width: 100%;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 64px;
+  image-rendering: pixelated;
+  background-color: var(--color-surface);
+}

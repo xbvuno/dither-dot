@@ -1,18 +1,12 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Copy, Check, Download } from 'lucide-react';
+import { useState } from 'react';
+import { Copy, Check, Download } from 'lucide-react';
 import { exportToHex } from '../../utils/paletteFormatUtils';
-import './styles/PaletteImportModal.css';
-
-function getHexTextColor(hex) {
-  const clean = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#12120F';
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luminance > 0.58 ? '#12120F' : '#EEEEDF';
-}
+import { getHexTextStyle } from '../../utils/colorConversions';
+import { copyTextToClipboard } from '../../utils/importUtils';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import TextInput from '../ui/TextInput';
+import styles from './PaletteImportModal.module.css';
 
 export default function PaletteExportModal({
   isOpen,
@@ -30,17 +24,6 @@ export default function PaletteExportModal({
     setPaletteName(defaultName || 'palette');
   }
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const hexLines = withHash
@@ -53,21 +36,9 @@ export default function PaletteExportModal({
     .replace(/^_+|_+$/g, '') || 'palette';
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(hexLines);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Fallback
-      const ta = document.createElement('textarea');
-      ta.value = hexLines;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
-    }
+    await copyTextToClipboard(hexLines);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
   };
 
   const handleDownload = () => {
@@ -82,42 +53,27 @@ export default function PaletteExportModal({
     URL.revokeObjectURL(url);
   };
 
-  return createPortal(
-    <div className="palette-modal-overlay" onClick={onClose}>
-      <div
-        className="palette-modal-dialog"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="palette-modal-header">
-          <div className="palette-modal-badge-group">
-            <h3 className="palette-modal-title">EXPORT PALETTE</h3>
-            <span className="palette-modal-format-badge detected">
-              .HEX
-            </span>
-          </div>
-          <button
-            type="button"
-            className="palette-modal-close-btn"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
-        </div>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="EXPORT PALETTE"
+      titleId="palette-export-title"
+    >
 
         {/* Swatches preview */}
         {colors.length > 0 && (
-          <div className="palette-modal-preview-section" style={{ borderTop: 'none', paddingTop: 0 }}>
-            <div className="palette-modal-preview-head">
+          <div className={styles['preview-section']} style={{ borderTop: 'none', paddingTop: 0 }}>
+            <div className={styles['preview-head']}>
               <span>PALETTE SWATCHES</span>
               <span>{colors.length} COLORS</span>
             </div>
-            <div className="palette-modal-swatches-grid">
+            <div className={styles['swatches-grid']}>
               {colors.map((hex, idx) => (
                 <div
                   key={`${hex}-${idx}`}
-                  className="palette-modal-swatch"
-                  style={{ backgroundColor: hex, color: getHexTextColor(hex) }}
+                  className={styles.swatch}
+                  style={getHexTextStyle(hex)}
                   title={hex.toUpperCase()}
                 >
                   {hex.toUpperCase()}
@@ -128,12 +84,12 @@ export default function PaletteExportModal({
         )}
 
         {/* Text Area with formatted hex data */}
-        <div className="palette-modal-textarea-wrap">
+        <div className={styles['textarea-wrap']}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-            <span style={{ fontSize: '0.68rem', color: 'var(--color-text-subtle)', letterSpacing: '0.05em' }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-subtle)', letterSpacing: '0.05em' }}>
               HEX DATA
             </span>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', color: 'var(--color-text-subtle)', cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--color-text-subtle)', cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={withHash}
@@ -144,65 +100,47 @@ export default function PaletteExportModal({
             </label>
           </div>
           <textarea
-            className="palette-modal-textarea"
+            className={styles.textarea}
             value={hexLines}
             readOnly
             spellCheck={false}
-            style={{ height: '7rem', fontFamily: 'monospace' }}
+            style={{ height: '7rem' }}
             onClick={(e) => e.target.select()}
           />
         </div>
 
         {/* File Name */}
-        <div className="palette-modal-name-row">
+        <div className={styles['name-row']}>
           <label htmlFor="palette-export-name-input">FILE NAME</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <input
-              type="text"
-              id="palette-export-name-input"
-              className="palette-name-input"
-              value={paletteName}
-              onChange={(e) => setPaletteName(e.target.value)}
-              spellCheck={false}
-              maxLength={64}
-              style={{ flex: 1 }}
-            />
-            <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
-              .hex
-            </span>
-          </div>
+          <TextInput
+            id="palette-export-name-input"
+            value={paletteName}
+            onChange={(e) => setPaletteName(e.target.value)}
+            maxLength={64}
+            suffix=".hex"
+          />
         </div>
 
         {/* Footer Actions */}
-        <div className="palette-modal-actions">
-          <button
-            type="button"
-            className="bv-option-btn"
-            onClick={onClose}
-          >
+        <div className={styles.actions}>
+          <Button onClick={onClose}>
             CANCEL
-          </button>
-          <button
-            type="button"
-            className="bv-option-btn"
+          </Button>
+          <Button
+            hasIcon
             onClick={handleCopy}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
           >
             {isCopied ? <Check size={12} /> : <Copy size={12} />}
             {isCopied ? 'COPIED!' : 'COPY'}
-          </button>
-          <button
-            type="button"
-            className="bv-option-btn"
+          </Button>
+          <Button
+            hasIcon
             onClick={handleDownload}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
           >
             <Download size={12} />
             SAVE .HEX
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

@@ -1,27 +1,20 @@
-import { useEffect, useRef, useState, useTransition } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Upload, FileCode } from 'lucide-react';
+import { useRef, useState, useTransition } from 'react';
+import { Upload, FileCode } from 'lucide-react';
 import { detectAndParsePalette } from '../../utils/paletteFormatUtils';
-import './styles/PaletteImportModal.css';
-
-function getHexTextColor(hex) {
-  const clean = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#12120F';
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luminance > 0.58 ? '#12120F' : '#EEEEDF';
-}
+import { getHexTextStyle } from '../../utils/colorConversions';
+import { getExportBaseName } from '../../utils/importUtils';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import TextInput from '../ui/TextInput';
+import styles from './PaletteImportModal.module.css';
 
 function cleanBaseName(fileName = '') {
-  return fileName.replace(/\.[^.]+$/, '').trim() || 'Imported Palette';
+  return getExportBaseName(fileName, 'Imported Palette');
 }
 
 export default function PaletteImportModal({ isOpen, onClose, onImport }) {
   const [rawText, setRawText] = useState('');
   const [paletteName, setPaletteName] = useState('Imported Palette');
-  const [detectedFormat, setDetectedFormat] = useState(null);
   const [parsedColors, setParsedColors] = useState([]);
   const [errorMsg, setErrorMsg] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -30,21 +23,8 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   const updateParsedData = (text, fallbackName) => {
     const result = detectAndParsePalette(text, fallbackName || paletteName);
-    setDetectedFormat(result.format);
     if (result.colors && result.colors.length > 0) {
       setParsedColors(result.colors);
       if (result.name) {
@@ -76,7 +56,6 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         const buffer = await file.arrayBuffer();
         const result = detectAndParsePalette(buffer, baseName);
         setRawText(`[Binary ACT file: ${file.name}]`);
-        setDetectedFormat(result.format);
         setPaletteName(result.name || baseName);
         setParsedColors(result.colors || []);
         setErrorMsg(result.error || null);
@@ -123,52 +102,27 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
     onClose();
   };
 
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div className="palette-modal-overlay" onClick={onClose}>
-      <div
-        className="palette-modal-dialog"
-        onClick={(e) => e.stopPropagation()}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      >
-        <div className="palette-modal-header">
-          <div className="palette-modal-badge-group">
-            <h3 className="palette-modal-title">IMPORT PALETTE</h3>
-            {detectedFormat ? (
-              <span className="palette-modal-format-badge detected">
-                {detectedFormat}
-              </span>
-            ) : (
-              <span className="palette-modal-format-badge">
-                AUTO DETECT
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            className="palette-modal-close-btn"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="IMPORT PALETTE"
+      titleId="palette-import-title"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
         {/* Dropzone & Browse button */}
         <div
-          className={`palette-modal-dropzone${isDragging ? ' dragging' : ''}`}
+          className={`${styles.dropzone}${isDragging ? ` ${styles.dragging}` : ''}`}
           onClick={() => fileInputRef.current?.click()}
         >
-          <div className="palette-modal-drop-hint">
+          <div className={styles['drop-hint']}>
             <Upload size={14} />
             <span>Drop .hex, .pal, .gpl, .json, .act or click to open</span>
           </div>
-          <button
-            type="button"
-            className="bv-option-btn"
+          <Button
+            hasIcon
             onClick={(e) => {
               e.stopPropagation();
               fileInputRef.current?.click();
@@ -176,7 +130,7 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
           >
             <FileCode size={12} />
             OPEN FILE
-          </button>
+          </Button>
         </div>
 
         <input
@@ -189,17 +143,17 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         />
 
         {/* Text Area for Pasting */}
-        <div className="palette-modal-textarea-wrap">
+        <div className={styles['textarea-wrap']}>
           <textarea
             ref={textareaRef}
-            className="palette-modal-textarea"
+            className={styles.textarea}
             placeholder="Paste .hex, .pal (JASC/Paint.NET), .gpl (GIMP), JSON or hex color list here..."
             value={rawText}
             onChange={handleTextChange}
             spellCheck={false}
             autoFocus
           />
-          <div className="palette-modal-info-row">
+          <div className={styles['info-row']}>
             <span>Supports: .HEX, .PAL (JASC & Paint.NET), .GPL (GIMP), .JSON</span>
             {parsedColors.length > 0 && (
               <span>{parsedColors.length} COLORS DETECTED</span>
@@ -208,39 +162,36 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         </div>
 
         {/* Palette Name */}
-        <div className="palette-modal-name-row">
+        <div className={styles['name-row']}>
           <label htmlFor="palette-import-name-input">PALETTE NAME</label>
-          <input
-            type="text"
+          <TextInput
             id="palette-import-name-input"
-            className="palette-name-input"
             value={paletteName}
             onChange={(e) => setPaletteName(e.target.value)}
-            spellCheck={false}
             maxLength={64}
           />
         </div>
 
         {/* Error notification if any */}
         {errorMsg && (
-          <div className="palette-modal-error">
+          <div className={styles.error}>
             {errorMsg}
           </div>
         )}
 
         {/* Swatches preview */}
         {parsedColors.length > 0 && (
-          <div className="palette-modal-preview-section">
-            <div className="palette-modal-preview-head">
+          <div className={styles['preview-section']}>
+            <div className={styles['preview-head']}>
               <span>PREVIEW SWATCHES</span>
               <span>{parsedColors.length} / 64 max</span>
             </div>
-            <div className="palette-modal-swatches-grid">
+            <div className={styles['swatches-grid']}>
               {parsedColors.map((hex, idx) => (
                 <div
                   key={`${hex}-${idx}`}
-                  className="palette-modal-swatch"
-                  style={{ backgroundColor: hex, color: getHexTextColor(hex) }}
+                  className={styles.swatch}
+                  style={getHexTextStyle(hex)}
                   title={hex.toUpperCase()}
                 >
                   {hex.toUpperCase()}
@@ -251,25 +202,17 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         )}
 
         {/* Footer Actions */}
-        <div className="palette-modal-actions">
-          <button
-            type="button"
-            className="bv-option-btn"
-            onClick={onClose}
-          >
+        <div className={styles.actions}>
+          <Button onClick={onClose}>
             CANCEL
-          </button>
-          <button
-            type="button"
-            className="bv-option-btn"
+          </Button>
+          <Button
             disabled={parsedColors.length < 2}
             onClick={handleConfirm}
           >
             IMPORT {parsedColors.length >= 2 ? `(${parsedColors.length})` : ''}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

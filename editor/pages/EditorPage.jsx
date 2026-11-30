@@ -9,29 +9,32 @@ import {
   SprayCan,
   Settings,
   Download,
-  Maximize,
-  Minimize,
   FolderOpen,
 } from 'lucide-react';
 import Aside from '../components/layout/Aside';
 import watermarkMini from '../assets/watermark/watermark-mini.png';
-import ZoomableDiv from '../components/ui/shared/ZoomableDiv';
+import ZoomableDiv from '../components/canvas/ZoomableDiv';
 import ImageShader from '../components/canvas/ImageShader';
 import PreDitheringShader from '../components/canvas/PreDitheringShader';
-import OriginalMediaPreview from '../components/ui/shared/OriginalMediaPreview';
+import OriginalMediaPreview from '../components/canvas/OriginalMediaPreview';
 import AsideRouter, { AsideLoadingFallback } from '../components/layout/AsideRouter';
 import GifTimeline from '../components/timeline/GifTimeline';
 import CameraControlsBar from '../components/camera/CameraControlsBar';
 import Footer from '../components/layout/Footer';
-import WaveGridSpinner from '../components/ui/shared/WaveGridSpinner';
-import PopupMessage from '../components/ui/shared/PopupMessage';
+import Spinner from '../components/ui/Spinner';
+import PopupMessage from '../components/layout/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
+import SupportModal from '../components/layout/SupportModal';
 import usePageStore, { PAGE } from '../stores/ui/pageStore';
 import useImageStore, { fetchAutoDefaultImage } from '../stores/media/imageStore';
 import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import styles from './EditorPage.module.css';
+import zoomStyles from '../components/canvas/ZoomableDiv.module.css';
+import importStudioStyles from '../components/import/ImportStudio.module.css';
+import Button from '../components/ui/Button';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -43,12 +46,10 @@ const MAIN_NAV_ITEMS = [
   { id: PAGE.PALETTE, label: 'Palette', Icon: Palette },
   { id: PAGE.DITHER, label: 'Dither', Icon: SprayCan },
   { id: PAGE.SETTINGS, label: 'Settings', Icon: Settings },
-  { id: PAGE.EXPORT, label: 'Export', Icon: Download, mobileOnly: true },
 ];
 
 export default function EditorPage() {
   const [modalType, setModalType] = useState(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const currentPage = usePageStore((s) => s.currentPage);
   const setPage = usePageStore((s) => s.setPage);
@@ -92,7 +93,7 @@ export default function EditorPage() {
       if (isPWA) {
         document.title = sourceName ? sourceName : 'Editor';
       } else {
-        document.title = sourceName ? `${sourceName} - DITHER-DOT` : defaultBrowserTitle;
+        document.title = sourceName ? `${sourceName} // DITHER-DOT` : defaultBrowserTitle;
       }
     };
 
@@ -102,17 +103,6 @@ export default function EditorPage() {
       mql?.removeEventListener?.('change', updateTitle);
     };
   }, [sourceName]);
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -127,12 +117,11 @@ export default function EditorPage() {
         return;
       }
 
-      const desktopNavItems = MAIN_NAV_ITEMS.filter((item) => !item.mobileOnly);
       const keyNum = parseInt(e.key, 10);
       if (!isNaN(keyNum)) {
-        if (keyNum >= 1 && keyNum <= desktopNavItems.length) {
+        if (keyNum >= 1 && keyNum <= MAIN_NAV_ITEMS.length) {
           e.preventDefault();
-          setPage(desktopNavItems[keyNum - 1].id);
+          setPage(MAIN_NAV_ITEMS[keyNum - 1].id);
           return;
         }
       }
@@ -177,16 +166,6 @@ export default function EditorPage() {
     };
   }, [setPage, toggleExportOpen]);
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-  };
-
   useEffect(() => {
     currentPageRef.current = currentPage;
   }, [currentPage]);
@@ -203,7 +182,7 @@ export default function EditorPage() {
       const delta = event.deltaY;
       if (delta === 0) return;
 
-      const editorPages = MAIN_NAV_ITEMS.filter((item) => !item.mobileOnly).map((item) => item.id);
+      const editorPages = MAIN_NAV_ITEMS.map((item) => item.id);
       const currentIndex = editorPages.indexOf(currentPageRef.current);
       if (currentIndex === -1) return;
 
@@ -233,55 +212,41 @@ export default function EditorPage() {
 
   return (
     <>
-      <h1 className='sr-only'>DITHER-DOT Studio Editor</h1>
-      <header className='app-header'>
-        <span className='app-header-title' onClick={() => setPage(PAGE.IMPORT)} style={{ cursor: 'pointer' }}>
-          <img src={watermarkMini} alt='DITHER-DOT Logo' className='header-logo-img' />
-          <span className='app-header-title-name'>DITHER-DOT</span>
+      <h1 className={styles['sr-only']}>DITHER-DOT Studio Editor</h1>
+      <header className={styles.header}>
+        <span className={styles['header-title']} onClick={() => setPage(PAGE.IMPORT)} style={{ cursor: 'pointer' }}>
+          <img src={watermarkMini} alt='DITHER-DOT Logo' className={styles['logo-img']} />
+          <span className={styles['title-name']}>DITHER-DOT</span>
         </span>
 
-        <div className='app-header-links'>
+        <div className={styles['header-links']}>
           <button
             type='button'
-            className='header-link-btn'
+            className={styles['header-btn']}
             onClick={() => setModalType('support')}
             aria-label='Support project'
             title='SUPPORT'
           >
             <Heart size={14} strokeWidth={2} aria-hidden='true' />
-            <span className='header-link-label'>SUPPORT</span>
+            <span className={styles['header-label']}>SUPPORT</span>
           </button>
           <a
             href='https://github.com/xbvuno/dither-dot'
             target='_blank'
             rel='noopener noreferrer'
-            className='header-link-btn'
+            className={styles['header-btn']}
             aria-label='GitHub Repository (opens in new tab)'
             title='GITHUB'
           >
             <Cat size={14} strokeWidth={2} aria-hidden='true' />
-            <span className='header-link-label'>GITHUB</span>
+            <span className={styles['header-label']}>GITHUB</span>
           </a>
-          <button
-            type='button'
-            className='header-link-btn header-btn--mobile-only'
-            onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            title={isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
-          >
-            {isFullscreen ? (
-              <Minimize size={14} strokeWidth={2} aria-hidden='true' />
-            ) : (
-              <Maximize size={14} strokeWidth={2} aria-hidden='true' />
-            )}
-            <span className='header-link-label'>FULLSCREEN</span>
-          </button>
         </div>
       </header>
 
-      <div className='app-layout'>
-        <nav ref={navRef} className='app-nav' aria-label='Main Navigation'>
-          <div className='nav-links-wrap'>
+      <div className={styles.layout}>
+        <nav ref={navRef} className={styles.nav} aria-label='Main Navigation'>
+          <div className={styles['nav-links']}>
             {MAIN_NAV_ITEMS.map((item, index) => {
               const Icon = item.Icon;
               const isSelected = currentPage === item.id;
@@ -290,7 +255,7 @@ export default function EditorPage() {
                 <button
                   key={item.id}
                   type='button'
-                  className={`nav-icon-btn${isSelected ? ' selected' : ''}${item.mobileOnly ? ' nav-icon-btn--mobile-only' : ''}`}
+                  className={`${styles['nav-btn']}${isSelected ? ` ${styles.selected}` : ''}`}
                   onClick={() => setPage(item.id)}
                   onDragEnter={(event) => handleNavDragOver(event, item.id)}
                   onDragOver={(event) => handleNavDragOver(event, item.id)}
@@ -298,27 +263,27 @@ export default function EditorPage() {
                   aria-label={tooltipText}
                   aria-current={isSelected ? 'page' : undefined}
                 >
-                  <Icon size={24} strokeWidth={2} aria-hidden='true' className='nav-icon-img' />
+                  <Icon size={24} strokeWidth={2} aria-hidden='true' className={styles['nav-icon']} />
                 </button>
               );
             })}
           </div>
 
-          <div className='nav-export-wrap'>
+          <div className={styles['nav-export']}>
             <button
               type='button'
-              className={`nav-icon-btn${exportOpen ? ' selected' : ''}`}
+              className={`${styles['nav-btn']}${exportOpen ? ` ${styles.selected}` : ''}`}
               onClick={toggleExportOpen}
               data-tooltip='EXPORT [E]'
               aria-label='EXPORT [E]'
               aria-pressed={exportOpen}
             >
-              <Download size={24} strokeWidth={2} aria-hidden='true' className='nav-icon-img' />
+              <Download size={24} strokeWidth={2} aria-hidden='true' className={styles['nav-icon']} />
             </button>
           </div>
         </nav>
 
-        <main className={currentPage === PAGE.IMPORT ? 'import-3col-layout' : ''}>
+        <main className={currentPage === PAGE.IMPORT ? importStudioStyles['layout-3col'] : ''}>
           {currentPage === PAGE.IMPORT ? (
             <ImportStudio />
           ) : (
@@ -326,13 +291,13 @@ export default function EditorPage() {
               <Aside side='left'>
                 <AsideRouter />
               </Aside>
-              <div className='flex-v'>
-                <div className='zoomable-wrap'>
+              <div className={styles['flex-v']}>
+                <div className={zoomStyles.wrap}>
                   <PopupMessage />
                   {splitView ? (
-                    <div className={`split-view-container split-view-container--${splitDirection}`}>
-                      <div className='split-view-pane'>
-                        <span className='split-view-badge'>
+                    <div className={`${zoomStyles.split} ${splitDirection === 'horizontal' ? zoomStyles['split-horizontal'] : zoomStyles['split-vertical']}`}>
+                      <div className={zoomStyles.pane}>
+                        <span className={zoomStyles.badge}>
                           {splitFirstView === 'original' ? 'ORIGINAL' : 'PRE-DITHERING'}
                         </span>
                         <ZoomableDiv
@@ -345,9 +310,9 @@ export default function EditorPage() {
                           }
                         />
                       </div>
-                      <div className='split-view-divider' />
-                      <div className='split-view-pane'>
-                        <span className='split-view-badge'>DITHERED</span>
+                      <div className={zoomStyles.divider} />
+                      <div className={zoomStyles.pane}>
+                        <span className={zoomStyles.badge}>DITHERED</span>
                         <ZoomableDiv content={<ImageShader sourceImg={sourceImg} />} />
                       </div>
                     </div>
@@ -355,25 +320,24 @@ export default function EditorPage() {
                     <ZoomableDiv content={<ImageShader sourceImg={sourceImg} />} />
                   )}
                   {(viewerLoading || renderProcessing) && !webcamActive && (
-                    <div className='zoomable-loading-overlay' role='status' aria-live='polite' aria-label='Loading media'>
-                      <WaveGridSpinner />
+                    <div className={zoomStyles['loading-overlay']} role='status' aria-live='polite' aria-label='Loading media'>
+                      <Spinner />
                     </div>
                   )}
                   {!sourceImg && !webcamActive && (
-                    <div className='editor-no-media-overlay' role='alert'>
-                      <div className='editor-no-media-card'>
-                        <p className='editor-no-media-title'>NO MEDIA LOADED</p>
-                        <p className='editor-no-media-desc'>
+                    <div className={zoomStyles['no-media-overlay']} role='alert'>
+                      <div className={zoomStyles['no-media-card']}>
+                        <p className={zoomStyles['no-media-title']}>NO MEDIA LOADED</p>
+                        <p className={zoomStyles['no-media-desc']}>
                           No active media or configuration was found. Import an image or choose a template to begin editing.
                         </p>
-                        <button
-                          type='button'
-                          className='bv-option-btn editor-no-media-btn'
+                        <Button
+                          className={zoomStyles['no-media-btn']}
                           onClick={() => setPage(PAGE.IMPORT)}
                         >
                           <FolderOpen size={14} strokeWidth={2} />
                           <span>GO TO IMPORT</span>
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -395,53 +359,11 @@ export default function EditorPage() {
       </div>
 
       {modalType === 'support' && (
-        <div className='header-modal-backdrop' onClick={() => setModalType(null)}>
-          <section
-            className='header-modal'
-            role='dialog'
-            aria-modal='true'
-            aria-labelledby='header-modal-title'
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className='header-modal-top'>
-              <h2 id='header-modal-title'>SUPPORT</h2>
-              <button type='button' className='header-modal-close' onClick={() => setModalType(null)}>
-                CLOSE
-              </button>
-            </div>
-            <div className='header-modal-support-block'>
-              <p className='header-modal-setting-label'>SUPPORT DITHER-DOT</p>
-              <p>
-                Support link: <a href='https://ko-fi.com/xbvuno' target='_blank' rel='noreferrer'>ko-fi.com/xbvuno</a>
-              </p>
-              <p>
-                The watermark can be disabled for free. If you want, you can also support directly via Ko-fi.
-              </p>
-            </div>
-
-            <div className='header-modal-setting'>
-              <span className='header-modal-setting-label'>WATERMARK</span>
-              <div className='header-modal-toggle-group'>
-                <button
-                  type='button'
-                  className='header-modal-toggle'
-                  aria-pressed={watermarkEnabled}
-                  onClick={() => setWatermarkEnabled(true)}
-                >
-                  ON
-                </button>
-                <button
-                  type='button'
-                  className='header-modal-toggle'
-                  aria-pressed={!watermarkEnabled}
-                  onClick={() => setWatermarkEnabled(false)}
-                >
-                  OFF
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <SupportModal
+          watermarkEnabled={watermarkEnabled}
+          onSetWatermark={setWatermarkEnabled}
+          onClose={() => setModalType(null)}
+        />
       )}
     </>
   );

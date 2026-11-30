@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import styles from './PaletteEditorPanel.module.css';
 
 /**
  * Tactical slider bundle component with optional custom gradient track
@@ -116,13 +117,13 @@ export default function PaletteColorSlider({
   };
 
   return (
-    <div className="pe-slider-bundle">
-      <div className="pe-slider-header">
-        <span className="pe-slider-label">{label}</span>
-        <div className={`pe-slider-num-box ${isInvalid ? 'invalid' : ''}`}>
+    <div className={styles['slider-bundle']}>
+      <div className={styles['slider-header']}>
+        <span className={styles['slider-label']}>{label}</span>
+        <div className={`${styles['slider-num-box']} ${isInvalid ? styles.invalid : ''}`}>
           <input
             type="text"
-            className="pe-slider-input"
+            className={styles['slider-input']}
             value={displayedText}
             onChange={handleInputChange}
             onBlur={handleBlur}
@@ -130,18 +131,18 @@ export default function PaletteColorSlider({
             spellCheck={false}
             aria-label={label}
           />
-          {unit && <span className="pe-slider-unit">{unit}</span>}
+          {unit && <span className={styles['slider-unit']}>{unit}</span>}
         </div>
       </div>
 
       <div
         ref={trackRef}
-        className="pe-slider-track"
+        className={styles['slider-track']}
         style={gradient ? { background: gradient } : undefined}
         onPointerDown={handlePointerDown}
       >
         <div
-          className="pe-slider-thumb"
+          className={styles['slider-thumb']}
           style={{ left: `clamp(2px, ${percent}%, calc(100% - 2px))` }}
         />
       </div>

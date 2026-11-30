@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import PaletteColorSlider from './PaletteColorSlider';
+import styles from './PaletteEditorPanel.module.css';
 import {
   cleanHex,
   hexToRgb,
@@ -109,24 +110,24 @@ export default function SingleColorEditor({
   const currentHex = cleanHex(hexInput);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       {/* Swatches & Hex input */}
-      <div className="pe-swatches-row">
+      <div className={styles['swatches-row']}>
         <div
-          className="pe-editor-swatch-large"
+          className={styles['swatch-large']}
           style={{ backgroundColor: originalColor || color }}
           title={`Original: ${originalColor || color}`}
         />
         <div
-          className="pe-editor-swatch-large"
+          className={styles['swatch-large']}
           style={{ backgroundColor: currentHex }}
           title={`Modified: ${currentHex}`}
         />
-        <div className="pe-hex-input-box">
-          <span className="pe-hex-prefix">#</span>
+        <div className={styles['hex-box']}>
+          <span className={styles['hex-prefix']}>#</span>
           <input
             type="text"
-            className="pe-hex-input"
+            className={styles['hex-input']}
             value={hexInput.replace(/^#/, '')}
             onChange={handleHexInputChange}
             maxLength={6}
@@ -137,7 +138,7 @@ export default function SingleColorEditor({
       </div>
 
       {/* HSV + RGB Sliders */}
-      <div className="pe-slider-group">
+      <div className={styles['slider-group']}>
         <PaletteColorSlider
           label="HUE"
           min={0}
@@ -169,7 +170,7 @@ export default function SingleColorEditor({
           gradient={`linear-gradient(to right, #000000, ${hsvToHex(hsv.h, hsv.s, 100)})`}
         />
 
-        <div className="pe-slider-divider" />
+        <div className={styles['slider-divider']} />
 
         <PaletteColorSlider
           label="RED"
@@ -199,7 +200,7 @@ export default function SingleColorEditor({
           gradient={`linear-gradient(to right, rgb(${rgb.r},${rgb.g},0), rgb(${rgb.r},${rgb.g},255))`}
         />
 
-        <div className="pe-slider-divider" />
+        <div className={styles['slider-divider']} />
 
         <PaletteColorSlider
           label="BRIGHTNESS"

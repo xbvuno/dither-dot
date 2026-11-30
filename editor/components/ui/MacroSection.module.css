@@ -1,0 +1,152 @@
+.root {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+  width: 100%;
+}
+
+.root:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.root > h2,
+.header {
+  background-color: var(--color-surface);
+  border: none;
+  padding: 0 var(--space-4);
+  min-height: 2rem;
+  font-size: var(--text-sm);
+  margin-bottom: 0;
+  width: 100%;
+}
+
+/* First macro section on a page: thicker bar and no top border (flush with top of aside) */
+aside > .root:first-child > h2,
+aside > .root:first-child > .header,
+aside > div > .root:first-child > h2,
+aside > div > .root:first-child > .header,
+.root:first-of-type > h2,
+.root:first-of-type > .header {
+  min-height: 2.35rem;
+  border-top: none;
+}
+
+aside > .root:first-child > h2,
+aside > .root:first-child .title h2,
+aside > div > .root:first-child > h2,
+aside > div > .root:first-child .title h2,
+.root:first-of-type > h2,
+.root:first-of-type .title h2 {
+  font-size: var(--text-md);
+  letter-spacing: 0.04em;
+}
+
+.root > h2 {
+  display: flex;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  letter-spacing: normal;
+  word-spacing: normal;
+  line-height: 1.2;
+}
+
+.header.modified .title h2::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--color-modified, #e43b44);
+  margin-left: var(--space-2);
+  vertical-align: middle;
+  transform: translateY(-1px);
+}
+
+.chevron {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.chevron.collapsed {
+  transform: rotate(-90deg);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.btn {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  border-radius: 0;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:hover {
+  color: var(--color-text);
+  background-color: var(--color-hover);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: calc(var(--space-5) / 2) var(--space-5) var(--space-5);
+}
+
+.content {
+  max-height: 1000px;
+  opacity: 1;
+  padding: 0;
+  transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+}
+
+.content.collapsed {
+  max-height: 0;
+  opacity: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Ensure no trailing margin at the bottom of the section content */
+.body > *:last-child,
+.body > div > *:last-child,
+.root > *:last-child {
+  margin-bottom: 0;
+}
+
+.body > *:last-child > *:last-child,
+.root > *:last-child > *:last-child {
+  margin-bottom: 0;
+}

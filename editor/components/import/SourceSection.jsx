@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore from '../../stores/data/galleryStore';
 import { getExportBaseName } from '../../utils/importUtils';
+import ControlSection, { ControlLabel } from '../ui/ControlSection';
+import TextInput from '../ui/TextInput';
+import styles from './SourceSection.module.css';
 
 export default function SourceSection() {
   const sourceName = useImageStore((s) => s.sourceName);
@@ -63,20 +66,18 @@ export default function SourceSection() {
   };
 
   return (
-    <div className='bv-section'>
+    <ControlSection>
       {isDefault ? (
         <>
-          <span className='bv-label' style={{ display: 'block' }}>SOURCE</span>
-          <p className='import-current-file'>{label}</p>
+          <ControlLabel>SOURCE</ControlLabel>
+          <p className={styles['current-file']}>{label}</p>
         </>
       ) : (
         <>
-          <label htmlFor='source-name-input' className='bv-label' style={{ display: 'block' }}>
-            SOURCE
+          <label htmlFor='source-name-input' className={styles['source-label']}>
+            <ControlLabel>SOURCE</ControlLabel>
           </label>
-          <input
-            type='text'
-            className='import-name-input'
+          <TextInput
             name='sourceName'
             id='source-name-input'
             value={editValue}
@@ -84,11 +85,10 @@ export default function SourceSection() {
             onChange={handleChange}
             onBlur={handleBlur}
             onKeyDown={handleKeyDown}
-            spellCheck={false}
             aria-label='Source Name'
           />
         </>
       )}
-    </div>
+    </ControlSection>
   );
 }

@@ -1,0 +1,222 @@
+.root {
+    position: relative;
+    margin-left: calc(-1 * var(--space-5));
+    margin-right: calc(-1 * var(--space-5));
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+    transition: background-color 0.15s ease;
+}
+
+.root:last-child {
+    margin-bottom: 0;
+}
+
+.root.selected {
+    background-color: var(--color-slider-selected-bg);
+}
+
+.root.selected .controls,
+.root.selected .actions,
+.root.selected .step-btn {
+    background-color: var(--color-slider-selected-bg);
+}
+
+.root.selected .step-btn:hover:not(:disabled),
+.root.selected .pin-btn:hover,
+.root.selected .unpin-btn:hover {
+    background-color: color-mix(in srgb, var(--color-text) 16%, var(--color-bg));
+    color: var(--color-text);
+}
+
+.bounds {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    margin-left: var(--space-2);
+    letter-spacing: 0.02em;
+    user-select: none;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.label-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.root .label {
+    font-size: var(--text-sm);
+    letter-spacing: 0.02em;
+    margin-right: 0;
+    margin-bottom: 0;
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.root .label.modified::after {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--color-modified, #e43b44);
+    margin-left: var(--space-2);
+    vertical-align: middle;
+    transform: translateY(-1px);
+}
+
+.root .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    position: relative;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-left: auto;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    background-color: var(--color-bg);
+}
+
+.actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    background-color: var(--color-bg);
+    position: relative;
+    z-index: 2;
+}
+
+/* Step Buttons (- / + / reset / pin / unpin) */
+.step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+    background-color: var(--color-bg);
+    border: none;
+    border-radius: 0;
+    outline: none;
+    color: var(--color-text-subtle);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    position: relative;
+    z-index: 2;
+}
+
+.step-btn:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-text) 12%, var(--color-bg));
+    color: var(--color-text);
+}
+
+.step-btn:active:not(:disabled) {
+    background-color: var(--btn-bg-active);
+    color: var(--btn-color-active);
+    font-weight: 400;
+    transform: scale(0.9);
+}
+
+.step-btn:focus-visible {
+    outline: none;
+    background-color: color-mix(in srgb, var(--color-text) 12%, var(--color-bg));
+    color: var(--color-text);
+}
+
+.step-btn:disabled {
+    opacity: 0.2;
+    background-color: var(--color-bg);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.step-btn svg {
+    display: block;
+    pointer-events: none;
+    flex-shrink: 0;
+    transform: scale(1.28);
+    transition: transform 0.08s ease;
+}
+
+.pin-btn {
+    color: var(--color-text-subtle);
+}
+
+.pin-btn.pinned {
+    color: var(--color-text);
+}
+
+.pin-btn:hover {
+    color: var(--color-text);
+    background-color: color-mix(in srgb, var(--color-text) 12%, var(--color-bg));
+}
+
+.unpin-btn {
+    color: var(--color-text-subtle);
+}
+
+.unpin-btn:hover {
+    color: var(--color-text);
+    background-color: color-mix(in srgb, var(--color-text) 12%, var(--color-bg));
+}
+
+.root input {
+    background-color: var(--input-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    text-align: right;
+    padding: var(--space-1) var(--space-2);
+    width: 5.5ch;
+    box-sizing: content-box;
+    border: 1px solid transparent;
+    margin-left: auto;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.root input:hover {
+    background-color: var(--input-surface-hover);
+}
+
+.root input:focus-visible {
+    outline: none;
+    border: 1px solid var(--color-border-focus);
+    background-color: var(--input-surface-focus);
+}
+
+.root input[aria-invalid="true"] {
+    border: 1px solid var(--color-danger);
+}
+
+.root.disabled {
+    opacity: 0.45;
+}
+
+.root.disabled input {
+    cursor: not-allowed;
+    opacity: 0.7;
+    pointer-events: none;
+}
