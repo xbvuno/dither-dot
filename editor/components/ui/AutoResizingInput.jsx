@@ -12,6 +12,30 @@ function formatVal(v, step) {
     return String(Number(num.toFixed(3)));
 }
 
+/**
+ * Snaps a typed number to the step grid and checks it against [min, max].
+ * Returns the snapped number, or null when it is not a finite in-range value.
+ */
+function snapToRange(num, min, max, step) {
+    if (!Number.isFinite(num)) return null
+    const numMin = Number(min)
+    const numMax = Number(max)
+    const numStep = Number(step)
+
+    let stepped = num
+    if (numStep > 0) {
+        stepped = (numMin < 0 && numMax > 0)
+            ? Math.round(num / numStep) * numStep
+            : Math.round((num - numMin) / numStep) * numStep + numMin
+    }
+    const steppedNum = Math.round(stepped * 1e10) / 1e10
+
+    if (!Number.isFinite(steppedNum)) return null
+    if (Number.isFinite(numMin) && steppedNum < numMin) return null
+    if (Number.isFinite(numMax) && steppedNum > numMax) return null
+    return steppedNum
+}
+
 export default function AutoResizingInput({ min, max, step, value: externalValue, onChange, label, 'aria-label': ariaLabelProp, name, id, disabled = false }) {
     const generatedId = useId()
     const ariaLabel = ariaLabelProp || label || name || 'Numeric input'
@@ -23,7 +47,6 @@ export default function AutoResizingInput({ min, max, step, value: externalValue
 
     const inputRef = useRef(null)
     const lastValidRef = useRef(formatVal(externalValue, step))
-    const lastValidNumRef = useRef(Number(externalValue ?? min))
     const invalidTimerRef = useRef(null)
     const externalString = formatVal(externalValue, step)
     const displayedValue = isEditing ? draftValue : externalString
@@ -37,14 +60,14 @@ export default function AutoResizingInput({ min, max, step, value: externalValue
     }, [])
 
     // ---- helper: revert ----
+    // Only the display is reverted: the store already holds the last valid value
+    // (every valid keystroke was sent), and re-sending it could overwrite a newer
+    // value set elsewhere or one outside a range that has since shrunk.
     function revertToLastValid() {
-        const last = lastValidRef.current
-        const num = lastValidNumRef.current
-
-        setDraftValue(last)
+        invalidTimerRef.current = null
+        setDraftValue(lastValidRef.current)
         setIsEditing(false)
         setIsValid(true)
-        onChange?.(num)
     }
 
     function startRevertTimer() {
@@ -58,25 +81,12 @@ export default function AutoResizingInput({ min, max, step, value: externalValue
     }
 
     const updateLastValidFromExternal = () => {
-        const num = Number(externalValue)
-        if (Number.isNaN(num)) {
-            return false
-        }
-
-        const stepped =
-            (min < 0 && max > 0)
-                ? Math.round(num / step) * step
-                : Math.round((num - min) / step) * step + min
-
-        const steppedNum =
-            Math.round(stepped * 1e10) / 1e10
-
-        if (steppedNum < min || steppedNum > max) {
+        const steppedNum = snapToRange(Number(externalValue), min, max, step)
+        if (steppedNum === null) {
             return false
         }
 
         lastValidRef.current = formatVal(steppedNum, step)
-        lastValidNumRef.current = steppedNum
         return true
     }
 
@@ -115,23 +125,12 @@ export default function AutoResizingInput({ min, max, step, value: externalValue
             return
         }
 
-        const num = input.valueAsNumber
+        // Empty, '1e9', NaN, out of range: shown as invalid, never sent to the store.
+        const steppedNum = newValue.trim() === ''
+            ? null
+            : snapToRange(input.valueAsNumber, min, max, step)
 
-        if (Number.isNaN(num)) {
-            setIsValid(false)
-            startRevertTimer()
-            return
-        }
-
-        const stepped =
-            (min < 0 && max > 0)
-                ? Math.round(num / step) * step
-                : Math.round((num - min) / step) * step + min
-
-        const steppedNum =
-            Math.round(stepped * 1e10) / 1e10
-
-        if (steppedNum < min || steppedNum > max) {
+        if (steppedNum === null) {
             setIsValid(false)
             startRevertTimer()
             return
@@ -149,7 +148,6 @@ export default function AutoResizingInput({ min, max, step, value: externalValue
 
         setIsValid(true)
         lastValidRef.current = steppedStr
-        lastValidNumRef.current = steppedNum
 
         onChange?.(steppedNum)
     }

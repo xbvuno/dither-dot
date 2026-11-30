@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { asBoolean, asEnum, asNumber, createPersistOptions, nullable, shape } from "../persistUtils";
+
+export const ASPECT_PRESETS = ['free', '1:1', '4:3', '16:9'];
+const ASPECT_ORIENTATIONS = ['landscape', 'portrait'];
 
 const INITIAL_SIZE_STATE = {
   size: { width: null, height: null },
@@ -101,6 +105,17 @@ export const computeAspectCrop = (width, height, preset, orientation = 'landscap
   }
 };
 
+/** w / h when both are finite positive numbers, otherwise `fallback`. */
+export const safeRatio = (w, h, fallback = null) => {
+  const width = Number(w);
+  const height = Number(h);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return fallback;
+  }
+  const ratio = width / height;
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : fallback;
+};
+
 const clampCrop = (crop, w, h) => {
   const safeW = Number(w) || 1;
   const safeH = Number(h) || 1;
@@ -144,6 +159,20 @@ const clampCrop = (crop, w, h) => {
   };
 };
 
+const dimension = nullable((v) => asNumber(v, { min: 1 }));
+const cropSide = (v) => asNumber(v, { min: 0 });
+
+const SIZE_PERSIST_SCHEMA = {
+  size: shape({ width: dimension, height: dimension }),
+  customSize: shape({ customWidth: dimension, customHeight: dimension }),
+  ratio: nullable((v) => asNumber(v, { min: Number.MIN_VALUE })),
+  ratioLocked: asBoolean,
+  crop: shape({ top: cropSide, bottom: cropSide, left: cropSide, right: cropSide }),
+  aspectPreset: (v) => asEnum(v, ASPECT_PRESETS),
+  aspectOrientation: (v) => asEnum(v, ASPECT_ORIENTATIONS),
+  aspectOffset: (v) => asNumber(v, { min: 0, max: 1 }),
+};
+
 const useSizeStore = create(persist((set) => ({
   ...INITIAL_SIZE_STATE,
 
@@ -181,7 +210,7 @@ const useSizeStore = create(persist((set) => ({
     set((state) => ({
       size: { ...state.size, width: newWidth },
       customSize: { ...state.customSize, customWidth: newWidth },
-      ratio: newWidth / state.size.height,
+      ratio: safeRatio(newWidth, state.size.height, state.ratio),
       crop: clampCrop(state.crop, newWidth, state.size.height),
     })),
 
@@ -189,7 +218,7 @@ const useSizeStore = create(persist((set) => ({
     set((state) => ({
       size: { ...state.size, height: newHeight },
       customSize: { ...state.customSize, customHeight: newHeight },
-      ratio: state.size.width / newHeight,
+      ratio: safeRatio(state.size.width, newHeight, state.ratio),
       crop: clampCrop(state.crop, state.size.width, newHeight),
     })),
 
@@ -241,9 +270,9 @@ const useSizeStore = create(persist((set) => ({
 
   setCustomWidth: (newWidth) =>
     set((state) => {
-      const w = Math.max(1, Math.round(newWidth));
+      const w = Math.max(1, Math.round(Number(newWidth) || 1));
       let nextHeight = state.customSize.customHeight;
-      if (state.ratioLocked && state.ratio) {
+      if (state.ratioLocked && Number.isFinite(state.ratio) && state.ratio > 0) {
         nextHeight = Math.max(1, Math.round(w / state.ratio));
       }
       return {
@@ -256,9 +285,9 @@ const useSizeStore = create(persist((set) => ({
 
   setCustomHeight: (newHeight) =>
     set((state) => {
-      const h = Math.max(1, Math.round(newHeight));
+      const h = Math.max(1, Math.round(Number(newHeight) || 1));
       let nextWidth = state.customSize.customWidth;
-      if (state.ratioLocked && state.ratio) {
+      if (state.ratioLocked && Number.isFinite(state.ratio) && state.ratio > 0) {
         nextWidth = Math.max(1, Math.round(h * state.ratio));
       }
       return {
@@ -645,20 +674,11 @@ const useSizeStore = create(persist((set) => ({
     }),
 
   resetSize: () => set({ ...INITIAL_SIZE_STATE }),
-}), {
+}), createPersistOptions({
   name: 'dither-dot:size',
-  storage: createJSONStorage(() => localStorage),
-  partialize: (state) => ({
-    size: state.size,
-    customSize: state.customSize,
-    ratio: state.ratio,
-    ratioLocked: state.ratioLocked,
-    crop: state.crop,
-    aspectPreset: state.aspectPreset,
-    aspectOrientation: state.aspectOrientation,
-    aspectOffset: state.aspectOffset,
-  }),
-}));
+  version: 1,
+  schema: SIZE_PERSIST_SCHEMA,
+})));
 
 export const selectIsAspectModified = (state) => {
   return (

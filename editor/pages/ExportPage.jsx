@@ -1,70 +1,38 @@
-import { useEffect, useState } from 'react';
-import { Save, Copy, Eye } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Save, Copy, Eye, X } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
 import CameraShootsSection from '../components/camera/CameraShootsSection';
 import Toggle from '../components/ui/Toggle';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import useExportStore, { sameSignature } from '../stores/ui/exportStore';
 import { getExportBaseName } from '../utils/importUtils';
 import { getOutputCanvas } from '../utils/canvasRegistry';
-import { exportCurrentGif } from '../utils/exportGif';
+import useExportUpscale from '../hooks/useExportUpscale';
+import {
+  exportCurrentGif,
+  createUpscaledCanvas,
+  canvasToBlob,
+  downloadBlob,
+  isAbortError,
+} from '../utils/exportGif';
 import SliderBundle from '../components/ui/SliderBundle';
 import Button from '../components/ui/Button';
 import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import TextInput from '../components/ui/TextInput';
 import styles from './ExportPage.module.css';
 
-const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
-
-function getStoredLivePreview() {
-  try {
-    const val = localStorage.getItem(LIVE_PREVIEW_STORAGE_KEY);
-    return val !== null ? val === 'true' : true;
-  } catch {
-    return true;
-  }
-}
-
 function getDefaultExportName(sourceName = '') {
   const base = getExportBaseName(sourceName);
   return base.endsWith('_DITHERED') ? base : `${base}_DITHERED`;
 }
 
-function createUpscaledCanvas(sourceCanvas, upscale = 1) {
-  const factor = Math.max(1, Math.floor(Number(upscale) || 1));
-  if (factor === 1) return sourceCanvas;
-
-  const nextCanvas = document.createElement('canvas');
-  nextCanvas.width = Math.max(1, Math.floor(sourceCanvas.width * factor));
-  nextCanvas.height = Math.max(1, Math.floor(sourceCanvas.height * factor));
-
-  const ctx = nextCanvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Canvas 2D context is unavailable.');
-  }
-
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sourceCanvas, 0, 0, nextCanvas.width, nextCanvas.height);
-  return nextCanvas;
-}
-
-async function copyCanvasToClipboard(canvas) {
-  if (!navigator.clipboard?.write) {
+async function copyBlobToClipboard(blob) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
     throw new Error('Clipboard write API is not available in this browser.');
   }
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(async (blob) => {
-      if (!blob) { reject(new Error('Canvas export failed.')); return; }
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        resolve();
-      } catch (error) {
-        reject(error);
-      }
-    }, 'image/png');
-  });
+  await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]);
 }
 
 function getExportCanvasOrThrow() {
@@ -75,287 +43,240 @@ function getExportCanvasOrThrow() {
   return canvas;
 }
 
-async function canvasToDataUrl(canvas) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) { reject(new Error('Canvas export failed.')); return; }
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error('FileReader error'));
-      reader.readAsDataURL(blob);
-    }, 'image/png');
-  });
+/** PNG of the current output at the given upscale. */
+async function renderStillBlob(upscale) {
+  return canvasToBlob(createUpscaledCanvas(getExportCanvasOrThrow(), upscale));
+}
+
+function errorMessage(error, fallback) {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 export default function ExportPage() {
-  const sourceName = useImageStore(s => s.sourceName);
-  const previewUrl = useImageStore(s => s.exportPreviewUrl);
-  const setExportPreviewUrl = useImageStore(s => s.setExportPreviewUrl);
-  const lastRenderJobId = useImageStore(s => s.lastRenderJobId);
-  const gifFrames = useGifStore(s => s.frames);
+  const sourceName = useImageStore((s) => s.sourceName);
+  const lastRenderJobId = useImageStore((s) => s.lastRenderJobId);
+  const gifFrames = useGifStore((s) => s.frames);
+  const renderGeneration = useGifStore((s) => s.renderGeneration);
   const shoots = useWebcamStore((s) => s.shoots) || [];
   const deleteShoot = useWebcamStore((s) => s.deleteShoot);
   const clearShoots = useWebcamStore((s) => s.clearShoots);
+  const previewUrl = useExportStore((s) => s.previewUrl);
+  const previewBlob = useExportStore((s) => s.previewBlob);
+  const previewSignature = useExportStore((s) => s.previewSignature);
+  const previewWidth = useExportStore((s) => s.previewWidth);
+  const previewHeight = useExportStore((s) => s.previewHeight);
+  const setPreview = useExportStore((s) => s.setPreview);
 
   const [exportName, setExportName] = useState(getDefaultExportName(sourceName));
-  const exportUpscale = useImageStore(s => s.exportUpscale);
-  const setExportUpscale = useImageStore(s => s.setExportUpscale);
-  const upscale = exportUpscale;
-  const setUpscale = setExportUpscale;
-  const [livePreview, setLivePreview] = useState(getStoredLivePreview);
+  const livePreview = useExportStore((s) => s.livePreview);
+  const setLivePreview = useExportStore((s) => s.setLivePreview);
+  const {
+    value: effectiveUpscale,
+    max: maxUpscale,
+    onChange: handleUpscaleChange,
+    isLivePreviewActive,
+    isGifSource,
+    hasOutput,
+  } = useExportUpscale();
   const [status, setStatus] = useState(null);
-  const [gifExporting, setGifExporting] = useState(false);
-  const [previewGenerating, setPreviewGenerating] = useState(false);
-  const [previewJobId, setPreviewJobId] = useState(null);
-  const [previewUpscale, setPreviewUpscale] = useState(null);
+  const [busy, setBusy] = useState(null); // null | 'generate' | 'save' | 'copy'
 
-  const isGifSource = gifFrames.length > 1;
-  const isLivePreviewActive = livePreview && !isGifSource;
+  const statusTimerRef = useRef(null);
+  const abortRef = useRef(null);
+
   const exportFormat = isGifSource ? 'GIF' : 'PNG';
   const exportBaseName = getExportBaseName(exportName.trim() || getDefaultExportName(sourceName));
-  const canvas = getOutputCanvas();
-  const baseWidth = canvas?.width || 0;
-  const baseHeight = canvas?.height || 0;
-  const finalWidth = baseWidth * upscale;
-  const finalHeight = baseHeight * upscale;
-  
-  const isPreviewValid = isGifSource
-    ? Boolean(previewUrl && previewJobId === lastRenderJobId && previewUpscale === upscale)
-    : Boolean(previewUrl && (previewJobId === lastRenderJobId || isLivePreviewActive));
 
-  const handleToggleLivePreview = (val) => {
-    const isLive = val === 'on' || val === true;
-    setLivePreview(isLive);
-    if (isLive && !isGifSource) {
-      setUpscale(1);
-    }
-    try {
-      localStorage.setItem(LIVE_PREVIEW_STORAGE_KEY, String(isLive));
-    } catch {
-      // ignore
-    }
-  };
+  // What the output looks like right now; a preview is valid only for the same signature.
+  const currentSignature = isGifSource
+    ? { kind: 'gif', generation: renderGeneration, frames: gifFrames, upscale: effectiveUpscale }
+    : { kind: 'still', renderJobId: lastRenderJobId, upscale: effectiveUpscale };
+  const isPreviewValid = Boolean(previewUrl) && sameSignature(previewSignature, currentSignature);
 
-  const handleUpscaleChange = (newUpscale) => {
-    const nextVal = Math.max(1, Math.floor(Number(newUpscale) || 1));
-    setUpscale(nextVal);
-    if (nextVal > 1 && isLivePreviewActive) {
-      setLivePreview(false);
-      try {
-        localStorage.setItem(LIVE_PREVIEW_STORAGE_KEY, 'false');
-      } catch {
-        // ignore
-      }
+  /** Shows a status line; messages with a duration clear themselves. */
+  const showStatus = useCallback((message, durationMs = 0) => {
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = null;
+    setStatus(message);
+    if (message && durationMs > 0) {
+      statusTimerRef.current = setTimeout(() => {
+        statusTimerRef.current = null;
+        setStatus(null);
+      }, durationMs);
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    if (isLivePreviewActive && upscale > 1) {
-      setUpscale(1);
-    }
-  }, [isLivePreviewActive, upscale, setUpscale]);
+  useEffect(() => () => {
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    // Leaving the page cancels a GIF export in progress.
+    abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     setExportName(getDefaultExportName(sourceName));
   }, [sourceName]);
 
-  const handleGeneratePreview = async () => {
-    const currentUpscale = upscale;
-
-    if (isGifSource) {
-      try {
-        setPreviewGenerating(true);
-        setStatus('GENERATING: 0%');
-        const gifDataUrl = await exportCurrentGif(exportBaseName, {
-          upscale,
-          returnDataUrl: true,
-          onProgress: ({ done, total }) => {
-            setStatus(`GENERATING: ${Math.round((done / total) * 100)}%`);
-          }
-        });
-        setExportPreviewUrl(gifDataUrl);
-        setPreviewJobId(useImageStore.getState().lastRenderJobId);
-        setPreviewUpscale(currentUpscale);
-        setStatus(null);
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : 'GIF preview generation failed';
-        setStatus(msg);
-        setTimeout(() => setStatus(null), 3500);
-      } finally {
-        setPreviewGenerating(false);
-      }
-    } else {
-      try {
-        setPreviewGenerating(true);
-        const upscaledCanvas = createUpscaledCanvas(getExportCanvasOrThrow(), upscale);
-        const dataUrl = await canvasToDataUrl(upscaledCanvas);
-        setExportPreviewUrl(dataUrl);
-        setPreviewJobId(useImageStore.getState().lastRenderJobId);
-        setPreviewUpscale(currentUpscale);
-        setStatus(null);
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Preview generation failed';
-        setStatus(msg);
-        setTimeout(() => setStatus(null), 3500);
-      } finally {
-        setPreviewGenerating(false);
-      }
-    }
+  const handleToggleLivePreview = (val) => {
+    setLivePreview(val === 'on' || val === true);
   };
 
+  // Live preview (stills only): refresh the PNG after each render, when the page is idle.
   useEffect(() => {
-    if (!livePreview) return;
-    if (isGifSource) return;
+    if (!isLivePreviewActive || !hasOutput) return undefined;
 
     let canceled = false;
     let idleHandle = null;
+    const signature = { kind: 'still', renderJobId: lastRenderJobId, upscale: 1 };
 
-    const generateLazy = async () => {
-      if (canceled) return;
-      const outputCanvas = getOutputCanvas();
-      if (!outputCanvas) return;
-
+    const generate = async () => {
       try {
-        // Force upscale to 1 for lightweight, non-blocking lazy live preview
-        const dataUrl = await canvasToDataUrl(outputCanvas);
+        const outputCanvas = getOutputCanvas();
+        if (!outputCanvas || canceled) return;
+        const blob = await canvasToBlob(outputCanvas);
         if (!canceled) {
-          setExportPreviewUrl(dataUrl);
-          setPreviewJobId(useImageStore.getState().lastRenderJobId);
-          setPreviewUpscale(1);
+          setPreview(blob, signature, { width: outputCanvas.width, height: outputCanvas.height });
         }
       } catch {
-        // silent fail on discarded frame
+        // A render replaced the canvas meanwhile; the next run will catch up.
       }
     };
 
     const timer = setTimeout(() => {
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        idleHandle = window.requestIdleCallback(
-          () => {
-            generateLazy();
-          },
-          { timeout: 1000 }
-        );
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(() => { void generate(); }, { timeout: 1000 });
       } else {
-        generateLazy();
+        void generate();
       }
     }, 250);
 
     return () => {
       canceled = true;
       clearTimeout(timer);
-      if (idleHandle && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+      if (idleHandle !== null && typeof window.cancelIdleCallback === 'function') {
         window.cancelIdleCallback(idleHandle);
       }
     };
-  }, [livePreview, lastRenderJobId, sourceName, isGifSource, setExportPreviewUrl]);
+  }, [isLivePreviewActive, hasOutput, lastRenderJobId, setPreview]);
+
+  const handleGeneratePreview = async () => {
+    const signature = currentSignature;
+
+    if (!isGifSource) {
+      setBusy('generate');
+      try {
+        const outputCanvas = getExportCanvasOrThrow();
+        const blob = await renderStillBlob(effectiveUpscale);
+        setPreview(blob, signature, {
+          width: outputCanvas.width * effectiveUpscale,
+          height: outputCanvas.height * effectiveUpscale,
+        });
+        showStatus(null);
+      } catch (error) {
+        showStatus(errorMessage(error, 'Preview generation failed.'), 4000);
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy('generate');
+    showStatus('RENDERING FRAMES: 0%');
+    try {
+      const result = await exportCurrentGif({
+        upscale: effectiveUpscale,
+        signal: controller.signal,
+        onProgress: ({ phase, done, total }) => {
+          if (controller.signal.aborted) return;
+          if (phase === 'encode') showStatus('ENCODING GIF...');
+          else showStatus(`RENDERING FRAMES: ${Math.round((done / total) * 100)}%`);
+        },
+      });
+      // The export restarts by itself when settings change mid-way, so the blob
+      // belongs to the generation it reports, not necessarily the one it started on.
+      setPreview(result.blob, { ...signature, generation: result.generation }, {
+        width: result.width,
+        height: result.height,
+      });
+      showStatus(null);
+    } catch (error) {
+      if (isAbortError(error)) showStatus('EXPORT CANCELLED.', 2500);
+      else showStatus(errorMessage(error, 'GIF preview generation failed.'), 5000);
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setBusy(null);
+    }
+  };
+
+  const handleCancel = () => {
+    abortRef.current?.abort();
+  };
 
   const handleCopy = async () => {
+    setBusy('copy');
     try {
-      setPreviewGenerating(true);
-      
-      const canvasNode = getExportCanvasOrThrow();
-      const upscaledCanvas = createUpscaledCanvas(canvasNode, upscale);
-      
-      setStatus('COPYING TO CLIPBOARD...');
-      // Copy to clipboard
-      await copyCanvasToClipboard(upscaledCanvas);
-      setStatus('COPIED TO CLIPBOARD!');
-      setTimeout(() => setStatus(null), 2500);
+      showStatus('COPYING TO CLIPBOARD...');
+      // Clipboards take PNG only: for GIFs this copies the current frame.
+      const blob = !isGifSource && isPreviewValid && previewBlob
+        ? previewBlob
+        : await renderStillBlob(effectiveUpscale);
+      await copyBlobToClipboard(blob);
+      showStatus(isGifSource ? 'CURRENT FRAME COPIED TO CLIPBOARD.' : 'COPIED TO CLIPBOARD!', 2500);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Copy failed.';
-      setStatus(msg);
-      setTimeout(() => setStatus(null), 3500);
+      showStatus(errorMessage(error, 'Copy failed.'), 4000);
     } finally {
-      setPreviewGenerating(false);
+      setBusy(null);
     }
   };
 
   const handleSave = async () => {
-    if (!previewUrl) return;
-
+    setBusy('save');
     try {
-      setGifExporting(true);
-      setStatus('SAVING...');
-      const anchor = document.createElement('a');
-      anchor.download = `${exportBaseName}.${isGifSource ? 'gif' : 'png'}`;
-
-      let objectUrl = null;
       if (isGifSource) {
-        anchor.href = previewUrl;
+        if (!isPreviewValid || !previewBlob) throw new Error('Generate the GIF before saving.');
+        downloadBlob(previewBlob, `${exportBaseName}.gif`);
+        showStatus('GIF EXPORTED.', 2500);
       } else {
-        const upscaledCanvas = createUpscaledCanvas(getExportCanvasOrThrow(), upscale);
-        const blob = await new Promise((resolve, reject) => {
-          upscaledCanvas.toBlob((nextBlob) => {
-            if (!nextBlob) {
-              reject(new Error('Canvas export failed.'));
-              return;
-            }
-            resolve(nextBlob);
-          }, 'image/png');
-        });
-        objectUrl = URL.createObjectURL(blob);
-        anchor.href = objectUrl;
+        showStatus('SAVING...');
+        const blob = isPreviewValid && previewBlob ? previewBlob : await renderStillBlob(effectiveUpscale);
+        downloadBlob(blob, `${exportBaseName}.png`);
+        showStatus('PNG EXPORTED.', 2500);
       }
-
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
-      setStatus(isGifSource ? 'GIF EXPORTED.' : 'PNG EXPORTED.');
-      setTimeout(() => setStatus(null), 2500);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Save failed.';
-      setStatus(msg);
-      setTimeout(() => setStatus(null), 3500);
+      showStatus(errorMessage(error, 'Save failed.'), 4000);
     } finally {
-      setGifExporting(false);
+      setBusy(null);
     }
+  };
+
+  const shootBlob = async (shoot) => {
+    if (shoot.canvas) return canvasToBlob(createUpscaledCanvas(shoot.canvas, effectiveUpscale));
+    const response = await fetch(shoot.dataUrl);
+    return response.blob();
   };
 
   const handleSaveShoot = async (shoot) => {
     try {
-      if (shoot.canvas) {
-        const upCanvas = createUpscaledCanvas(shoot.canvas, upscale);
-        const link = document.createElement('a');
-        link.download = `${shoot.name}.png`;
-        link.href = upCanvas.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        const link = document.createElement('a');
-        link.download = `${shoot.name}.png`;
-        link.href = shoot.dataUrl;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-      setStatus('PHOTO SAVED.');
-      setTimeout(() => setStatus(null), 2500);
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Save photo failed.');
+      downloadBlob(await shootBlob(shoot), `${shoot.name}.png`);
+      showStatus('PHOTO SAVED.', 2500);
+    } catch (error) {
+      showStatus(errorMessage(error, 'Save photo failed.'), 4000);
     }
   };
 
   const handleCopyShoot = async (shoot) => {
     try {
-      if (shoot.canvas) {
-        const upCanvas = createUpscaledCanvas(shoot.canvas, upscale);
-        await copyCanvasToClipboard(upCanvas);
-      } else {
-        const response = await fetch(shoot.dataUrl);
-        const blob = await response.blob();
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      }
-      setStatus('PHOTO COPIED TO CLIPBOARD.');
-      setTimeout(() => setStatus(null), 2500);
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Copy photo failed.');
+      await copyBlobToClipboard(await shootBlob(shoot));
+      showStatus('PHOTO COPIED TO CLIPBOARD.', 2500);
+    } catch (error) {
+      showStatus(errorMessage(error, 'Copy photo failed.'), 4000);
     }
   };
+
+  const isBusy = busy !== null;
+  const generatingGif = busy === 'generate' && isGifSource;
+  const canSave = isGifSource ? isPreviewValid : hasOutput;
 
   return (
     <div>
@@ -369,7 +290,7 @@ export default function ExportPage() {
             id='export-name-input'
             value={exportName}
             onChange={(event) => setExportName(event.target.value)}
-            disabled={gifExporting}
+            disabled={isBusy}
             aria-label='Export Name'
             suffix={`.${exportFormat.toLowerCase()}`}
           />
@@ -392,51 +313,59 @@ export default function ExportPage() {
           <SliderBundle
             label='UPSCALE'
             min={1}
-            max={10}
+            max={Math.max(1, maxUpscale)}
             step={1}
             defaultValue={1}
-            value={isLivePreviewActive ? 1 : upscale}
+            value={effectiveUpscale}
             onChange={handleUpscaleChange}
-            disabled={isLivePreviewActive}
+            disabled={isLivePreviewActive || isBusy}
             pinId="export:upscale"
           />
         </ControlSection>
 
         <ControlSection>
           <ControlGroup>
-            <Button
-              className={styles['export-btn']}
-              onClick={handleGeneratePreview}
-              disabled={isLivePreviewActive || gifExporting || previewGenerating}
-              title={isLivePreviewActive ? 'Disabled while Live Preview is active' : 'Generate preview'}
-            >
-              <Eye size={13} strokeWidth={1.5} />
-              {previewGenerating ? 'GENERATING...' : 'GENERATE'}
-            </Button>
+            {generatingGif ? (
+              <Button className={styles['export-btn']} onClick={handleCancel}>
+                <X size={13} strokeWidth={1.5} />
+                CANCEL
+              </Button>
+            ) : (
+              <Button
+                className={styles['export-btn']}
+                onClick={handleGeneratePreview}
+                disabled={isLivePreviewActive || isBusy || !hasOutput}
+                title={isLivePreviewActive ? 'Disabled while Live Preview is active' : 'Generate preview'}
+              >
+                <Eye size={13} strokeWidth={1.5} />
+                {busy === 'generate' ? 'GENERATING...' : 'GENERATE'}
+              </Button>
+            )}
             <Button
               className={styles['export-btn']}
               onClick={handleSave}
-              disabled={gifExporting || previewGenerating || !isPreviewValid}
+              disabled={isBusy || !canSave}
             >
               <Save size={13} strokeWidth={1.5} />
-              {gifExporting ? 'EXPORTING GIF...' : isGifSource ? 'SAVE GIF' : 'SAVE PNG'}
+              {busy === 'save' ? 'SAVING...' : isGifSource ? 'SAVE GIF' : 'SAVE PNG'}
             </Button>
             <Button
               className={styles['export-btn']}
               onClick={handleCopy}
-              disabled={gifExporting || previewGenerating || !isPreviewValid}
+              disabled={isBusy || !hasOutput}
+              title={isGifSource ? 'Copies the current frame as PNG' : 'Copy PNG'}
             >
               <Copy size={13} strokeWidth={1.5} />
               COPY
             </Button>
           </ControlGroup>
-          {status && <p className={styles.status}>{status}</p>}
+          {status && <p className={styles.status} role='status'>{status}</p>}
         </ControlSection>
 
-        {isGifSource && !isPreviewValid && (
+        {isGifSource && !isPreviewValid && !generatingGif && (
           <ControlSection>
             <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: 'var(--text-xs)', letterSpacing: '0.03em', margin: 0 }}>
-              YOU MUST RENDER ALL THE FRAMES BEFORE EXPORT
+              GENERATE THE GIF BEFORE SAVING
             </p>
           </ControlSection>
         )}
@@ -450,8 +379,8 @@ export default function ExportPage() {
             onCopyShoot={handleCopyShoot}
           />
         ) : (
-          previewUrl && (
-            <ControlSection label={`PREVIEW (${finalWidth} x ${finalHeight})`}>
+          previewUrl && previewSignature?.kind === currentSignature.kind && (
+            <ControlSection label={`PREVIEW (${previewWidth} x ${previewHeight})`}>
               <img
                 src={previewUrl}
                 className={styles.preview}

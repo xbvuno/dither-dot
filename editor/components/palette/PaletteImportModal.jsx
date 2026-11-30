@@ -1,6 +1,12 @@
 import { useRef, useState, useTransition } from 'react';
 import { Upload, FileCode } from 'lucide-react';
-import { detectAndParsePalette } from '../../utils/paletteFormatUtils';
+import {
+  detectAndParsePalette,
+  looksBinary,
+  MAX_PALETTE_COLORS,
+  MAX_PALETTE_FILE_BYTES,
+  MAX_PALETTE_NAME_LENGTH,
+} from '../../utils/paletteFormatUtils';
 import { getHexTextStyle } from '../../utils/colorConversions';
 import { getExportBaseName } from '../../utils/importUtils';
 import Button from '../ui/Button';
@@ -9,7 +15,15 @@ import TextInput from '../ui/TextInput';
 import styles from './PaletteImportModal.module.css';
 
 function cleanBaseName(fileName = '') {
-  return getExportBaseName(fileName, 'Imported Palette');
+  return getExportBaseName(fileName, 'Imported Palette').slice(0, MAX_PALETTE_NAME_LENGTH);
+}
+
+function decodeText(buffer) {
+  try {
+    return new TextDecoder('utf-8').decode(buffer).replace(/^\uFEFF/, '');
+  } catch {
+    return '';
+  }
 }
 
 export default function PaletteImportModal({ isOpen, onClose, onImport }) {
@@ -17,28 +31,38 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
   const [paletteName, setPaletteName] = useState('Imported Palette');
   const [parsedColors, setParsedColors] = useState([]);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [warningMsg, setWarningMsg] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const [, startTransition] = useTransition();
 
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
+  // Only the most recent file read may update the modal.
+  const fileRequestRef = useRef(0);
+
+  const applyResult = (result, { keepName = false } = {}) => {
+    const colors = Array.isArray(result.colors) ? result.colors : [];
+    setParsedColors(colors);
+    if (result.name && (colors.length > 0 || keepName)) {
+      setPaletteName(result.name);
+    }
+    setErrorMsg(result.error || (colors.length < 2 ? 'No valid colors recognized.' : null));
+    setWarningMsg(result.warning || null);
+  };
 
   const updateParsedData = (text, fallbackName) => {
-    const result = detectAndParsePalette(text, fallbackName || paletteName);
-    if (result.colors && result.colors.length > 0) {
-      setParsedColors(result.colors);
-      if (result.name) {
-        setPaletteName(result.name);
-      }
-      setErrorMsg(result.error || null);
-    } else {
+    if (!text.trim()) {
       setParsedColors([]);
-      setErrorMsg(text.trim() ? (result.error || 'No valid colors recognized.') : null);
+      setErrorMsg(null);
+      setWarningMsg(null);
+      return;
     }
+    applyResult(detectAndParsePalette(text, fallbackName || paletteName));
   };
 
   const handleTextChange = (event) => {
     const text = event.target.value;
+    fileRequestRef.current++;
     setRawText(text);
     startTransition(() => {
       updateParsedData(text, paletteName);
@@ -48,24 +72,33 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
   const handleFileProcess = async (file) => {
     if (!file) return;
 
-    const baseName = cleanBaseName(file.name);
-    const isAct = file.name.toLowerCase().endsWith('.act');
+    const requestId = ++fileRequestRef.current;
+    const fileName = String(file.name || 'file');
+    const baseName = cleanBaseName(fileName);
+
+    if (file.size > MAX_PALETTE_FILE_BYTES) {
+      setRawText('');
+      applyResult({
+        colors: [],
+        error: `"${fileName}" is too large (${Math.round(file.size / 1024)} KB). Palette files must be under ${Math.round(MAX_PALETTE_FILE_BYTES / 1024)} KB.`,
+      });
+      return;
+    }
 
     try {
-      if (isAct) {
-        const buffer = await file.arrayBuffer();
-        const result = detectAndParsePalette(buffer, baseName);
-        setRawText(`[Binary ACT file: ${file.name}]`);
-        setPaletteName(result.name || baseName);
-        setParsedColors(result.colors || []);
-        setErrorMsg(result.error || null);
-      } else {
-        const text = await file.text();
-        setRawText(text);
-        updateParsedData(text, baseName);
-      }
+      // Read every file as bytes: the format is detected from the content,
+      // so a binary .act renamed to .pal (or a text palette named .act) works.
+      const buffer = await file.arrayBuffer();
+      if (requestId !== fileRequestRef.current) return;
+      const result = detectAndParsePalette(buffer, baseName);
+      const text = result.format === 'ACT (Adobe)' ? '' : decodeText(buffer);
+      setRawText(text && !looksBinary(text) ? text : `[Binary file: ${fileName}]`);
+      applyResult(result, { keepName: true });
     } catch {
-      setErrorMsg('Failed to read the selected file.');
+      if (requestId !== fileRequestRef.current) return;
+      setParsedColors([]);
+      setWarningMsg(null);
+      setErrorMsg(`Failed to read "${fileName}".`);
     }
   };
 
@@ -168,14 +201,19 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
             id="palette-import-name-input"
             value={paletteName}
             onChange={(e) => setPaletteName(e.target.value)}
-            maxLength={64}
+            maxLength={MAX_PALETTE_NAME_LENGTH}
           />
         </div>
 
         {/* Error notification if any */}
         {errorMsg && (
-          <div className={styles.error}>
+          <div className={styles.error} role="alert">
             {errorMsg}
+          </div>
+        )}
+        {!errorMsg && warningMsg && (
+          <div className={styles.warning} role="status">
+            {warningMsg}
           </div>
         )}
 
@@ -184,7 +222,7 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
           <div className={styles['preview-section']}>
             <div className={styles['preview-head']}>
               <span>PREVIEW SWATCHES</span>
-              <span>{parsedColors.length} / 64 max</span>
+              <span>{parsedColors.length} / {MAX_PALETTE_COLORS} max</span>
             </div>
             <div className={styles['swatches-grid']}>
               {parsedColors.map((hex, idx) => (

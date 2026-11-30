@@ -21,6 +21,12 @@ let baseImageDataPromise = null;
 
 const previewCache = new Map();
 const inFlightPromises = new Map();
+// LAST USED gets a new cache key on every settings change: keep only the
+// newest few of those previews (built-in templates are keyed by id).
+const MAX_CURRENT_PREVIEWS = 2;
+const currentPreviewKeys = [];
+// Newest LAST USED key requested; older queued LAST USED renders are skipped.
+let latestCurrentKey = null;
 
 // Sequential execution queue to prevent concurrent WASM heap collisions on the main thread
 let executionQueue = Promise.resolve();
@@ -30,6 +36,10 @@ async function initWasmIfNeeded() {
     if (!wasmInitPromise) {
       wasmInitPromise = init({ module_or_path: wasmUrl }).then(() => {
         wasmInitialized = true;
+      }).catch((err) => {
+        // Allow a later preview to retry instead of failing forever.
+        wasmInitPromise = null;
+        throw err;
       });
     }
     await wasmInitPromise;
@@ -63,10 +73,28 @@ async function loadBaseImageData() {
       ctx.drawImage(img, 0, 0);
 
       baseImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      canvas.width = 0;
+      canvas.height = 0;
       return baseImageData;
-    })();
+    })().catch((err) => {
+      baseImageDataPromise = null;
+      throw err;
+    });
   }
   return baseImageDataPromise;
+}
+
+function isCurrentKey(cacheKey) {
+  return cacheKey.startsWith('current:');
+}
+
+function cachePreview(cacheKey, dataUrl) {
+  previewCache.set(cacheKey, dataUrl);
+  if (!isCurrentKey(cacheKey)) return;
+  currentPreviewKeys.push(cacheKey);
+  while (currentPreviewKeys.length > MAX_CURRENT_PREVIEWS) {
+    previewCache.delete(currentPreviewKeys.shift());
+  }
 }
 
 function getTemplateCacheKey(template) {
@@ -92,12 +120,17 @@ export async function generateTemplatePreview(template) {
     return previewCache.get(cacheKey);
   }
 
+  if (isCurrentKey(cacheKey)) latestCurrentKey = cacheKey;
+
   if (inFlightPromises.has(cacheKey)) {
     return inFlightPromises.get(cacheKey);
   }
 
   const promise = (async () => {
     const result = await (executionQueue = executionQueue.then(async () => {
+      // Superseded LAST USED snapshot: its card already asked for a newer one.
+      if (isCurrentKey(cacheKey) && cacheKey !== latestCurrentKey) return '';
+
       let wasmImage = null;
       let wasmPalette = null;
       try {
@@ -238,7 +271,8 @@ export async function generateTemplatePreview(template) {
         }
 
         const outBuffer = wasmImage.pixels;
-        const outputPixels = new Uint8ClampedArray(outBuffer.buffer);
+        // Respect the view's offset/length in case pixels is a view into a larger buffer.
+        const outputPixels = new Uint8ClampedArray(outBuffer.buffer, outBuffer.byteOffset, outBuffer.length);
 
         // Render to offscreen canvas
         const outCanvas = document.createElement('canvas');
@@ -249,7 +283,10 @@ export async function generateTemplatePreview(template) {
         outCtx.putImageData(outImgData, 0, 0);
 
         const dataUrl = outCanvas.toDataURL('image/png');
-        previewCache.set(cacheKey, dataUrl);
+        // Release the backing store now instead of waiting for GC.
+        outCanvas.width = 0;
+        outCanvas.height = 0;
+        cachePreview(cacheKey, dataUrl);
         return dataUrl;
       } catch (err) {
         console.error('[template-preview] Failed to generate preview for template', templateId, err);

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { asBoolean, asNumber, createPersistOptions } from "../persistUtils";
 
 /* ---------------------------------- */
 /* CONTROLS CONFIG                    */
@@ -154,6 +155,18 @@ const UI_DEFAULTS = {
   blurEnabled: false,
 };
 
+// Persisted shape: every control value (validated against its range) plus
+// the boolean UI flags. Actions are never persisted.
+const PERSIST_SCHEMA = {
+  ...Object.fromEntries(
+    Object.entries(ALL_CONTROLS).map(([key, cfg]) => [
+      key,
+      (v) => asNumber(v, { min: cfg.min, max: cfg.max }),
+    ])
+  ),
+  ...Object.fromEntries(Object.keys(UI_DEFAULTS).map((key) => [key, asBoolean])),
+};
+
 /* ---------------------------------- */
 /* STORE                              */
 /* ---------------------------------- */
@@ -162,7 +175,8 @@ const useParamsStore = create(persist((set) => {
   const store = {
     ...initialValues,
     ...UI_DEFAULTS,
-    resetParams: () => set(() => ({ ...initialValues, ...UI_DEFAULTS })),
+    // Resets the image parameters only; engine/UI preferences (force CPU, histogram, alpha) are kept.
+    resetParams: () => set(() => ({ ...initialValues, noiseEnabled: false, blurEnabled: false })),
     randomizeParams: () => set(() => {
       const randomized = {};
       for (const [key, cfg] of Object.entries(ALL_CONTROLS)) {
@@ -264,10 +278,11 @@ const useParamsStore = create(persist((set) => {
   }
 
   return store;
-}, {
+}, createPersistOptions({
   name: 'dither-dot:params',
-  storage: createJSONStorage(() => localStorage),
-}));
+  version: 1,
+  schema: PERSIST_SCHEMA,
+})));
 
 export const selectIsColorModified = (state) => {
   return Object.keys(COLOR_CONTROLS).some((k) => state[k] !== COLOR_CONTROLS[k].default);
@@ -281,4 +296,4 @@ export const selectIsBlurModified = (state) => {
   return Boolean(state.blurEnabled) || Object.keys(BLUR_CONTROLS).some((k) => state[k] !== BLUR_CONTROLS[k].default);
 };
 
-export default useParamsStore;
+export default useParamsStore;

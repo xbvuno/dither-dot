@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { notify } from '../ui/popupStore';
 
 const DEFAULT_GIF_STATE = {
   frames: [],
@@ -11,11 +12,12 @@ const DEFAULT_GIF_STATE = {
   renderedFrames: {},
   thumbnailsEnabled: true,
   loopCount: 0,
-  decoding: false,
   selectedFrameIndices: [0],
   zoom: 1,
   exporting: false,
   clipboardFrames: [],
+  /** Bumped whenever every rendered frame becomes stale (new frames, new settings). */
+  renderGeneration: 0,
 };
 
 const clampFrameIndex = (index, max) => {
@@ -49,7 +51,77 @@ let instanceIdCounter = 0;
 export const createOriginId = () => `orig_${Date.now().toString(36)}_${(++originIdCounter).toString(36)}`;
 export const createInstanceId = () => `tl_${Date.now().toString(36)}_${(++instanceIdCounter).toString(36)}`;
 
-const useGifStore = create((set) => ({
+// Monotonic across clearFrames(), so an old generation can never match a new source.
+let renderGenerationCounter = 0;
+const nextRenderGeneration = () => ++renderGenerationCounter;
+
+/**
+ * Wraps a frame-editing action so it does nothing while a GIF export is
+ * reading the frames: the export must see the same frames from start to end.
+ */
+const unlessExporting = (get, action) => (...args) => {
+  if (get().exporting) return undefined;
+  return action(...args);
+};
+
+/** Valid, unique, ascending frame indices; out-of-range or non-integer values are dropped. */
+const toIndexList = (indices, length) => {
+  const arr = Array.isArray(indices) ? indices : (indices == null ? [] : [indices]);
+  const unique = new Set();
+  for (const raw of arr) {
+    const n = Number(raw);
+    if (Number.isInteger(n) && n >= 0 && n < length) unique.add(n);
+  }
+  return Array.from(unique).sort((a, b) => a - b);
+};
+
+/** A new timeline instance of a frame that shares its pixels and render cache (originId). */
+const cloneFrame = (frame) => ({
+  ...frame,
+  id: createInstanceId(),
+  originId: frame.originId || frame.id || createOriginId(),
+});
+
+/**
+ * Rebuilds frameStates and the index-keyed render caches for a new frame
+ * order. Origin-keyed entries are kept while a frame or the clipboard still
+ * references the origin; index keys are re-derived from them. A frame whose
+ * origin is being rendered stays 'rendering' (the result arrives by originId).
+ */
+const realignFrameCaches = (state, nextFrames, clipboardFrames = state.clipboardFrames) => {
+  const referenced = new Set();
+  nextFrames.forEach((frame) => referenced.add(frame.originId));
+  (clipboardFrames || []).forEach((frame) => referenced.add(frame.originId));
+
+  const renderingOrigins = new Set();
+  state.frames.forEach((frame, idx) => {
+    if (state.frameStates[idx] === 'rendering') renderingOrigins.add(frame.originId);
+  });
+
+  const renderedThumbnails = {};
+  const renderedFrames = {};
+  Object.keys(state.renderedThumbnails).forEach((key) => {
+    if (referenced.has(key)) renderedThumbnails[key] = state.renderedThumbnails[key];
+  });
+  Object.keys(state.renderedFrames).forEach((key) => {
+    if (referenced.has(key)) renderedFrames[key] = state.renderedFrames[key];
+  });
+
+  const frameStates = nextFrames.map((frame, idx) => {
+    const thumb = renderedThumbnails[frame.originId];
+    if (thumb !== undefined) renderedThumbnails[idx] = thumb;
+    const cached = renderedFrames[frame.originId];
+    if (cached) {
+      renderedFrames[idx] = cached;
+      return 'done';
+    }
+    return renderingOrigins.has(frame.originId) ? 'rendering' : 'pending';
+  });
+
+  return { frameStates, renderedThumbnails, renderedFrames };
+};
+
+const useGifStore = create((set, get) => ({
   ...DEFAULT_GIF_STATE,
 
   setFrames: (frames, loopCount = 0, options = {}) => {
@@ -76,16 +148,12 @@ const useGifStore = create((set) => ({
       renderedFrames: {},
       thumbnailsEnabled,
       loopCount: Number.isFinite(loopCount) ? loopCount : 0,
-      decoding: false,
+      renderGeneration: nextRenderGeneration(),
     });
   },
 
   clearFrames: () => {
-    set({ ...DEFAULT_GIF_STATE });
-  },
-
-  setDecoding: (decoding) => {
-    set({ decoding: Boolean(decoding) });
+    set({ ...DEFAULT_GIF_STATE, renderGeneration: nextRenderGeneration() });
   },
 
   setExporting: (exporting) => {
@@ -93,13 +161,7 @@ const useGifStore = create((set) => ({
   },
 
   setSelectedFrameIndices: (indices) => {
-    set((state) => {
-      const arr = Array.isArray(indices) ? indices : (indices == null ? [] : [indices]);
-      const valid = arr
-        .map((i) => clampFrameIndex(i, state.frames.length))
-        .filter((val, idx, self) => self.indexOf(val) === idx);
-      return { selectedFrameIndices: valid };
-    });
+    set((state) => ({ selectedFrameIndices: toIndexList(indices, state.frames.length) }));
   },
 
   setZoom: (zoom) => {
@@ -130,7 +192,12 @@ const useGifStore = create((set) => ({
     set({ thumbnailsEnabled: Boolean(enabled) });
   },
 
-  setPlaybackDelay: (delay) => {
+  /**
+   * Sets the delay of the selected frames (or the current one). playbackDelay
+   * always mirrors the current frame, so editing frames that do not include
+   * the current one leaves it unchanged.
+   */
+  setPlaybackDelay: unlessExporting(get, (delay) => {
     set((state) => {
       const nextDelay = clampDelay(delay);
       if (state.frames.length <= 0) {
@@ -142,22 +209,23 @@ const useGifStore = create((set) => ({
         : [state.currentFrameIndex];
 
       const targetsSet = new Set(targetIndices.map((i) => clampFrameIndex(i, state.frames.length)));
+      let changed = false;
       const nextFrames = state.frames.map((frame, idx) => {
-        if (targetsSet.has(idx)) {
-          return {
-            ...frame,
-            delay: nextDelay,
-          };
+        if (targetsSet.has(idx) && frame.delay !== nextDelay) {
+          changed = true;
+          return { ...frame, delay: nextDelay };
         }
         return frame;
       });
+      if (!changed) return state;
 
+      const currentIndex = clampFrameIndex(state.currentFrameIndex, nextFrames.length);
       return {
         frames: nextFrames,
-        playbackDelay: nextDelay,
+        playbackDelay: clampDelay(nextFrames[currentIndex]?.delay),
       };
     });
-  },
+  }),
 
   markFrameRendering: (indexOrOrigin) => {
     set((state) => {
@@ -225,269 +293,144 @@ const useGifStore = create((set) => ({
     });
   },
 
+  /** Puts frames of this origin back to 'pending' if a lost render left them in 'rendering'. */
+  markFramePendingIfRendering: (originId) => {
+    set((state) => {
+      if (!originId || state.frames.length === 0) return state;
+      let changed = false;
+      const nextStates = state.frameStates.map((st, idx) => {
+        if (st === 'rendering' && state.frames[idx]?.originId === originId) {
+          changed = true;
+          return 'pending';
+        }
+        return st;
+      });
+      return changed ? { frameStates: nextStates } : state;
+    });
+  },
+
   markAllPending: () => {
     set((state) => ({
       frameStates: state.frames.map(() => 'pending'),
       renderedThumbnails: {},
       renderedFrames: {},
+      renderGeneration: nextRenderGeneration(),
     }));
   },
 
-  duplicateFrames: (indices) => {
+  duplicateFrames: unlessExporting(get, (indices) => {
     set((state) => {
-      if (!state.frames.length) return state;
-      const targets = (Array.isArray(indices) ? indices : [indices])
-        .map((i) => clampFrameIndex(i, state.frames.length))
-        .sort((a, b) => a - b);
+      const targets = toIndexList(indices, state.frames.length);
       if (!targets.length) return state;
 
-      const insertPos = Math.max(...targets) + 1;
-      const copies = targets.map((idx) => {
-        const orig = state.frames[idx];
-        return {
-          ...orig,
-          id: createInstanceId(),
-          originId: orig.originId || orig.id || createOriginId(),
-          delay: orig.delay,
-          pixels: orig.pixels, // Reuses shared address in memory
-        };
-      });
-
+      const insertPos = targets[targets.length - 1] + 1;
+      const copies = targets.map((idx) => cloneFrame(state.frames[idx]));
       const nextFrames = [
         ...state.frames.slice(0, insertPos),
         ...copies,
         ...state.frames.slice(insertPos),
       ];
 
-      const nextThumbnails = {};
-      const nextRenderedFrames = {};
-
-      Object.entries(state.renderedThumbnails).forEach(([k, v]) => {
-        if (isNaN(Number(k))) nextThumbnails[k] = v;
-      });
-      Object.entries(state.renderedFrames).forEach(([k, v]) => {
-        if (isNaN(Number(k))) nextRenderedFrames[k] = v;
-      });
-
-      const nextFrameStates = [];
-      nextFrames.forEach((frame, idx) => {
-        const originId = frame.originId;
-        const cached = nextRenderedFrames[originId];
-        const thumb = nextThumbnails[originId];
-        if (cached) {
-          nextFrameStates[idx] = 'done';
-          nextRenderedFrames[idx] = cached;
-        } else {
-          nextFrameStates[idx] = 'pending';
-        }
-        if (thumb) {
-          nextThumbnails[idx] = thumb;
-        }
-      });
-
-      const newSelected = copies.map((_, i) => insertPos + i);
-
       return {
         frames: nextFrames,
-        frameStates: nextFrameStates,
-        renderedThumbnails: nextThumbnails,
-        renderedFrames: nextRenderedFrames,
+        ...realignFrameCaches(state, nextFrames),
         currentFrameIndex: insertPos,
-        selectedFrameIndices: newSelected,
+        selectedFrameIndices: copies.map((_, i) => insertPos + i),
+        playbackDelay: clampDelay(nextFrames[insertPos]?.delay),
       };
     });
-  },
+  }),
 
-  deleteFrames: (indices) => {
+  /**
+   * Deletes frames, always keeping at least one (frame 0 survives a delete of
+   * everything). The current frame stays on the same frame when it survives,
+   * otherwise moves to the frame that followed it (or the last one).
+   */
+  deleteFrames: unlessExporting(get, (indices) => {
     set((state) => {
       if (state.frames.length <= 1) return state;
-      const targetSet = new Set(
-        (Array.isArray(indices) ? indices : [indices]).map((i) => clampFrameIndex(i, state.frames.length))
-      );
-
-      // Do not allow deleting all frames: keep at least 1
-      if (targetSet.size >= state.frames.length) {
-        targetSet.delete(0);
-      }
+      const targetSet = new Set(toIndexList(indices, state.frames.length));
+      if (targetSet.size === 0) return state;
+      if (targetSet.size >= state.frames.length) targetSet.delete(0);
 
       const nextFrames = [];
-      const deletedFrames = [];
-
+      let survivorsBeforeCurrent = 0;
       for (let i = 0; i < state.frames.length; i += 1) {
-        if (targetSet.has(i)) {
-          deletedFrames.push(state.frames[i]);
-        } else {
-          nextFrames.push(state.frames[i]);
-        }
+        if (targetSet.has(i)) continue;
+        if (i < state.currentFrameIndex) survivorsBeforeCurrent += 1;
+        nextFrames.push(state.frames[i]);
       }
 
-      // Track remaining originIds across timeline and clipboard
-      const activeOriginIds = new Set(nextFrames.map((f) => f.originId));
-      const clipboardOriginIds = new Set((state.clipboardFrames || []).map((f) => f.originId));
-
-      const nextThumbnails = {};
-      const nextRenderedFrames = {};
-
-      // Only retain origin caches if originId is still referenced somewhere
-      Object.entries(state.renderedThumbnails).forEach(([k, v]) => {
-        if (isNaN(Number(k))) {
-          if (activeOriginIds.has(k) || clipboardOriginIds.has(k)) {
-            nextThumbnails[k] = v;
-          }
-        }
-      });
-
-      Object.entries(state.renderedFrames).forEach(([k, v]) => {
-        if (isNaN(Number(k))) {
-          if (activeOriginIds.has(k) || clipboardOriginIds.has(k)) {
-            nextRenderedFrames[k] = v;
-          }
-        }
-      });
-
-      // Break references on completely removed frames to enable GC deallocation
-      deletedFrames.forEach((df) => {
-        if (df && !activeOriginIds.has(df.originId) && !clipboardOriginIds.has(df.originId)) {
-          df.pixels = null;
-        }
-      });
-
-      const nextFrameStates = [];
-      nextFrames.forEach((frame, idx) => {
-        const originId = frame.originId;
-        const cached = nextRenderedFrames[originId];
-        const thumb = nextThumbnails[originId];
-        if (cached) {
-          nextFrameStates[idx] = 'done';
-          nextRenderedFrames[idx] = cached;
-        } else {
-          nextFrameStates[idx] = 'pending';
-        }
-        if (thumb) {
-          nextThumbnails[idx] = thumb;
-        }
-      });
-
-      const safeCurrentIndex = clampFrameIndex(state.currentFrameIndex, nextFrames.length);
+      const nextCurrent = Math.min(survivorsBeforeCurrent, nextFrames.length - 1);
 
       return {
         frames: nextFrames,
-        frameStates: nextFrameStates,
-        renderedThumbnails: nextThumbnails,
-        renderedFrames: nextRenderedFrames,
-        currentFrameIndex: safeCurrentIndex,
-        selectedFrameIndices: [safeCurrentIndex],
+        ...realignFrameCaches(state, nextFrames),
+        currentFrameIndex: nextCurrent,
+        selectedFrameIndices: [nextCurrent],
+        playbackDelay: clampDelay(nextFrames[nextCurrent]?.delay),
       };
     });
-  },
+  }),
 
   copyFrames: (indices) => {
     set((state) => {
-      const targetIndices = (Array.isArray(indices) ? indices : [indices])
-        .map((i) => clampFrameIndex(i, state.frames.length))
-        .filter((val, idx, self) => self.indexOf(val) === idx)
-        .sort((a, b) => a - b);
-
+      const targetIndices = toIndexList(indices, state.frames.length);
       if (targetIndices.length === 0) return state;
-
-      const clipboard = targetIndices.map((idx) => {
-        const f = state.frames[idx];
-        return {
-          ...f,
-          id: createInstanceId(),
-          originId: f.originId || f.id || createOriginId(),
-          pixels: f.pixels, // Shared reference
-          delay: f.delay,
-        };
-      });
-
-      return { clipboardFrames: clipboard };
+      return { clipboardFrames: targetIndices.map((idx) => cloneFrame(state.frames[idx])) };
     });
   },
 
-  cutFrames: (indices) => {
-    const state = useGifStore.getState();
-    const targetIndices = (Array.isArray(indices) ? indices : [indices])
-      .map((i) => clampFrameIndex(i, state.frames.length))
-      .filter((val, idx, self) => self.indexOf(val) === idx)
-      .sort((a, b) => a - b);
-
+  cutFrames: unlessExporting(get, (indices) => {
+    const state = get();
+    if (state.frames.length <= 1) return;
+    const targetIndices = toIndexList(indices, state.frames.length);
     if (targetIndices.length === 0) return;
 
-    const clipboard = targetIndices.map((idx) => {
-      const f = state.frames[idx];
-      return {
-        ...f,
-        id: createInstanceId(),
-        originId: f.originId || f.id || createOriginId(),
-        pixels: f.pixels,
-        delay: f.delay,
-      };
+    // Clipboard first, so deleteFrames keeps the render cache of the cut origins.
+    set({ clipboardFrames: targetIndices.map((idx) => cloneFrame(state.frames[idx])) });
+    get().deleteFrames(targetIndices);
+  }),
+
+  /**
+   * Inserts the clipboard frames before or after targetIndex. Every frame of
+   * an animation must have the same size (the engine resizes the canvas per
+   * frame and the GIF export needs one size), so frames copied from a source
+   * of another size are rejected. Returns true when frames were pasted.
+   */
+  pasteFrames: unlessExporting(get, (targetIndex, position = 'after') => {
+    const state = get();
+    const clipboard = state.clipboardFrames || [];
+    if (clipboard.length === 0 || state.frames.length === 0) return false;
+
+    const reference = state.frames[0];
+    const mismatch = clipboard.find((f) => f.width !== reference.width || f.height !== reference.height);
+    if (mismatch) {
+      notify(
+        `CAN'T PASTE: COPIED FRAMES ARE ${mismatch.width}x${mismatch.height}, THIS ANIMATION IS ${reference.width}x${reference.height}.`,
+        'warning',
+      );
+      return false;
+    }
+
+    const safeTarget = clampFrameIndex(targetIndex, state.frames.length);
+    const insertPos = position === 'before' ? safeTarget : safeTarget + 1;
+    const copies = clipboard.map(cloneFrame);
+    const nextFrames = [
+      ...state.frames.slice(0, insertPos),
+      ...copies,
+      ...state.frames.slice(insertPos),
+    ];
+
+    set({
+      frames: nextFrames,
+      ...realignFrameCaches(state, nextFrames),
+      currentFrameIndex: insertPos,
+      selectedFrameIndices: copies.map((_, i) => insertPos + i),
+      playbackDelay: clampDelay(nextFrames[insertPos]?.delay),
     });
-
-    useGifStore.setState({ clipboardFrames: clipboard });
-    state.deleteFrames(targetIndices);
-  },
-
-  pasteFrames: (targetIndex, position = 'after') => {
-    set((state) => {
-      if (!state.clipboardFrames || state.clipboardFrames.length === 0) return state;
-
-      const safeTarget = clampFrameIndex(targetIndex, state.frames.length);
-      const insertPos = position === 'before' ? safeTarget : safeTarget + 1;
-
-      const copies = state.clipboardFrames.map((f) => ({
-        ...f,
-        id: createInstanceId(),
-        originId: f.originId || f.id || createOriginId(),
-        pixels: f.pixels, // Shared reference
-        delay: f.delay,
-      }));
-
-      const nextFrames = [
-        ...state.frames.slice(0, insertPos),
-        ...copies,
-        ...state.frames.slice(insertPos),
-      ];
-
-      const nextThumbnails = {};
-      const nextRenderedFrames = {};
-
-      Object.entries(state.renderedThumbnails).forEach(([k, v]) => {
-        if (isNaN(Number(k))) nextThumbnails[k] = v;
-      });
-      Object.entries(state.renderedFrames).forEach(([k, v]) => {
-        if (isNaN(Number(k))) nextRenderedFrames[k] = v;
-      });
-
-      const nextFrameStates = [];
-      nextFrames.forEach((frame, idx) => {
-        const originId = frame.originId;
-        const cached = nextRenderedFrames[originId];
-        const thumb = nextThumbnails[originId];
-        if (cached) {
-          nextFrameStates[idx] = 'done';
-          nextRenderedFrames[idx] = cached;
-        } else {
-          nextFrameStates[idx] = 'pending';
-        }
-        if (thumb) {
-          nextThumbnails[idx] = thumb;
-        }
-      });
-
-      const newSelected = copies.map((_, i) => insertPos + i);
-
-      return {
-        frames: nextFrames,
-        frameStates: nextFrameStates,
-        renderedThumbnails: nextThumbnails,
-        renderedFrames: nextRenderedFrames,
-        currentFrameIndex: insertPos,
-        selectedFrameIndices: newSelected,
-      };
-    });
-  },
+    return true;
+  }),
 }));
 
 export default useGifStore;

@@ -15,6 +15,7 @@ const useWebcamStore = create((set, get) => ({
   fps: 0,
   targetFps: 15,
   error: '',
+  shoots: [],
   mirrored: false,
   facingMode: 'user', // 'user' (front) or 'environment' (back/rear)
   frameReady: false,
@@ -150,6 +151,13 @@ const useWebcamStore = create((set, get) => ({
         } catch {
           // Ignore constraint errors on unsupported devices
         }
+      }
+
+      // Stop (or a newer start) happened while we were configuring the track:
+      // release this stream instead of turning the camera back on.
+      if (token !== startToken) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
 
       let torchSupported = false;

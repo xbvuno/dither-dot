@@ -3,12 +3,12 @@ import SliderBundle from "../ui/SliderBundle";
 import ToggleGroup from "../ui/ToggleGroup";
 import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import useSizeStore, {
-  getAspectCroppedAxis,
   selectIsAspectModified,
   selectIsCropModified,
   selectIsResizeModified,
 } from "../../stores/media/sizeStore";
 import useAccordion from "../../hooks/useAccordion";
+import useResizeControls from "../../hooks/useResizeControls";
 import styles from "./SizeControls.module.css";
 
 const ASPECT_PRESET_OPTIONS = ['free', '1:1', '4:3', '16:9'];
@@ -35,28 +35,39 @@ function formatRatio(w, h) {
 }
 
 export default function SizeControls() {
-  const width        = useSizeStore(s => s.size.width);
-  const height       = useSizeStore(s => s.size.height);
-  const customWidth  = useSizeStore(s => s.customSize.customWidth);
-  const customHeight = useSizeStore(s => s.customSize.customHeight);
-  const ratioLocked  = useSizeStore(s => s.ratioLocked);
-  const setCustomWidth  = useSizeStore(s => s.setCustomWidth);
-  const setCustomHeight = useSizeStore(s => s.setCustomHeight);
-  const setScale        = useSizeStore(s => s.setScale);
+  // Shared with the Pinned page: same bounds, same (NaN-guarded) store actions.
+  const {
+    width,
+    height,
+    hasSize,
+    crop,
+    ratioLocked,
+    aspectPreset,
+    aspectOrientation,
+    aspectOffset,
+    isFreeAspect: isFree,
+    isTopBottomDisabled,
+    isLeftRightDisabled,
+    cropMax,
+    croppedWidth,
+    croppedHeight,
+    currentCroppedW,
+    currentCroppedH,
+    currentScale,
+    maxSliderWidth,
+    maxSliderHeight,
+    setCustomWidth,
+    setCustomHeight,
+    setScale,
+    setCropTop,
+    setCropBottom,
+    setCropLeft,
+    setCropRight,
+    setAspectOffset,
+  } = useResizeControls();
   const setRatioLocked  = useSizeStore(s => s.setRatioLocked);
-
-  const crop = useSizeStore(s => s.crop) || { top: 0, bottom: 0, left: 0, right: 0 };
-  const setCropTop = useSizeStore(s => s.setCropTop);
-  const setCropBottom = useSizeStore(s => s.setCropBottom);
-  const setCropLeft = useSizeStore(s => s.setCropLeft);
-  const setCropRight = useSizeStore(s => s.setCropRight);
-
-  const aspectPreset = useSizeStore(s => s.aspectPreset) || 'free';
-  const aspectOrientation = useSizeStore(s => s.aspectOrientation) || 'landscape';
-  const aspectOffset = useSizeStore(s => s.aspectOffset) ?? 0.5;
   const setAspectPreset = useSizeStore(s => s.setAspectPreset);
   const setAspectOrientation = useSizeStore(s => s.setAspectOrientation);
-  const setAspectOffset = useSizeStore(s => s.setAspectOffset);
 
   const resetSizeToCurrent = useSizeStore(s => s.resetSizeToCurrent);
   const resetCrop = useSizeStore(s => s.resetCrop);
@@ -66,29 +77,13 @@ export default function SizeControls() {
   const isCroppingModified = useSizeStore(selectIsCropModified);
   const isResizeModified = useSizeStore(selectIsResizeModified);
 
-  const isFree = aspectPreset === 'free';
-  const croppedAxis = !isFree ? getAspectCroppedAxis(width, height, aspectPreset, aspectOrientation) : null;
-  const isTopBottomDisabled = croppedAxis === 'y';
-  const isLeftRightDisabled = croppedAxis === 'x';
-
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-resizing', {
     aspectRatio: true,
     cropping: true,
     resize: true,
   });
 
-  if (width == null || height == null) return null;
-
-  // Base dimensions after crop
-  const croppedWidth = Math.max(1, width - (crop.left || 0) - (crop.right || 0));
-  const croppedHeight = Math.max(1, height - (crop.top || 0) - (crop.bottom || 0));
-
-  const currentCroppedW = customWidth != null ? customWidth : croppedWidth;
-  const currentCroppedH = customHeight != null ? customHeight : croppedHeight;
-  const currentScale = Number(Math.min(1.0, Math.max(0, currentCroppedW / croppedWidth)).toFixed(3));
-
-  const maxSliderWidth = Math.max(1280, croppedWidth * 2);
-  const maxSliderHeight = Math.max(720, croppedHeight * 2);
+  if (!hasSize) return null;
 
   const currentRatioLabel = formatRatio(currentCroppedW, currentCroppedH);
 
@@ -210,7 +205,7 @@ export default function SizeControls() {
 
           <SliderBundle
             min={0}
-            max={Math.max(0, height - crop.bottom - 1)}
+            max={cropMax.top}
             defaultValue={0}
             step={1}
             label="TOP"
@@ -221,7 +216,7 @@ export default function SizeControls() {
           />
           <SliderBundle
             min={0}
-            max={Math.max(0, height - crop.top - 1)}
+            max={cropMax.bottom}
             defaultValue={0}
             step={1}
             label="BOTTOM"
@@ -232,7 +227,7 @@ export default function SizeControls() {
           />
           <SliderBundle
             min={0}
-            max={Math.max(0, width - crop.right - 1)}
+            max={cropMax.left}
             defaultValue={0}
             step={1}
             label="LEFT"
@@ -243,7 +238,7 @@ export default function SizeControls() {
           />
           <SliderBundle
             min={0}
-            max={Math.max(0, width - crop.left - 1)}
+            max={cropMax.right}
             defaultValue={0}
             step={1}
             label="RIGHT"

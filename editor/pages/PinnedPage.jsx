@@ -11,16 +11,47 @@ import useDitherStore, {
   DITHER_CONTROLS,
   DITHER_METHOD,
 } from '../stores/engine/ditherStore';
-import usePaletteStore, { EXTRACT_METHOD } from '../stores/data/paletteStore';
-import useSizeStore, { getAspectCroppedAxis } from '../stores/media/sizeStore';
-import useImageStore from '../stores/media/imageStore';
+import usePaletteStore from '../stores/data/paletteStore';
 import useAccordion from '../hooks/useAccordion';
+import useResizeControls from '../hooks/useResizeControls';
+import useExportUpscale from '../hooks/useExportUpscale';
 import { PIN_ID } from '../constants/pinnedRegistry';
 import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import { capitalize, formatParamLabel } from '../utils/paramFormat';
 
+const KNOWN_PIN_IDS = new Set(Object.values(PIN_ID));
+const EMPTY_PINS = [];
+
+const isParamModified = (state, entries) => entries.some(([key, cfg]) => {
+  const val = Number(state[key]);
+  return !Number.isNaN(val) && Math.abs(val - Number(cfg.default)) > 1e-5;
+});
+
+/** A paramsStore slider bound exactly like ParamSlider on the Adjustments page. */
+function PinnedParamSlider({ controlKey, config, pinCategory, label, disabled = false }) {
+  const value = useParamsStore((s) => s[controlKey]);
+  const setter = useParamsStore((s) => s['set' + capitalize(controlKey)]);
+  return (
+    <SliderBundle
+      label={label}
+      min={config.min}
+      max={config.max}
+      step={config.step}
+      defaultValue={config.default}
+      value={value}
+      onChange={setter}
+      tooltip={config.description}
+      disabled={disabled}
+      pinId={`adjustments:${pinCategory}:${controlKey}`}
+      isPinnedPage
+    />
+  );
+}
+
 export default function PinnedPage() {
-  const pinnedIds = usePinnedStore((s) => s.pinnedIds);
+  // Only ids that still map to a control are rendered or counted.
+  const storedPinnedIds = usePinnedStore((s) => s.pinnedIds) || EMPTY_PINS;
+  const pinnedIds = storedPinnedIds.filter((id) => KNOWN_PIN_IDS.has(id));
 
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-pinned', {
     colors: true,
@@ -35,9 +66,9 @@ export default function PinnedPage() {
   });
 
   // Params store (Colors, Noise, Blur)
-  const paramsState = useParamsStore();
-  const noiseEnabled = paramsState.noiseEnabled;
-  const blurEnabled = paramsState.blurEnabled;
+  const noiseEnabled = useParamsStore((s) => s.noiseEnabled);
+  const blurEnabled = useParamsStore((s) => s.blurEnabled);
+  const resetParamKeys = useParamsStore((s) => s.resetKeys);
 
   // Dither store
   const ditherEnabled = useDitherStore((s) => s.enabled);
@@ -50,49 +81,38 @@ export default function PinnedPage() {
   const setDitherSeed = useDitherStore((s) => s.setSeed);
 
   // Palette store
-  const paletteMethod = usePaletteStore((s) => s.method);
   const paletteColorCount = usePaletteStore((s) => s.colorCount);
   const setPaletteColorCount = usePaletteStore((s) => s.setColorCount);
 
-  // Size store
-  const width = useSizeStore((s) => s.size.width);
-  const height = useSizeStore((s) => s.size.height);
-  const customWidth = useSizeStore((s) => s.customSize.customWidth);
-  const customHeight = useSizeStore((s) => s.customSize.customHeight);
-  const ratioLocked = useSizeStore((s) => s.ratioLocked);
-  const crop = useSizeStore((s) => s.crop) || { top: 0, bottom: 0, left: 0, right: 0 };
-  const aspectPreset = useSizeStore((s) => s.aspectPreset) || 'free';
-  const aspectOrientation = useSizeStore((s) => s.aspectOrientation) || 'landscape';
-  const aspectOffset = useSizeStore((s) => s.aspectOffset) ?? 0.5;
+  // Size store: same derived bounds and guarded actions as the Resizing page
+  const {
+    hasSize,
+    crop,
+    ratioLocked,
+    aspectOffset,
+    isFreeAspect,
+    isTopBottomDisabled,
+    isLeftRightDisabled,
+    cropMax,
+    croppedWidth,
+    croppedHeight,
+    currentCroppedW,
+    currentCroppedH,
+    currentScale,
+    maxSliderWidth,
+    maxSliderHeight,
+    setCustomWidth,
+    setCustomHeight,
+    setScale,
+    setCropTop,
+    setCropBottom,
+    setCropLeft,
+    setCropRight,
+    setAspectOffset,
+  } = useResizeControls();
 
-  const setCustomWidth = useSizeStore((s) => s.setCustomWidth);
-  const setCustomHeight = useSizeStore((s) => s.setCustomHeight);
-  const setScale = useSizeStore((s) => s.setScale);
-  const setCropTop = useSizeStore((s) => s.setCropTop);
-  const setCropBottom = useSizeStore((s) => s.setCropBottom);
-  const setCropLeft = useSizeStore((s) => s.setCropLeft);
-  const setCropRight = useSizeStore((s) => s.setCropRight);
-  const setAspectOffset = useSizeStore((s) => s.setAspectOffset);
-
-  // Image store (Export)
-  const exportUpscale = useImageStore((s) => s.exportUpscale);
-  const setExportUpscale = useImageStore((s) => s.setExportUpscale);
-
-  // Derived size & cropping values
-  const isFreeAspect = aspectPreset === 'free';
-  const safeW = width || 1;
-  const safeH = height || 1;
-  const croppedAxis = !isFreeAspect ? getAspectCroppedAxis(safeW, safeH, aspectPreset, aspectOrientation) : null;
-  const isTopBottomDisabled = croppedAxis === 'y';
-  const isLeftRightDisabled = croppedAxis === 'x';
-
-  const croppedWidth = Math.max(1, (width || 0) - (crop.left || 0) - (crop.right || 0));
-  const croppedHeight = Math.max(1, (height || 0) - (crop.top || 0) - (crop.bottom || 0));
-  const currentCroppedW = customWidth != null ? customWidth : croppedWidth;
-  const currentCroppedH = customHeight != null ? customHeight : croppedHeight;
-  const currentScale = Number(Math.min(1.0, Math.max(0, currentCroppedW / croppedWidth)).toFixed(3));
-  const maxSliderWidth = Math.max(1280, croppedWidth * 2);
-  const maxSliderHeight = Math.max(720, croppedHeight * 2);
+  // Export upscale: same max, shown value and clamping as the Export page
+  const exportUpscale = useExportUpscale();
 
   // Check section memberships
   const pinnedColors = Object.entries(COLOR_CONTROLS).filter(([key]) =>
@@ -128,40 +148,19 @@ export default function PinnedPage() {
   const hasExportUpscale = pinnedIds.includes(PIN_ID.EXPORT_UPSCALE);
 
   // Modified & Reset handlers per macro section (only for pinned controls)
-  const isColorsModified = pinnedColors.some(([key, cfg]) => {
-    const val = Number(paramsState[key]);
-    const def = Number(cfg.default);
-    return !Number.isNaN(val) && Math.abs(val - def) > 1e-5;
-  });
+  const isColorsModified = useParamsStore((s) => isParamModified(s, pinnedColors));
   const handleResetColors = () => {
-    pinnedColors.forEach(([key, cfg]) => {
-      const setter = paramsState['set' + capitalize(key)];
-      setter(cfg.default);
-    });
+    resetParamKeys(pinnedColors.map(([key]) => key));
   };
 
-  const isNoiseModified = pinnedNoise.some(([key, cfg]) => {
-    const val = Number(paramsState[key]);
-    const def = Number(cfg.default);
-    return !Number.isNaN(val) && Math.abs(val - def) > 1e-5;
-  });
+  const isNoiseModified = useParamsStore((s) => isParamModified(s, pinnedNoise));
   const handleResetNoise = () => {
-    pinnedNoise.forEach(([key, cfg]) => {
-      const setter = paramsState['set' + capitalize(key)];
-      setter(cfg.default);
-    });
+    resetParamKeys(pinnedNoise.map(([key]) => key));
   };
 
-  const isBlurModified = pinnedBlur.some(([key, cfg]) => {
-    const val = Number(paramsState[key]);
-    const def = Number(cfg.default);
-    return !Number.isNaN(val) && Math.abs(val - def) > 1e-5;
-  });
+  const isBlurModified = useParamsStore((s) => isParamModified(s, pinnedBlur));
   const handleResetBlur = () => {
-    pinnedBlur.forEach(([key, cfg]) => {
-      const setter = paramsState['set' + capitalize(key)];
-      setter(cfg.default);
-    });
+    resetParamKeys(pinnedBlur.map(([key]) => key));
   };
 
   const isAspectModified = hasAspectOffset && Math.abs((aspectOffset ?? 0.5) - 0.5) > 1e-4;
@@ -212,9 +211,9 @@ export default function PinnedPage() {
     if (hasDitherSeed) setDitherSeed(DITHER_CONTROLS.seed.default ?? 0);
   };
 
-  const isExportModified = hasExportUpscale && exportUpscale !== 1;
+  const isExportModified = hasExportUpscale && !exportUpscale.disabled && exportUpscale.value !== 1;
   const handleResetExport = () => {
-    setExportUpscale(1);
+    exportUpscale.onChange(1);
   };
 
   return (
@@ -263,25 +262,15 @@ export default function PinnedPage() {
           onReset={handleResetColors}
         >
           <ControlSection>
-            {pinnedColors.map(([key, cfg]) => {
-              const val = paramsState[key];
-              const setter = paramsState['set' + capitalize(key)];
-              return (
-                <SliderBundle
-                  key={key}
-                  label={key.toUpperCase()}
-                  min={cfg.min}
-                  max={cfg.max}
-                  step={cfg.step}
-                  defaultValue={cfg.default}
-                  value={val}
-                  onChange={setter}
-                  tooltip={cfg.description}
-                  pinId={`adjustments:colors:${key}`}
-                  isPinnedPage
-                />
-              );
-            })}
+            {pinnedColors.map(([key, cfg]) => (
+              <PinnedParamSlider
+                key={key}
+                controlKey={key}
+                config={cfg}
+                pinCategory="colors"
+                label={key.toUpperCase()}
+              />
+            ))}
           </ControlSection>
         </MacroSection>
       )}
@@ -297,26 +286,16 @@ export default function PinnedPage() {
           onReset={handleResetNoise}
         >
           <ControlSection>
-            {pinnedNoise.map(([key, cfg]) => {
-              const val = paramsState[key];
-              const setter = paramsState['set' + capitalize(key)];
-              return (
-                <SliderBundle
-                  key={key}
-                  label={formatParamLabel(key, 'noise')}
-                  min={cfg.min}
-                  max={cfg.max}
-                  step={cfg.step}
-                  defaultValue={cfg.default}
-                  value={val}
-                  onChange={setter}
-                  tooltip={cfg.description}
-                  disabled={!noiseEnabled}
-                  pinId={`adjustments:noise:${key}`}
-                  isPinnedPage
-                />
-              );
-            })}
+            {pinnedNoise.map(([key, cfg]) => (
+              <PinnedParamSlider
+                key={key}
+                controlKey={key}
+                config={cfg}
+                pinCategory="noise"
+                label={formatParamLabel(key, 'noise')}
+                disabled={!noiseEnabled}
+              />
+            ))}
           </ControlSection>
         </MacroSection>
       )}
@@ -332,26 +311,16 @@ export default function PinnedPage() {
           onReset={handleResetBlur}
         >
           <ControlSection>
-            {pinnedBlur.map(([key, cfg]) => {
-              const val = paramsState[key];
-              const setter = paramsState['set' + capitalize(key)];
-              return (
-                <SliderBundle
-                  key={key}
-                  label={formatParamLabel(key, 'noise')}
-                  min={cfg.min}
-                  max={cfg.max}
-                  step={cfg.step}
-                  defaultValue={cfg.default}
-                  value={val}
-                  onChange={setter}
-                  tooltip={cfg.description}
-                  disabled={!blurEnabled}
-                  pinId={`adjustments:blur:${key}`}
-                  isPinnedPage
-                />
-              );
-            })}
+            {pinnedBlur.map(([key, cfg]) => (
+              <PinnedParamSlider
+                key={key}
+                controlKey={key}
+                config={cfg}
+                pinCategory="blur"
+                label={formatParamLabel(key)}
+                disabled={!blurEnabled}
+              />
+            ))}
           </ControlSection>
         </MacroSection>
       )}
@@ -375,7 +344,7 @@ export default function PinnedPage() {
               defaultValue={0.5}
               value={aspectOffset}
               onChange={setAspectOffset}
-              disabled={isFreeAspect}
+              disabled={!hasSize || isFreeAspect}
               pinId={PIN_ID.ASPECT_OFFSET}
               isPinnedPage
             />
@@ -397,13 +366,13 @@ export default function PinnedPage() {
             {hasCropTop && (
               <SliderBundle
                 min={0}
-                max={Math.max(0, safeH - crop.bottom - 1)}
+                max={cropMax.top}
                 defaultValue={0}
                 step={1}
                 label="TOP"
                 value={crop.top}
                 onChange={setCropTop}
-                disabled={isTopBottomDisabled}
+                disabled={!hasSize || isTopBottomDisabled}
                 pinId={PIN_ID.CROP_TOP}
                 isPinnedPage
               />
@@ -411,13 +380,13 @@ export default function PinnedPage() {
             {hasCropBottom && (
               <SliderBundle
                 min={0}
-                max={Math.max(0, safeH - crop.top - 1)}
+                max={cropMax.bottom}
                 defaultValue={0}
                 step={1}
                 label="BOTTOM"
                 value={crop.bottom}
                 onChange={setCropBottom}
-                disabled={isTopBottomDisabled}
+                disabled={!hasSize || isTopBottomDisabled}
                 pinId={PIN_ID.CROP_BOTTOM}
                 isPinnedPage
               />
@@ -425,13 +394,13 @@ export default function PinnedPage() {
             {hasCropLeft && (
               <SliderBundle
                 min={0}
-                max={Math.max(0, safeW - crop.right - 1)}
+                max={cropMax.left}
                 defaultValue={0}
                 step={1}
                 label="LEFT"
                 value={crop.left}
                 onChange={setCropLeft}
-                disabled={isLeftRightDisabled}
+                disabled={!hasSize || isLeftRightDisabled}
                 pinId={PIN_ID.CROP_LEFT}
                 isPinnedPage
               />
@@ -439,13 +408,13 @@ export default function PinnedPage() {
             {hasCropRight && (
               <SliderBundle
                 min={0}
-                max={Math.max(0, safeW - crop.left - 1)}
+                max={cropMax.right}
                 defaultValue={0}
                 step={1}
                 label="RIGHT"
                 value={crop.right}
                 onChange={setCropRight}
-                disabled={isLeftRightDisabled}
+                disabled={!hasSize || isLeftRightDisabled}
                 pinId={PIN_ID.CROP_RIGHT}
                 isPinnedPage
               />
@@ -474,7 +443,7 @@ export default function PinnedPage() {
                 label="SCALE"
                 value={currentScale}
                 onChange={setScale}
-                disabled={!ratioLocked}
+                disabled={!hasSize || !ratioLocked}
                 pinId={PIN_ID.RESIZE_SCALE}
                 isPinnedPage
               />
@@ -488,7 +457,7 @@ export default function PinnedPage() {
                 label="WIDTH"
                 value={currentCroppedW}
                 onChange={setCustomWidth}
-                disabled={ratioLocked}
+                disabled={!hasSize || ratioLocked}
                 pinId={PIN_ID.RESIZE_WIDTH}
                 isPinnedPage
               />
@@ -502,7 +471,7 @@ export default function PinnedPage() {
                 label="HEIGHT"
                 value={currentCroppedH}
                 onChange={setCustomHeight}
-                disabled={ratioLocked}
+                disabled={!hasSize || ratioLocked}
                 pinId={PIN_ID.RESIZE_HEIGHT}
                 isPinnedPage
               />
@@ -530,7 +499,6 @@ export default function PinnedPage() {
               defaultValue={8}
               value={paletteColorCount}
               onChange={setPaletteColorCount}
-              disabled={paletteMethod === EXTRACT_METHOD.CUSTOM}
               pinId={PIN_ID.PALETTE_COLOR_COUNT}
               isPinnedPage
             />
@@ -612,11 +580,12 @@ export default function PinnedPage() {
             <SliderBundle
               label="UPSCALE"
               min={1}
-              max={10}
+              max={exportUpscale.max}
               step={1}
               defaultValue={1}
-              value={exportUpscale}
-              onChange={setExportUpscale}
+              value={exportUpscale.value}
+              onChange={exportUpscale.onChange}
+              disabled={exportUpscale.disabled}
               pinId={PIN_ID.EXPORT_UPSCALE}
               isPinnedPage
             />

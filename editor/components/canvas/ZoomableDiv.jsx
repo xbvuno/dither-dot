@@ -3,6 +3,8 @@ import useViewStore from "../../stores/ui/viewStore";
 import styles from "./ZoomableDiv.module.css";
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+/** Clamp that maps NaN/Infinity (e.g. from a 0-size layout or a bad sync event) to `fallback`. */
+const clampFinite = (v, min, max, fallback = min) => (Number.isFinite(v) ? clamp(v, min, max) : fallback);
 
 export default function ZoomableDiv({ content }) {
   const outerRef = useRef(null);
@@ -32,6 +34,17 @@ export default function ZoomableDiv({ content }) {
     const outer = outerRef.current;
     const inner = innerRef.current;
     if (!outer || !inner) return;
+
+    let disposed = false;
+    const viewState = state.current;
+    const timeoutIds = new Set();
+    const later = (fn) => {
+      const id = setTimeout(() => {
+        timeoutIds.delete(id);
+        fn();
+      }, 0);
+      timeoutIds.add(id);
+    };
 
     const getContentElem = () => {
       return innerRef.current?.querySelector('#render') || innerRef.current?.firstElementChild;
@@ -77,7 +90,8 @@ export default function ZoomableDiv({ content }) {
       if (!contentWidth || !contentHeight) return;
 
       const fitScale = Math.min(outerWidth / contentWidth, outerHeight / contentHeight);
-      const clampedScale = clamp(targetScale, ZOOM_MIN, ZOOM_MAX);
+      if (!Number.isFinite(fitScale) || fitScale <= 0) return;
+      const clampedScale = clampFinite(targetScale, ZOOM_MIN, ZOOM_MAX, state.current.scale);
 
       state.current.scale = clampedScale;
       state.current.width = contentWidth;
@@ -142,14 +156,21 @@ export default function ZoomableDiv({ content }) {
       }
 
       const fitScale = Math.min(outerWidth / contentWidth, outerHeight / contentHeight);
-      const clampedScale = clamp(targetScale, ZOOM_MIN, ZOOM_MAX);
+      if (!Number.isFinite(fitScale) || fitScale <= 0) {
+        state.current.isUpdatingProgrammatically = false;
+        return;
+      }
+      const clampedScale = clampFinite(targetScale, ZOOM_MIN, ZOOM_MAX, ZOOM_MIN);
 
       const pOuterW = prevFocal?.outerW ?? outerWidth;
       const pOuterH = prevFocal?.outerH ?? outerHeight;
       const pFocalX = prevFocal?.x ?? focalX;
       const pFocalY = prevFocal?.y ?? focalY;
 
-      const prevRenderScale = state.current.renderScale || (fitScale * state.current.scale);
+      const storedRenderScale = state.current.renderScale;
+      const prevRenderScale = Number.isFinite(storedRenderScale) && storedRenderScale > 0
+        ? storedRenderScale
+        : fitScale * (Number.isFinite(state.current.scale) ? state.current.scale : ZOOM_MIN);
       const prevRenderWidth = contentWidth * prevRenderScale;
       const prevRenderHeight = contentHeight * prevRenderScale;
       const prevPadX = Math.max(0, (pOuterW - prevRenderWidth) / 2);
@@ -191,12 +212,12 @@ export default function ZoomableDiv({ content }) {
       const targetScrollLeft = newPadX + xF * newRenderScale - focalX;
       const targetScrollTop = newPadY + yF * newRenderScale - focalY;
 
-      outer.scrollLeft = Math.max(0, targetScrollLeft);
-      outer.scrollTop = Math.max(0, targetScrollTop);
+      outer.scrollLeft = Number.isFinite(targetScrollLeft) ? Math.max(0, targetScrollLeft) : 0;
+      outer.scrollTop = Number.isFinite(targetScrollTop) ? Math.max(0, targetScrollTop) : 0;
 
-      setTimeout(() => {
+      later(() => {
         state.current.isUpdatingProgrammatically = false;
-      }, 0);
+      });
 
       window.dispatchEvent(new CustomEvent('split-compare-layout-changed'));
       if (!fromSync) {
@@ -216,6 +237,8 @@ export default function ZoomableDiv({ content }) {
     const updateScale = () => {
       if (updateScaleRafId) cancelAnimationFrame(updateScaleRafId);
       updateScaleRafId = requestAnimationFrame(() => {
+        updateScaleRafId = null;
+        if (disposed) return;
         const contentElem = getContentElem();
         if (!contentElem) return;
 
@@ -238,6 +261,8 @@ export default function ZoomableDiv({ content }) {
 
         if (!contentWidth || !contentHeight) {
           updateScaleRafId = requestAnimationFrame(() => {
+            updateScaleRafId = null;
+            if (disposed) return;
             const retryElem = getContentElem();
             if (!retryElem) return;
             const retryW =
@@ -325,6 +350,8 @@ export default function ZoomableDiv({ content }) {
     updateScale();
 
     const handleWheel = (e) => {
+      // Horizontal-only wheel/trackpad scroll: let it pan instead of zooming in.
+      if (!e.deltaY) return;
       e.preventDefault();
 
       const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
@@ -346,6 +373,11 @@ export default function ZoomableDiv({ content }) {
 
     const handleMouseMove = (e) => {
       if (!state.current.dragging) return;
+      // The button was released where no mouseup reached us (other window, devtools...).
+      if ((e.buttons & 1) === 0) {
+        state.current.dragging = false;
+        return;
+      }
       const dx = e.clientX - state.current.startX;
       const dy = e.clientY - state.current.startY;
       outer.scrollLeft = state.current.startScrollLeft - dx;
@@ -361,6 +393,10 @@ export default function ZoomableDiv({ content }) {
       }
     };
 
+    const handleWindowBlur = () => {
+      state.current.dragging = false;
+    };
+
     const handleDoubleClick = () => {
       const outerWidth = outer.clientWidth;
       const outerHeight = outer.clientHeight;
@@ -373,12 +409,12 @@ export default function ZoomableDiv({ content }) {
       const { scale: targetScale, scrollLeft, scrollTop } = e.detail;
 
       applyScaleOnly(targetScale);
-      outer.scrollLeft = scrollLeft;
-      outer.scrollTop = scrollTop;
+      if (Number.isFinite(scrollLeft)) outer.scrollLeft = scrollLeft;
+      if (Number.isFinite(scrollTop)) outer.scrollTop = scrollTop;
 
-      setTimeout(() => {
+      later(() => {
         isSyncing.current = false;
-      }, 0);
+      });
     };
 
     outer.addEventListener('wheel', handleWheel, { passive: false });
@@ -386,6 +422,7 @@ export default function ZoomableDiv({ content }) {
     outer.addEventListener('dblclick', handleDoubleClick);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('blur', handleWindowBlur);
     window.addEventListener('zoomable-sync-view', handleSyncView);
 
     const handleRenderReady = () => {
@@ -403,11 +440,24 @@ export default function ZoomableDiv({ content }) {
 
     resizeObserver.observe(outer);
 
+    // One pending load listener per element (re-binding on every mutation used
+    // to stack them), all removed on unmount.
+    const loadBindings = new Map();
+    const bindLoad = (elem, type) => {
+      if (loadBindings.has(elem)) return;
+      const onLoad = () => {
+        loadBindings.delete(elem);
+        updateScale();
+      };
+      elem.addEventListener(type, onLoad, { once: true });
+      loadBindings.set(elem, { type, onLoad });
+    };
+
     const bindContentLoad = () => {
       const img = innerRef.current?.querySelector('img');
       if (img) {
         if (!img.complete) {
-          img.addEventListener('load', () => updateScale(), { once: true });
+          bindLoad(img, 'load');
         } else {
           updateScale();
         }
@@ -415,7 +465,7 @@ export default function ZoomableDiv({ content }) {
       const video = innerRef.current?.querySelector('video');
       if (video) {
         if (video.readyState < 1) {
-          video.addEventListener('loadedmetadata', () => updateScale(), { once: true });
+          bindLoad(video, 'loadedmetadata');
         } else {
           updateScale();
         }
@@ -446,13 +496,22 @@ export default function ZoomableDiv({ content }) {
     });
 
     return () => {
+      disposed = true;
+      viewState.dragging = false;
       cancelAnimationFrame(initRafId);
       if (updateScaleRafId) cancelAnimationFrame(updateScaleRafId);
+      timeoutIds.forEach((id) => clearTimeout(id));
+      timeoutIds.clear();
+      viewState.isUpdatingProgrammatically = false;
+      isSyncing.current = false;
+      loadBindings.forEach(({ type, onLoad }, elem) => elem.removeEventListener(type, onLoad));
+      loadBindings.clear();
       outer.removeEventListener('wheel', handleWheel);
       outer.removeEventListener('mousedown', handleMouseDown);
       outer.removeEventListener('dblclick', handleDoubleClick);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('zoomable-sync-view', handleSyncView);
       window.removeEventListener('dither-render-ready', handleRenderReady);
       window.removeEventListener('split-compare-layout-changed', handleRenderReady);

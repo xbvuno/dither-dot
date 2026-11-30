@@ -179,7 +179,9 @@ self.onmessage = async (event) => {
     skipStats,
   } = event.data;
 
-  activeJobId = jobId;
+  // Only jobs that produce stats compete for them: a background frame render
+  // (skipStats) must not cancel the pending stats of the main render.
+  if (!skipStats) activeJobId = jobId;
 
   const backend = forceCpu ? Backend.CPU : Backend.AUTO;
   const startTs = self.performance?.now?.() ?? Date.now();

@@ -3,6 +3,13 @@
  * plus perceptual luminance, sorting algorithms, and tonal grading.
  */
 
+/** Finite number clamped to [min, max]; NaN / non-numeric input becomes `fallback`. */
+function finiteClamp(value, min, max, fallback = min) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, num));
+}
+
 export function cleanHex(input) {
   if (!input) return '#000000';
   let h = String(input).trim().replace(/^#/, '');
@@ -34,9 +41,9 @@ export function rgbToHex(r, g, b, { lowercase = false } = {}) {
 }
 
 export function rgbToHsv(r, g, b) {
-  const rNorm = (Number(r) || 0) / 255;
-  const gNorm = (Number(g) || 0) / 255;
-  const bNorm = (Number(b) || 0) / 255;
+  const rNorm = finiteClamp(r, 0, 255) / 255;
+  const gNorm = finiteClamp(g, 0, 255) / 255;
+  const bNorm = finiteClamp(b, 0, 255) / 255;
 
   const max = Math.max(rNorm, gNorm, bNorm);
   const min = Math.min(rNorm, gNorm, bNorm);
@@ -59,16 +66,17 @@ export function rgbToHsv(r, g, b) {
   }
 
   return {
-    h: Math.round(h),
+    h: Math.round(h) || 0, // no -0 for near-red hues
     s: Math.round(s * 100),
     v: Math.round(v * 100),
   };
 }
 
 export function hsvToRgb(h, s, v) {
-  const hNorm = ((h % 360) + 360) % 360;
-  const sNorm = Math.max(0, Math.min(100, s)) / 100;
-  const vNorm = Math.max(0, Math.min(100, v)) / 100;
+  const hNum = Number.isFinite(Number(h)) ? Number(h) : 0;
+  const hNorm = ((hNum % 360) + 360) % 360;
+  const sNorm = finiteClamp(s, 0, 100) / 100;
+  const vNorm = finiteClamp(v, 0, 100) / 100;
 
   const c = vNorm * sNorm;
   const x = c * (1 - Math.abs(((hNorm / 60) % 2) - 1));
@@ -132,7 +140,14 @@ export function sortColors(colors, criteria) {
   }
 }
 
-export function applyTonalAdjustments(hex, { brightness = 0, gamma = 1, blacks = 0, whites = 0, contrast = 0 }) {
+export function applyTonalAdjustments(hex, adjustments = {}) {
+  // Out-of-range or NaN inputs would otherwise turn the color black (NaN) or
+  // divide by zero (contrast 259).
+  const brightness = finiteClamp(adjustments.brightness, -100, 100, 0);
+  const blacks = finiteClamp(adjustments.blacks, -100, 100, 0);
+  const whites = finiteClamp(adjustments.whites, -100, 100, 0);
+  const contrast = finiteClamp(adjustments.contrast, -100, 100, 0);
+  const gamma = finiteClamp(adjustments.gamma, 0.01, 10, 1);
   const { r, g, b } = hexToRgb(hex);
   let rNorm = r / 255;
   let gNorm = g / 255;
@@ -171,7 +186,7 @@ export function applyTonalAdjustments(hex, { brightness = 0, gamma = 1, blacks =
   }
 
   // 5. Gamma adjustment (0.2 to 3.0, default 1.0)
-  if (gamma !== 1 && gamma > 0) {
+  if (gamma !== 1) {
     const gExp = 1 / gamma;
     rNorm = Math.pow(Math.max(0, rNorm), gExp);
     gNorm = Math.pow(Math.max(0, gNorm), gExp);

@@ -30,10 +30,8 @@ export default function TemplateCard({ tpl, isSelected, onSelect, onContextMenu 
         onContextMenu?.(e, tpl);
       }}
       onMouseDown={(e) => {
-        if (e.button === 1) {
-          e.preventDefault();
-          console.log(`[TEMPLATE CONFIG: ${tpl.name}]`, tpl);
-        }
+        // Middle click: no autoscroll; the config is logged once, on auxclick.
+        if (e.button === 1) e.preventDefault();
       }}
       onAuxClick={(e) => {
         if (e.button === 1) {
@@ -60,7 +58,7 @@ export default function TemplateCard({ tpl, isSelected, onSelect, onContextMenu 
       </div>
 
       <div className={styles.bottom}>
-        <span className={styles.name}>{tpl.name}</span>
+        <span className={styles.name} title={tpl.name}>{tpl.name}</span>
         {tpl.author && <span className={styles.author}>by {tpl.author}</span>}
       </div>
     </div>

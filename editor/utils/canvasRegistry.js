@@ -42,10 +42,31 @@ export function subscribeRenderSnapshot(listener) {
   };
 }
 
+let _outputSize = { width: 0, height: 0 };
+const _outputListeners = new Set();
+
+/** Called by the engine after each output update; listeners hear only canvas or size changes. */
 export function registerOutputCanvas(canvas) {
   _outputCanvas = canvas ?? null;
+  const width = _outputCanvas?.width || 0;
+  const height = _outputCanvas?.height || 0;
+  if (width === _outputSize.width && height === _outputSize.height) return;
+  _outputSize = { width, height };
+  for (const listener of _outputListeners) listener();
 }
 
 export function getOutputCanvas() {
   return _outputCanvas;
+}
+
+/** Stable { width, height } of the output (0 x 0 when there is none), for useSyncExternalStore. */
+export function getOutputSize() {
+  return _outputSize;
+}
+
+export function subscribeOutputSize(listener) {
+  _outputListeners.add(listener);
+  return () => {
+    _outputListeners.delete(listener);
+  };
 }
