@@ -6,7 +6,7 @@ import useWatermarkStore from "../../stores/media/watermarkStore";
 
 /**
  * CoreSettingsToggles
- * Shared settings toggles used across SettingsPage and ImportPage.
+ * Shared settings toggles used by SettingsPage.
  */
 export default function CoreSettingsToggles({ showScrollbars = false }) {
   const showPipeline = useParamsStore((s) => s.pipelineVisible);

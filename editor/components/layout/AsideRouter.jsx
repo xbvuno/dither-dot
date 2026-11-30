@@ -1,8 +1,8 @@
 import { Suspense, lazy } from "react";
 import usePageStore, { PAGE } from "../../stores/ui/pageStore";
 import Spinner from "../ui/Spinner";
+import ErrorBoundary from "../ui/ErrorBoundary";
 
-const ImportPage = lazy(() => import("../../pages/ImportPage"));
 const PinnedPage = lazy(() => import("../../pages/PinnedPage"));
 const ResizingPage = lazy(() => import("../../pages/ResizingPage"));
 const AdjustmentsPage = lazy(() => import("../../pages/AdjustmentsPage"));
@@ -12,7 +12,6 @@ const PalettePage = lazy(() => import("../../pages/PalettePage"));
 const SettingsPage = lazy(() => import("../../pages/SettingsPage"));
 
 const PAGES = {
-  [PAGE.IMPORT]: ImportPage,
   [PAGE.PINNED]: PinnedPage,
   [PAGE.RESIZING]: ResizingPage,
   [PAGE.ADJUSTMENTS]: AdjustmentsPage,
@@ -56,8 +55,10 @@ export default function AsideRouter() {
   if (!PageComponent) return null;
 
   return (
-    <Suspense fallback={<AsideLoadingFallback />}>
-      <PageComponent />
-    </Suspense>
+    <ErrorBoundary name={`page:${currentPage}`} resetKey={currentPage} compact>
+      <Suspense fallback={<AsideLoadingFallback />}>
+        <PageComponent />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

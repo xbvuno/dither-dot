@@ -24,6 +24,7 @@ import Footer from '../components/layout/Footer';
 import Spinner from '../components/ui/Spinner';
 import PopupMessage from '../components/layout/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
+import useGifPlaybackClock from '../hooks/useGifPlaybackClock';
 import SupportModal from '../components/layout/SupportModal';
 import usePageStore, { PAGE } from '../stores/ui/pageStore';
 import useImageStore, { fetchAutoDefaultImage } from '../stores/media/imageStore';
@@ -31,10 +32,12 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import { TASK, useHasTask } from '../stores/ui/taskStore';
 import styles from './EditorPage.module.css';
 import zoomStyles from '../components/canvas/ZoomableDiv.module.css';
 import importStudioStyles from '../components/import/ImportStudio.module.css';
 import Button from '../components/ui/Button';
+import ErrorBoundary from '../components/ui/ErrorBoundary';
 
 const ExportPage = lazy(() => import('./ExportPage'));
 
@@ -50,6 +53,8 @@ const MAIN_NAV_ITEMS = [
 
 export default function EditorPage() {
   const [modalType, setModalType] = useState(null);
+  // Single playback clock for the timeline and the import view.
+  useGifPlaybackClock();
 
   const currentPage = usePageStore((s) => s.currentPage);
   const setPage = usePageStore((s) => s.setPage);
@@ -58,7 +63,7 @@ export default function EditorPage() {
 
   const sourceImg = useImageStore((s) => s.sourceImg);
   const sourceName = useImageStore((s) => s.sourceName);
-  const viewerLoading = useImageStore((s) => s.viewerLoading);
+  const viewerLoading = useHasTask(TASK.SOURCE_LOAD, TASK.IMPORT);
   const renderProcessing = useProcessingStore((s) => s.renderProcessing);
   const webcamActive = useWebcamStore((s) => s.active);
   const watermarkEnabled = useWatermarkStore((s) => s.enabled);
@@ -71,9 +76,9 @@ export default function EditorPage() {
   const lastScrollTimeRef = useRef(0);
   const currentPageRef = useRef(currentPage);
 
-  // Automatically fetch fresh Picsum image on initial load / reload, fallback to RANDOM 4
+  // Swap the bundled placeholder for a fresh Picsum photo (only if the user has not picked anything yet)
   useEffect(() => {
-    fetchAutoDefaultImage(true);
+    fetchAutoDefaultImage();
   }, []);
 
   // Guard: Switch to import page if no media is loaded and webcam is not active
@@ -285,7 +290,9 @@ export default function EditorPage() {
 
         <main className={currentPage === PAGE.IMPORT ? importStudioStyles['layout-3col'] : ''}>
           {currentPage === PAGE.IMPORT ? (
-            <ImportStudio />
+            <ErrorBoundary name='import' compact>
+              <ImportStudio />
+            </ErrorBoundary>
           ) : (
             <>
               <Aside side='left'>
@@ -342,7 +349,9 @@ export default function EditorPage() {
                     </div>
                   )}
                 </div>
-                <GifTimeline />
+                <ErrorBoundary name='timeline' compact>
+                  <GifTimeline />
+                </ErrorBoundary>
                 <CameraControlsBar />
                 <Footer />
               </div>
@@ -350,9 +359,11 @@ export default function EditorPage() {
           )}
           {exportOpen && (
             <Aside side='right'>
-              <Suspense fallback={<AsideLoadingFallback label="LOADING EXPORT..." />}>
-                <ExportPage />
-              </Suspense>
+              <ErrorBoundary name='export' compact>
+                <Suspense fallback={<AsideLoadingFallback label="LOADING EXPORT..." />}>
+                  <ExportPage />
+                </Suspense>
+              </ErrorBoundary>
             </Aside>
           )}
         </main>

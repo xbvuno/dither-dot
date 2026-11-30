@@ -24,8 +24,9 @@ export async function rgbaFrameToPngBlob(frame) {
 }
 
 export async function decodeGifWithWorker(blob) {
-  const worker = new Worker(new URL('../workers/gifDecodeWorker.js', import.meta.url), { type: 'module' });
+  // Read first: if this throws, no worker has been created yet.
   const gifBuffer = await blob.arrayBuffer();
+  const worker = new Worker(new URL('../workers/gifDecodeWorker.js', import.meta.url), { type: 'module' });
   const jobId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
   try {

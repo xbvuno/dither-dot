@@ -1,6 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
 import styles from './PaletteEditorPanel.module.css';
 
+// Plain decimal only: rejects '12abc', '0x10', '1e2', 'Infinity' that
+// parseFloat would partially accept.
+const NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)$/;
+
+/** Parses typed text into a value on the slider's step grid, or null. */
+function parseTypedValue(text, min, max, step) {
+  const trimmed = String(text ?? '').trim();
+  if (!NUMBER_RE.test(trimmed)) return null;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < min || num > max) return null;
+  if (!(step > 0)) return num;
+  const stepped = Math.round((num - min) / step) * step + min;
+  // Avoid float noise like 0.30000000000000004 on fractional steps.
+  return Math.max(min, Math.min(max, Number(stepped.toFixed(6))));
+}
+
 /**
  * Tactical slider bundle component with optional custom gradient track
  * and precision numerical input box with revert timeout on invalid entries.
@@ -73,10 +89,9 @@ export default function PaletteColorSlider({
       timerRef.current = null;
     }
 
-    const num = parseFloat(nextVal);
-    const valid = !isNaN(num) && num >= min && num <= max && Number.isFinite(num) && !nextVal.includes('e');
+    const num = parseTypedValue(nextVal, min, max, step);
 
-    if (valid) {
+    if (num !== null) {
       setIsInvalid(false);
       if (onChange) onChange(num);
     } else {
@@ -93,12 +108,13 @@ export default function PaletteColorSlider({
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    const num = parseFloat(displayedText);
-    const valid = !isNaN(num) && num >= min && num <= max && Number.isFinite(num);
-    if (valid) {
+    // Only commit text the user typed: re-sending the unchanged value on
+    // every blur would record a no-op palette edit.
+    const num = typedText !== null ? parseTypedValue(typedText, min, max, step) : null;
+    if (num !== null) {
       setIsInvalid(false);
       setTypedText(null);
-      if (onChange) onChange(num);
+      if (onChange && num !== value) onChange(num);
     } else {
       setTypedText(null);
       setIsInvalid(false);

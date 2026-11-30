@@ -1,7 +1,4 @@
-import useWatermarkStore from '../stores/media/watermarkStore';
 import { getOutputCanvas } from './canvasRegistry';
-import watermarkImage from '../assets/watermark/watermark.png';
-import watermarkMiniImage from '../assets/watermark/watermark-mini.png';
 
 export const SUPPORTED_EXTENSIONS = new Set([
   'png',
@@ -243,25 +240,18 @@ export function getExportCanvasOrThrow() {
   return canvas;
 }
 
-export async function compositeWithWatermark(canvas) {
-  if (!useWatermarkStore.getState().enabled) return canvas;
-
-  const useMini = canvas.width < 64 || canvas.height < 64;
-  const src = useMini ? watermarkMiniImage : watermarkImage;
-  const margin = useMini ? 2 : 4;
-
-  const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = reject;
-    img.src = src;
-  });
-
-  const composite = document.createElement('canvas');
-  composite.width = canvas.width;
-  composite.height = canvas.height;
-  const ctx = composite.getContext('2d');
-  ctx.drawImage(canvas, 0, 0);
-  ctx.drawImage(img, canvas.width - margin - img.naturalWidth, canvas.height - margin - img.naturalHeight);
-  return composite;
+/**
+ * Copy of the current output, as shown in the viewer (watermark included:
+ * the engine draws it into the output canvas). The output canvas itself is
+ * redrawn on every render, so callers that keep the result need this copy.
+ */
+export function snapshotOutputCanvas() {
+  const source = getExportCanvasOrThrow();
+  const copy = document.createElement('canvas');
+  copy.width = source.width;
+  copy.height = source.height;
+  const ctx = copy.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context is unavailable.');
+  ctx.drawImage(source, 0, 0);
+  return copy;
 }

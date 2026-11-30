@@ -9,6 +9,7 @@ import CoreSettingsToggles from '../components/controls/CoreSettingsToggles';
 import useAccordion from '../hooks/useAccordion';
 import useViewStore from '../stores/ui/viewStore';
 import useParamsStore from '../stores/data/paramsStore';
+import { resetAppData } from '../utils/resetAppData';
 
 export default function SettingsPage() {
   const [openSections, toggleSection] = useAccordion('dither-dot:open-sections-settings', {
@@ -32,13 +33,7 @@ export default function SettingsPage() {
 
   const handleClearCache = () => {
     if (window.confirm('Reset all saved settings and reload DITHER-DOT?')) {
-      try {
-        localStorage.clear();
-        sessionStorage.clear();
-      } catch {
-        // ignore
-      }
-      window.location.reload();
+      void resetAppData();
     }
   };
 

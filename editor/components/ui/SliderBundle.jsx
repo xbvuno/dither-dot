@@ -15,6 +15,25 @@ function formatBound(val) {
     return String(Number(num.toFixed(3)));
 }
 
+/**
+ * The value shown by the input and the thumb: a finite number inside [min, max].
+ * A missing/NaN value falls back to the default, and a value left outside the
+ * range (e.g. the max shrank) is shown clamped.
+ */
+function getDisplayValue(value, defaultValue, min, max) {
+    const numMin = Number(min);
+    const numMax = Number(max);
+    let num = Number(value);
+    if (value === null || value === undefined || value === '' || !Number.isFinite(num)) {
+        num = Number(defaultValue);
+        if (defaultValue === undefined || defaultValue === null || !Number.isFinite(num)) num = numMin;
+    }
+    if (!Number.isFinite(num)) return value;
+    if (Number.isFinite(numMax) && num > numMax) num = numMax;
+    if (Number.isFinite(numMin) && num < numMin) num = numMin;
+    return num;
+}
+
 export default function SliderBundle({
     min = 1,
     max = 10,
@@ -30,7 +49,7 @@ export default function SliderBundle({
     pinId,
     isPinnedPage = false,
 }) {
-    const value = _value ?? (defaultValue !== undefined ? defaultValue : min);
+    const value = getDisplayValue(_value, defaultValue, min, max);
     const autoId = useId();
     const sliderId = id || (pinId ? (isPinnedPage ? `${pinId}:pinned` : pinId) : autoId);
 
@@ -66,15 +85,19 @@ export default function SliderBundle({
         const sStep = Number(s.step);
 
         const base = typeof next === "function" ? next(currVal) : Number(next);
+        if (!Number.isFinite(base)) return;
         let stepped;
-        if (sMin < 0 && sMax > 0) {
+        if (!(sStep > 0)) {
+            stepped = base;
+        } else if (sMin < 0 && sMax > 0) {
             stepped = Math.round(base / sStep) * sStep;
         } else {
             stepped = Math.round((base - sMin) / sStep) * sStep + sMin;
         }
         const clamped = Math.min(sMax, Math.max(sMin, Number(stepped.toFixed(10))));
+        if (!Number.isFinite(clamped)) return;
 
-        if (typeof s.onChange === "function" && Math.abs(clamped - currVal) > 1e-7) {
+        if (typeof s.onChange === "function" && !(Math.abs(clamped - currVal) <= 1e-7)) {
             triggerHapticPulse(5);
             s.value = clamped;
             s.onChange(clamped);
@@ -171,6 +194,13 @@ export default function SliderBundle({
         if (disabled && !isPinnedPage) return;
         setActiveSliderId(sliderId);
     }, [disabled, isPinnedPage, setActiveSliderId, sliderId]);
+
+    // An unmounted bundle (e.g. unpinned, or its section hidden) must not stay the active slider.
+    useEffect(() => () => {
+        if (useViewStore.getState().activeSliderId === sliderId) {
+            useViewStore.getState().clearActiveSlider();
+        }
+    }, [sliderId]);
 
     const handleDeselect = useCallback(() => {
         if (activeSliderId === sliderId) {

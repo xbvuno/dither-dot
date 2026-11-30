@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 import './styles/VideoRangeSlider.css';
 
 const MIN_SPAN = 0.05; // 50ms min span
@@ -14,8 +14,13 @@ export default function VideoRangeSlider({
 }) {
   const trackRef = useRef(null);
   const dragInfoRef = useRef(null);
+  // Removes the window listeners of the drag in progress (if any).
+  const detachDragRef = useRef(null);
 
-  const safeDuration = Math.max(0.1, duration);
+  useEffect(() => () => detachDragRef.current?.(), []);
+
+  // Number() first: Math.max(0.1, NaN) is NaN and would poison every position.
+  const safeDuration = Math.max(0.1, Number(duration) || 0);
   const safeStart = Math.max(0, Math.min(safeDuration - MIN_SPAN, Number(startTime) || 0));
   const safeEnd = Math.max(safeStart + MIN_SPAN, Math.min(safeDuration, Number(endTime) || safeDuration));
   const safeCurrent = Math.max(0, Math.min(safeDuration, Number(currentTime) || 0));
@@ -96,11 +101,18 @@ export default function VideoRangeSlider({
         // ignore
       }
       dragInfoRef.current = null;
+      detach();
+    };
+
+    const detach = () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      if (detachDragRef.current === detach) detachDragRef.current = null;
     };
 
+    detachDragRef.current?.();
+    detachDragRef.current = detach;
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -155,9 +167,7 @@ export default function VideoRangeSlider({
       } catch {
         // ignore
       }
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
+      detach();
 
       if (!hasDragged) {
         // Click without drag: seek playhead and video
@@ -167,6 +177,15 @@ export default function VideoRangeSlider({
       }
     };
 
+    const detach = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      if (detachDragRef.current === detach) detachDragRef.current = null;
+    };
+
+    detachDragRef.current?.();
+    detachDragRef.current = detach;
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);

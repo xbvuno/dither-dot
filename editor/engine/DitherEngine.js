@@ -10,6 +10,8 @@ import useProcessingStore from '../stores/engine/processingStore';
 import useWatermarkStore from '../stores/media/watermarkStore';
 import useViewStore from '../stores/ui/viewStore';
 import { notify } from '../stores/ui/popupStore';
+import { TASK, beginTask, endTask } from '../stores/ui/taskStore';
+import { resetToDefault as resetSourceToDefault } from '../services/mediaService';
 
 import {
   registerPaletteReference,
@@ -38,6 +40,9 @@ import wallpaperImageInline from "../assets/wallpaper-mini.png?inline";
 const DITHER_WORKER_TIMEOUT_MS = 10000;
 const PROCESSING_VISIBILITY_DELAY_MS = 100;
 const VIEWER_LOADING_VISIBILITY_DELAY_MS = 100;
+const WORKER_RESTART_WINDOW_MS = 15000;
+const WORKER_MAX_RESTARTS = 3;
+const IDLE_JOB_TIMEOUT_MS = 30000;
 
 
 
@@ -67,14 +72,11 @@ class DitherEngine {
     this.latestRequestId = 0;
     this.activeJobs = 0;
     
-    this.ditherJobTimeouts = new Map();
-    this.workerStartTime = new Map();
-    this.textureUpdateStartTime = new Map();
-    this.refreshPaletteForRequest = new Map();
-    this.ditherEnabledForRequest = new Map();
-    this.gifFrameForRequest = new Map();
-    this.skipStatsForRequest = new Map();
-    
+    // Single source of truth for every job posted to the dither worker.
+    // See createJob / settleJob / releaseJob / releaseAllJobs.
+    this.jobs = new Map();
+    this.workerRestartTimes = [];
+
     this.rafId = null;
     this.processingVisibilityTimer = null;
     this.processingVisible = false;
@@ -94,11 +96,13 @@ class DitherEngine {
     this.internalFrameSwap = false;
     this.lifecycleToken = 0;
     this.viewerLoadingTimer = null;
+    this.sourceLoadTaskId = null;
+    this.lastSizedSourceImg = null;
     this.previousColorParams = null;
     
     this.idleRenderTimer = null;
     this.idleGeneration = 0;
-    this.idleJobIds = new Set();
+    this.priorityFrameIndex = null;
     this.latestForegroundRequestId = 0;
     this.frameSourceCanvas = null;
     this.frameSourceCtx = null;
@@ -170,11 +174,122 @@ const action = this.debugEnabled ? "disable" : "enable";
     }
   }
 
+  /** Cancels the delayed "loading source" spinner and closes its task. */
   clearViewerLoadingTimer() {
     if (this.viewerLoadingTimer !== null) {
       window.clearTimeout(this.viewerLoadingTimer);
       this.viewerLoadingTimer = null;
     }
+    endTask(this.sourceLoadTaskId);
+    this.sourceLoadTaskId = null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Job bookkeeping
+  //
+  // Every message posted to the dither worker gets exactly one record here.
+  // Foreground jobs hold one unit of `activeJobs` (the render spinner) until
+  // they are settled; the unit is released exactly once, whatever path the job
+  // takes (result, worker error, timeout, worker restart, re-init).
+  // ---------------------------------------------------------------------------
+
+  createJob(kind, { worker, frameIndex = -1, refreshPalette = false, ditherEnabled = false, skipStats = false } = {}) {
+    const id = ++this.latestRequestId;
+    const gifState = useGifStore.getState();
+    const originId = frameIndex >= 0 ? (gifState.frames?.[frameIndex]?.originId ?? null) : null;
+    const job = {
+      id,
+      kind,
+      worker,
+      frameIndex,
+      originId,
+      generation: this.idleGeneration,
+      refreshPalette,
+      ditherEnabled,
+      skipStats,
+      startTime: performance.now(),
+      timeoutId: null,
+      counted: false,
+      settled: false,
+    };
+
+    if (kind === 'foreground') {
+      // Drop settled jobs that are only waiting for stats: the worker discards
+      // stats of a job as soon as a newer one arrives, so they would never come.
+      for (const [jobId, other] of this.jobs) {
+        if (other.settled) this.jobs.delete(jobId);
+      }
+      this.latestForegroundRequestId = id;
+      job.counted = true;
+      this.setProcessingDelta(1);
+      job.timeoutId = window.setTimeout(() => {
+        if (this.disposed || this.jobs.get(id) !== job || job.settled) return;
+        if (this.worker !== job.worker) {
+          this.releaseJob(id, { revertFrame: true });
+          return;
+        }
+        this.error('Worker', 'dither worker timeout on job %d after %dms', id, DITHER_WORKER_TIMEOUT_MS);
+        this.recoverFromWorkerFailure('timeout', new Error('Timed out waiting dither worker response'));
+      }, DITHER_WORKER_TIMEOUT_MS);
+    } else {
+      // Background jobs never restart the worker; if their answer never comes,
+      // just give the frame back to the idle scheduler.
+      job.timeoutId = window.setTimeout(() => {
+        if (this.jobs.get(id) !== job) return;
+        this.warn('Worker', 'idle job %d got no answer, returning frame to pending', id);
+        this.releaseJob(id, { revertFrame: true });
+        this.scheduleIdleFrameRender();
+      }, IDLE_JOB_TIMEOUT_MS);
+    }
+
+    this.jobs.set(id, job);
+    if (originId) {
+      gifState.markFrameRendering(frameIndex);
+    }
+    return job;
+  }
+
+  /** Releases the spinner unit and timeout of a job but keeps the record (stats may follow). */
+  settleJob(job) {
+    if (!job || job.settled) return;
+    job.settled = true;
+    if (job.timeoutId !== null) {
+      window.clearTimeout(job.timeoutId);
+      job.timeoutId = null;
+    }
+    if (job.counted) {
+      job.counted = false;
+      this.setProcessingDelta(-1);
+    }
+  }
+
+  /** Settles and forgets a job. With revertFrame, a frame left in 'rendering' goes back to 'pending'. */
+  releaseJob(jobId, { revertFrame = false } = {}) {
+    const job = this.jobs.get(jobId);
+    if (!job) return null;
+    this.settleJob(job);
+    this.jobs.delete(jobId);
+    if (revertFrame && job.originId) {
+      useGifStore.getState().markFramePendingIfRendering?.(job.originId);
+    }
+    return job;
+  }
+
+  releaseAllJobs({ revertFrames = true } = {}) {
+    for (const jobId of Array.from(this.jobs.keys())) {
+      this.releaseJob(jobId, { revertFrame: revertFrames });
+    }
+  }
+
+  /** Resolves the current timeline index of the frame a job was rendering, or -1 if it is gone. */
+  resolveJobFrameIndex(job) {
+    if (!job || job.frameIndex < 0) return -1;
+    const frames = useGifStore.getState().frames || [];
+    if (job.originId) {
+      if (frames[job.frameIndex]?.originId === job.originId) return job.frameIndex;
+      return frames.findIndex((frame) => frame.originId === job.originId);
+    }
+    return job.frameIndex < frames.length ? job.frameIndex : -1;
   }
 
   detach(canvasHost) {
@@ -227,13 +342,16 @@ const action = this.debugEnabled ? "disable" : "enable";
       }
 
       this.clearViewerLoadingTimer();
-      useImageStore.getState().setViewerLoading(false);
       useImageStore.getState().setEngineReady(true);
       return;
     }
 
     this.canvasHost = canvasHost;
     this.disposed = false;
+    // The old worker is about to be terminated: forget its jobs (and their
+    // timeouts) so nothing from the previous source can touch the new worker.
+    this.releaseAllJobs({ revertFrames: true });
+    this.cancelIdleFrameRender();
     this.activeJobs = 0;
     this.processingQueued = false;
     this.pendingPaletteRefresh = false;
@@ -241,11 +359,11 @@ const action = this.debugEnabled ? "disable" : "enable";
     const lifecycleToken = ++this.lifecycleToken;
     
     this.clearViewerLoadingTimer();
-    useImageStore.getState().setViewerLoading(false);
+    // Only show the source spinner if loading takes noticeably long.
     this.viewerLoadingTimer = window.setTimeout(() => {
       this.viewerLoadingTimer = null;
       if (this.lifecycleToken !== lifecycleToken || this.disposed) return;
-      useImageStore.getState().setViewerLoading(true);
+      this.sourceLoadTaskId = beginTask(TASK.SOURCE_LOAD, 'Loading source');
     }, VIEWER_LOADING_VISIBILITY_DELAY_MS);
 
     // Clean up previous worker and subscriptions if re-initializing with new source
@@ -263,6 +381,9 @@ const action = this.debugEnabled ? "disable" : "enable";
     try {
       this.setEngineState('LOADING');
       this.isWebcamMode = sourceImg === WEBCAM_SOURCE;
+      // Forget the previous source right away so the fast path above can never
+      // match a half-loaded (or webcam-replaced) source.
+      this.activeSourceImg = this.isWebcamMode ? WEBCAM_SOURCE : null;
       this.paletteFrozenForWebcam = false;
       this.watermarkEnabled = Boolean(useWatermarkStore.getState().enabled);
       
@@ -280,13 +401,14 @@ const action = this.debugEnabled ? "disable" : "enable";
         }
         this.activeSource = texture;
         this.activeSourceImg = sourceImg;
+        let originalUniqueColors = 0;
         try {
-          this.originalUniqueColors = await countUniqueColorsFromImageSource(sourceImg);
+          originalUniqueColors = await countUniqueColorsFromImageSource(sourceImg);
         } catch (error) {
           this.error('Pipeline', 'Failed to calculate unique colors: %o', error);
-          this.originalUniqueColors = 0;
         }
-        this.setEngineState('READY');
+        if (this.lifecycleToken !== lifecycleToken || this.disposed) return;
+        this.originalUniqueColors = originalUniqueColors;
       }
 
       const width = texture.naturalWidth || texture.width || 0;
@@ -304,7 +426,11 @@ const action = this.debugEnabled ? "disable" : "enable";
         throw new Error('Unable to create texture from watermark image');
       }
 
-      useSizeStore.getState().setSize({ width, height }, { resetCustom: true });
+      // Custom size and crop belong to the source: keep them when the same
+      // source is re-initialized (remount, split view, recovery).
+      const isNewSource = this.lastSizedSourceImg !== sourceImg;
+      useSizeStore.getState().setSize({ width, height }, { resetCustom: isNewSource });
+      this.lastSizedSourceImg = sourceImg;
       this.recreateViewportCanvas();
 
       if (!this.isWebcamMode) {
@@ -354,21 +480,30 @@ const action = this.debugEnabled ? "disable" : "enable";
         this.swapSourceFrame(currentGifState.currentFrameIndex);
       }
 
+      // Only now is the engine fully wired for this source. Marking READY any
+      // earlier lets a concurrent init() take the fast path half-way through.
+      if (!this.isWebcamMode) {
+        this.setEngineState('READY');
+      }
+
       // Trigger initial processing
       this.queueProcessing(true);
       
       this.clearViewerLoadingTimer();
-      useImageStore.getState().setViewerLoading(false);
       useImageStore.getState().setEngineReady(true);
     } catch (error) {
       if (this.lifecycleToken === lifecycleToken && !this.disposed) {
         useProcessingStore.getState().setRenderProcessing(false);
         this.clearViewerLoadingTimer();
-        useImageStore.getState().setViewerLoading(false);
         useImageStore.getState().setEngineReady(true);
         this.setEngineState('ERROR');
         this.error('Pipeline', 'Error during initialization: %o', error);
         notify('Unable to load the selected image. Please try another file.', 'error');
+      }
+    } finally {
+      // Early returns (webcam failure, ...) must not leave the source spinner open.
+      if (this.lifecycleToken === lifecycleToken) {
+        this.clearViewerLoadingTimer();
       }
     }
   }
@@ -439,9 +574,6 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     this.subscriptions.push(
       usePaletteStore.subscribe((state) => {
-        this.syncWatermarkPalette();
-        this.syncVisibleLayer();
-
         const prevState = this.previousPaletteState;
         const methodChanged = !prevState || state.method !== prevState.method;
         const colorCountChanged = !prevState || state.colorCount !== prevState.colorCount;
@@ -456,6 +588,15 @@ const action = this.debugEnabled ? "disable" : "enable";
           sampleFrameMode: state.sampleFrameMode,
           colors: state.colors,
         };
+
+        // The palette store also holds UI flags (isGeneratingPalette,
+        // lastAppliedPalette, user library...). Those must not trigger renders.
+        if (!(methodChanged || colorCountChanged || samplingAccuracyChanged || sampleFrameModeChanged || colorsChanged)) {
+          return;
+        }
+
+        this.syncWatermarkPalette();
+        this.syncVisibleLayer();
 
         const shouldRefreshPalette =
           state.method !== EXTRACT_METHOD.CUSTOM && (methodChanged || colorCountChanged || samplingAccuracyChanged || sampleFrameModeChanged);
@@ -607,8 +748,12 @@ const action = this.debugEnabled ? "disable" : "enable";
 
         if (becameInactive && this.isWebcamMode) {
           this.cleanupWebcam();
+          // Only fall back to the default image when nothing else was picked:
+          // stopping the webcam is usually a side effect of choosing a new source.
           Promise.resolve().then(() => {
-            useImageStore.getState().resetToDefault();
+            if (useImageStore.getState().sourceImg === WEBCAM_SOURCE) {
+              resetSourceToDefault();
+            }
           });
         }
       })
@@ -692,11 +837,8 @@ const action = this.debugEnabled ? "disable" : "enable";
       this.worker = null;
     }
 
-    // Clear timeouts
-    for (const timeoutId of this.ditherJobTimeouts.values()) {
-      window.clearTimeout(timeoutId);
-    }
-    this.ditherJobTimeouts.clear();
+    this.releaseAllJobs({ revertFrames: true });
+    this.cancelIdleFrameRender();
 
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
@@ -720,7 +862,6 @@ const action = this.debugEnabled ? "disable" : "enable";
     registerRenderSnapshot({ uniqueColors: 0, originalUniqueColors: 0 });
 
     this.clearViewerLoadingTimer();
-    useImageStore.getState().setViewerLoading(false);
     useProcessingStore.getState().setRenderProcessing(false);
 
     // Reset references
@@ -734,13 +875,6 @@ const action = this.debugEnabled ? "disable" : "enable";
     this.outputContext = null;
     this.outputReady = false;
     this.outputMode = 'none';
-
-    this.workerStartTime.clear();
-    this.textureUpdateStartTime.clear();
-    this.refreshPaletteForRequest.clear();
-    this.ditherEnabledForRequest.clear();
-    this.gifFrameForRequest.clear();
-    this.skipStatsForRequest.clear();
   }
 
   setProcessingVisible(visible) {
@@ -768,7 +902,6 @@ const action = this.debugEnabled ? "disable" : "enable";
       this.processingVisibilityTimer = null;
     }
 
-    useImageStore.getState().setViewerLoading(false);
     this.setProcessingVisible(false);
   }
 
@@ -793,143 +926,125 @@ const action = this.debugEnabled ? "disable" : "enable";
         return;
       }
 
-      // Lock activeJobs immediately to prevent re-entry during async extraction
-      this.setProcessingDelta(1);
-      const requestId = ++this.latestRequestId;
-      this.latestForegroundRequestId = requestId;
-
-      usePerformanceStore.getState().setPipelineStart();
-
-      const paletteState = usePaletteStore.getState();
-      const paletteColors = normalizePalette(paletteState.colors, paletteState.colorCount);
-      const paletteRgb = paletteColors.map(color => hexToRgbUnit(color.hex));
-      
       const ditherState = useDitherStore.getState();
       const ditherEnabled = Boolean(ditherState.enabled);
-      
       const gifState = useGifStore.getState();
       const frameIndex = gifState.frames.length > 1 ? gifState.currentFrameIndex : -1;
-
-      this.noiseFrame += 1;
-      this.preserveVisibleOutput();
-
-      let sourceBitmap;
-      const extractionStartTime = performance.now();
-      this.log('Pipeline', 'Creating ImageBitmap from active source: %s', this.activeSource.tagName || this.activeSource.constructor.name);
-      try {
-        sourceBitmap = await createImageBitmap(this.activeSource);
-        const extractionDuration = performance.now() - extractionStartTime;
-        this.log('Pipeline', 'ImageBitmap created in %s ms', extractionDuration.toFixed(2));
-        usePerformanceStore.getState().recordExtractionEnd(extractionDuration);
-      } catch (error) {
-        this.error('Pipeline', 'Failed to create ImageBitmap from active source: %o', error);
-        this.setProcessingDelta(-1);
-        this.preserveVisibleOutput();
-        this.processingQueued = false;
-        return;
-      }
-
-      if (this.disposed || !this.worker || this.worker !== worker) {
-        this.setProcessingDelta(-1);
-        return;
-      }
-
-      const sizeState = useSizeStore.getState();
-      const sourceW = this.activeSource.naturalWidth || this.activeSource.width || 1;
-      const sourceH = this.activeSource.naturalHeight || this.activeSource.height || 1;
-      const customWidth = sizeState.customSize.customWidth || sourceW;
-      const customHeight = sizeState.customSize.customHeight || sourceH;
-
-      this.log('Worker', 'Dispatching job %d. customSize: %d x %d, ditherEnabled: %o', requestId, customWidth, customHeight, ditherEnabled);
-      
       const skipStats = !refreshPalette && frameIndex >= 0;
 
-      this.refreshPaletteForRequest.set(requestId, refreshPalette);
-      this.ditherEnabledForRequest.set(requestId, ditherEnabled);
-      this.gifFrameForRequest.set(requestId, frameIndex);
-      this.skipStatsForRequest.set(requestId, skipStats);
-      
-      if (frameIndex >= 0) {
-        gifState.markFrameRendering(frameIndex);
-      }
-      usePerformanceStore.getState().setCurrentPhase('dithering');
-
-      const workerStartTime = performance.now();
-      this.workerStartTime.set(requestId, workerStartTime);
+      // Lock activeJobs immediately to prevent re-entry during async extraction
+      const job = this.createJob('foreground', { worker, frameIndex, refreshPalette, ditherEnabled, skipStats });
+      const requestId = job.id;
 
       try {
-        const timeoutId = window.setTimeout(() => {
-          if (this.disposed) return;
-          if (this.workerStartTime.has(requestId)) {
-            this.error('Worker', 'dither worker timeout on job %d after %dms', requestId, DITHER_WORKER_TIMEOUT_MS);
-            this.recoverFromWorkerFailure(requestId, 'timeout', new Error('Timed out waiting dither worker response'));
-          }
-        }, DITHER_WORKER_TIMEOUT_MS);
-        this.ditherJobTimeouts.set(requestId, timeoutId);
+        usePerformanceStore.getState().setPipelineStart();
+        this.noiseFrame += 1;
+        this.preserveVisibleOutput();
 
-        const crop = sizeState.crop || { top: 0, bottom: 0, left: 0, right: 0 };
-        const paramsState = useParamsStore.getState();
+        let sourceBitmap;
+        const extractionStartTime = performance.now();
+        try {
+          sourceBitmap = await createImageBitmap(this.activeSource);
+          usePerformanceStore.getState().recordExtractionEnd(performance.now() - extractionStartTime);
+        } catch (error) {
+          this.error('Pipeline', 'Failed to create ImageBitmap from active source: %o', error);
+          this.releaseJob(requestId, { revertFrame: true });
+          this.preserveVisibleOutput();
+          this.processingQueued = false;
+          return;
+        }
 
-        worker.postMessage({
+        if (this.disposed || this.worker !== worker || this.jobs.get(requestId) !== job) {
+          sourceBitmap?.close?.();
+          this.releaseJob(requestId, { revertFrame: true });
+          // A newer request may have been queued while we were extracting.
+          if (this.processingQueued && !this.disposed) this.queueProcessing(false);
+          return;
+        }
+
+        const sourceW = this.activeSource?.naturalWidth || this.activeSource?.width || sourceBitmap.width || 1;
+        const sourceH = this.activeSource?.naturalHeight || this.activeSource?.height || sourceBitmap.height || 1;
+        const payload = this.buildJobPayload({
           jobId: requestId,
           source: sourceBitmap,
-          customWidth,
-          customHeight,
-          paletteRgb,
-          forceCpu: paramsState.forceCpu,
-          excludeAlpha: Boolean(paramsState.excludeAlpha),
-          watermarkEnabled: this.watermarkEnabled,
-          histogramEnabled: paramsState.histogramEnabled ?? true,
+          sourceWidth: sourceW,
+          sourceHeight: sourceH,
+          ditherState,
+          histogram: true,
           skipStats: frameIndex >= 0 && (gifState.playing || gifState.exporting || frameIndex !== gifState.currentFrameIndex),
-          dither: {
-            enabled: ditherEnabled,
-            method: ditherState.method,
-            amount: ditherState.amount,
-            seed: ditherState.seed,
-            matrixScale: ditherState.matrixScale,
-          },
-          crop: {
-            top: crop.top || 0,
-            bottom: crop.bottom || 0,
-            left: crop.left || 0,
-            right: crop.right || 0,
-          },
-          adjustments: {
-            gamma: paramsState.gamma,
-            blacks: paramsState.blacks,
-            whites: paramsState.whites,
-            contrast: paramsState.contrast,
-            saturation: paramsState.saturation,
-            hue: paramsState.hue,
-          },
-          noise: {
-            enabled: paramsState.noiseEnabled,
-            noiseCoverage: paramsState.noiseCoverage,
-            noiseIntensity: paramsState.noiseIntensity,
-            noiseSaturation: paramsState.noiseSaturation,
-            noisePhase: this.noiseFrame % 100,
-          },
-          blur: {
-            enabled: paramsState.blurEnabled,
-            blurStrength: paramsState.blurStrength,
-            edgeStrength: paramsState.edgeStrength,
-            passes: paramsState.passes,
-          },
-        }, [sourceBitmap]);
+        });
+
+        this.log('Worker', 'Dispatching job %d. customSize: %d x %d, ditherEnabled: %o', requestId, payload.customWidth, payload.customHeight, ditherEnabled);
+        usePerformanceStore.getState().setCurrentPhase('dithering');
+        job.startTime = performance.now();
+        worker.postMessage(payload, [sourceBitmap]);
       } catch (error) {
-        const timeoutId = this.ditherJobTimeouts.get(requestId);
-        if (timeoutId != null) {
-          window.clearTimeout(timeoutId);
-          this.ditherJobTimeouts.delete(requestId);
-        }
-        this.error('Worker', 'Failed to dispatch job postMessage: %o', error);
-        this.gifFrameForRequest.delete(requestId);
-        this.setProcessingDelta(-1);
+        this.error('Worker', 'Failed to dispatch job: %o', error);
+        this.releaseJob(requestId, { revertFrame: true });
+        usePerformanceStore.getState().setCurrentPhase(null);
         this.preserveVisibleOutput();
       }
     } catch (err) {
       this.error('Pipeline', 'CRITICAL ERROR inside dispatchProcessing: %o', err);
     }
+  }
+
+  /** Builds the worker message shared by foreground and idle (background frame) jobs. */
+  buildJobPayload({ jobId, source, sourceWidth, sourceHeight, ditherState, histogram = false, skipStats = true, skipCanvasRender = false }) {
+    const sizeState = useSizeStore.getState();
+    const paramsState = useParamsStore.getState();
+    const paletteState = usePaletteStore.getState();
+    const paletteColors = normalizePalette(paletteState.colors, paletteState.colorCount);
+    const crop = sizeState.crop || { top: 0, bottom: 0, left: 0, right: 0 };
+    const dither = ditherState || useDitherStore.getState();
+
+    return {
+      jobId,
+      source,
+      customWidth: sizeState.customSize?.customWidth || sourceWidth,
+      customHeight: sizeState.customSize?.customHeight || sourceHeight,
+      paletteRgb: paletteColors.map((color) => hexToRgbUnit(color.hex)),
+      forceCpu: paramsState.forceCpu,
+      excludeAlpha: Boolean(paramsState.excludeAlpha),
+      watermarkEnabled: this.watermarkEnabled,
+      ...(histogram ? { histogramEnabled: paramsState.histogramEnabled ?? true } : {}),
+      skipStats,
+      ...(skipCanvasRender ? { skipCanvasRender: true } : {}),
+      dither: {
+        enabled: Boolean(dither.enabled),
+        method: dither.method,
+        amount: dither.amount,
+        seed: dither.seed,
+        matrixScale: dither.matrixScale,
+      },
+      crop: {
+        top: crop.top || 0,
+        bottom: crop.bottom || 0,
+        left: crop.left || 0,
+        right: crop.right || 0,
+      },
+      adjustments: {
+        gamma: paramsState.gamma,
+        blacks: paramsState.blacks,
+        whites: paramsState.whites,
+        contrast: paramsState.contrast,
+        saturation: paramsState.saturation,
+        hue: paramsState.hue,
+      },
+      noise: {
+        enabled: paramsState.noiseEnabled,
+        noiseCoverage: paramsState.noiseCoverage,
+        noiseIntensity: paramsState.noiseIntensity,
+        noiseSaturation: paramsState.noiseSaturation,
+        noisePhase: this.noiseFrame % 100,
+      },
+      blur: {
+        enabled: paramsState.blurEnabled,
+        blurStrength: paramsState.blurStrength,
+        edgeStrength: paramsState.edgeStrength,
+        passes: paramsState.passes,
+      },
+    };
   }
 
   flushProcessingQueue() {
@@ -972,43 +1087,37 @@ const action = this.debugEnabled ? "disable" : "enable";
     });
   }
 
-  recoverFromWorkerFailure(jobId, reason, error = null) {
-    const hadTrackedJob = this.workerStartTime.has(jobId) || this.ditherJobTimeouts.has(jobId);
-    
-    // Clear tracking
-    const timeoutId = this.ditherJobTimeouts.get(jobId);
-    if (timeoutId != null) {
-      window.clearTimeout(timeoutId);
-      this.ditherJobTimeouts.delete(jobId);
-    }
-    this.workerStartTime.delete(jobId);
-    this.textureUpdateStartTime.delete(jobId);
-    this.refreshPaletteForRequest.delete(jobId);
-    this.ditherEnabledForRequest.delete(jobId);
-    this.gifFrameForRequest.delete(jobId);
-    this.skipStatsForRequest.delete(jobId);
+  /**
+   * The worker crashed, timed out or sent an undecodable message. Every job in
+   * flight on it is lost, so release them all, then restart the worker with a
+   * small circuit breaker so a worker that cannot even load does not spin.
+   */
+  recoverFromWorkerFailure(reason, error = null) {
+    const errorMessage = error?.message || String(error || reason || 'Unknown worker failure');
+    this.error('Worker', 'dither worker failed (%s): %s', reason, errorMessage);
 
+    this.releaseAllJobs({ revertFrames: true });
+    this.cancelIdleFrameRender();
     usePerformanceStore.getState().setCurrentPhase(null);
     usePerformanceStore.getState().recordPipelineComplete();
-
-    if (hadTrackedJob) {
-      this.setProcessingDelta(-1);
-    }
-
-    if (jobId === this.latestRequestId) {
-      this.preserveVisibleOutput();
-      if (this.processingQueued) {
-        this.queueProcessing(false);
-      }
-    }
-
-    const errorMessage = error?.message || String(error || reason || 'Unknown worker failure');
-    this.error('Worker', 'dither worker failed on job %d: %s', jobId, errorMessage);
 
     try {
       this.worker?.terminate();
     } catch {
       // Worker may already be terminated
+    }
+    this.worker = null;
+
+    if (this.disposed) return;
+
+    const now = performance.now();
+    this.workerRestartTimes = this.workerRestartTimes.filter((t) => now - t < WORKER_RESTART_WINDOW_MS);
+    this.workerRestartTimes.push(now);
+    if (this.workerRestartTimes.length > WORKER_MAX_RESTARTS) {
+      this.setEngineState('ERROR');
+      this.preserveVisibleOutput();
+      notify('The rendering engine keeps failing. Try a smaller output size or reload the page.', 'error');
+      return;
     }
 
     this.worker = new Worker(new URL('../workers/ditherWorker.js', import.meta.url), { type: 'module' });
@@ -1017,263 +1126,244 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     // Recreate viewport canvas because old one's control was permanently transferred to crashed worker
     this.recreateViewportCanvas();
+    this.preserveVisibleOutput();
     this.queueProcessing(true);
 
-    this.warn('Worker', 'restarted dither worker after %s (job %d)', reason, jobId);
+    this.warn('Worker', 'restarted dither worker after %s', reason);
   }
 
   bindWorkerHandlers(targetWorker) {
-    targetWorker.onmessage = async (event) => {
+    targetWorker.onmessage = (event) => {
       if (targetWorker !== this.worker) {
         this.warn('Worker', 'Worker message received from an inactive worker. Ignored.');
         return;
       }
-
-      const {
-        jobId,
-        referencePixels,
-        outputPixels,
-        width: outWidth,
-        height: outHeight,
-        uniqueColorCount,
-        histogram,
-        error,
-        isImageReady,
-        isStatsReady,
-      } = event.data;
-
-      const shouldRefreshPalette = Boolean(this.refreshPaletteForRequest.get(jobId));
-
-      if (shouldRefreshPalette) {
-        this.refreshPaletteForRequest.delete(jobId);
-        if (referencePixels && referencePixels.byteLength > 0) {
-          const reference = new Uint8ClampedArray(referencePixels);
-          registerPaletteReference({
-            width: outWidth,
-            height: outHeight,
-            pixels: reference,
-          });
-        }
-        try {
-          const paletteState = usePaletteStore.getState();
-          paletteState.generatePalette().catch((err) => {
-            this.error('Palette', 'palette generation failed: %o', err);
-          });
-        } catch (err) {
-          this.error('Palette', 'palette generation failed: %o', err);
-        }
-      }
-
-      const isIdleJob = Boolean(this.idleJobIds && this.idleJobIds.has(jobId));
-      if (isIdleJob) {
-        this.idleJobIds.delete(jobId);
-      }
-
-      // For foreground jobs, ignore stale responses from earlier requests
-      if (!isIdleJob && this.latestForegroundRequestId && jobId !== this.latestForegroundRequestId) {
-        if (isImageReady || error) {
-          this.setProcessingDelta(-1);
-          if (this.processingQueued) {
-            this.queueProcessing(false);
-          }
-        }
-        return;
-      }
-
-      if (error || this.disposed) {
-        if (error) this.error('Worker', 'Worker reported error: %o', error);
-        if (this.disposed) this.warn('Worker', 'Worker message arrived after engine disposed.');
+      const jobId = event.data?.jobId;
+      try {
+        this.handleWorkerMessage(event.data);
+      } catch (err) {
+        // Never let one bad message leave the spinner on: release the job and move on.
+        this.error('Worker', 'Failed to handle worker message for job %d: %o', jobId, err);
+        this.releaseJob(jobId, { revertFrame: true });
+        usePerformanceStore.getState().setCurrentPhase(null);
         this.preserveVisibleOutput();
-        if (!isIdleJob) {
-          this.setProcessingDelta(-1);
-        }
-        if (this.processingQueued) {
-          this.queueProcessing(false);
-        }
-        return;
-      }
-
-      const wasDitherEnabled = Boolean(this.ditherEnabledForRequest.get(jobId));
-      const gifFrameIndex = this.gifFrameForRequest.get(jobId);
-
-      if (isImageReady) {
-        
-        // Clear timeout
-        const timeoutId = this.ditherJobTimeouts.get(jobId);
-        if (timeoutId != null) {
-          window.clearTimeout(timeoutId);
-          this.ditherJobTimeouts.delete(jobId);
-        }
-
-        const workerStartTime = this.workerStartTime.get(jobId);
-        if (workerStartTime) {
-          const workerDuration = performance.now() - workerStartTime;
-          usePerformanceStore.getState().recordDithering(workerDuration);
-          this.workerStartTime.delete(jobId);
-        }
-
-        if (event.data.timings) {
-          const { noise, adjustment, blur, dithering } = event.data.timings;
-          usePerformanceStore.setState((state) => ({
-            timing: {
-              ...state.timing,
-              noise: noise || 0,
-              adjustment: adjustment || 0,
-              blur: blur || 0,
-              dithering: dithering || 0,
-            }
-          }));
-        }
-
-        const output = new Uint8ClampedArray(outputPixels);
-        let reference = null;
-        if (referencePixels && referencePixels.byteLength > 0) {
-          reference = new Uint8ClampedArray(referencePixels);
-          registerPaletteReference({
-            width: outWidth,
-            height: outHeight,
-            pixels: reference,
-          });
-        }
-
-        const currentActiveIndex = useGifStore.getState().currentFrameIndex;
-        const isCurrentFrame = gifFrameIndex < 0 || gifFrameIndex === currentActiveIndex;
-
-        // CRITICAL: The main viewport in zoomable div MUST ONLY display the CURRENT active frame!
-        // Background idle jobs MUST NEVER touch the output texture or main visible layer.
-        if (isCurrentFrame) {
-          const textureUpdateStart = performance.now();
-          usePerformanceStore.getState().setCurrentPhase('texture');
-          this.updateOutputTexture(output, outWidth, outHeight);
-          this.textureUpdateStartTime.set(jobId, textureUpdateStart);
-          const textureUpdateDuration = performance.now() - textureUpdateStart;
-          usePerformanceStore.getState().recordTextureUpdate(textureUpdateDuration);
-
-          this.outputMode = wasDitherEnabled ? 'dither' : 'clean';
-          this.outputReady = true;
-        }
-
-        if (gifFrameIndex >= 0) {
-          let thumbnailUrl = '';
-          const gifState = useGifStore.getState();
-          const shouldCaptureThumb = gifState.thumbnailsEnabled !== false && (useViewStore.getState().gifThumbnails !== false);
-
-          if (shouldCaptureThumb) {
-            if (isCurrentFrame) {
-              thumbnailUrl = captureThumbnailDataUrl(this.outputCanvas, 60);
-            } else {
-              // Render thumbnail on an offscreen canvas without ever touching viewport/zoomable div
-              const thumbCanvas = document.createElement('canvas');
-              thumbCanvas.width = outWidth;
-              thumbCanvas.height = outHeight;
-              const tCtx = thumbCanvas.getContext('2d');
-              if (tCtx) {
-                tCtx.putImageData(new ImageData(output, outWidth, outHeight), 0, 0);
-                thumbnailUrl = captureThumbnailDataUrl(thumbCanvas, 60);
-              }
-            }
-          }
-
-          const cachedFrame = {
-            width: outWidth,
-            height: outHeight,
-            pixels: new Uint8ClampedArray(output),
-            referencePixels: reference ? new Uint8ClampedArray(reference) : null,
-            uniqueColors: uniqueColorCount ?? 0,
-          };
-          useGifStore.getState().markFrameRendered(gifFrameIndex, thumbnailUrl || '', cachedFrame);
-        }
-
-        if (isCurrentFrame) {
-          const syncStart = performance.now();
-          usePerformanceStore.getState().setCurrentPhase('sync');
-          this.syncVisibleLayer();
-          const syncDuration = performance.now() - syncStart;
-          usePerformanceStore.getState().recordLayerSync(syncDuration);
-
-          usePerformanceStore.getState().recordPipelineComplete();
-          useImageStore.setState({ lastRenderJobId: jobId });
-        }
-
-        if (this.isWebcamMode) {
-          useWebcamStore.getState().recordRenderedFrame();
-
-          if (!this.paletteFrozenForWebcam) {
-            this.paletteFrozenForWebcam = true;
-            const paletteState = usePaletteStore.getState();
-            if (paletteState.method !== EXTRACT_METHOD.CUSTOM) {
-              paletteState.generatePalette().then(() => {
-                usePaletteStore.getState().setMethod(EXTRACT_METHOD.CUSTOM);
-                useWebcamStore.getState().setPaletteFrozen(true);
-              }).catch((e) => {
-                this.error('Palette', 'Webcam palette generation failed: %o', e);
-                useWebcamStore.getState().setPaletteFrozen(true);
-              });
-            } else {
-              useWebcamStore.getState().setPaletteFrozen(true);
-            }
-          }
-        }
-
-        this.ditherEnabledForRequest.delete(jobId);
-        this.refreshPaletteForRequest.delete(jobId);
-        this.gifFrameForRequest.delete(jobId);
-        this.skipStatsForRequest.delete(jobId);
-
-        if (!isIdleJob) {
-          this.setProcessingDelta(-1);
-        }
-
-        if (this.processingQueued) {
-          this.queueProcessing(false);
-        } else {
-          this.scheduleIdleFrameRender();
-        }
-      }
-
-      if (isStatsReady) {
-        const reference = new Uint8ClampedArray(referencePixels);
-        registerPaletteReference({
-          width: outWidth,
-          height: outHeight,
-          pixels: reference,
-          histogram: histogram,
-        });
-        registerRenderSnapshot({
-          uniqueColors: uniqueColorCount ?? 0,
-          originalUniqueColors: this.originalUniqueColors,
-        });
-
-        if (gifFrameIndex >= 0) {
-          const gifState = useGifStore.getState();
-          const targetFrame = gifState.frames?.[gifFrameIndex];
-          const originKey = targetFrame?.originId || gifFrameIndex;
-          const existingCachedFrame = gifState.renderedFrames[originKey] || gifState.renderedFrames[gifFrameIndex];
-          const existingThumbnail = gifState.renderedThumbnails[originKey] || gifState.renderedThumbnails[gifFrameIndex] || '';
-          if (existingCachedFrame) {
-            useGifStore.getState().markFrameRendered(gifFrameIndex, existingThumbnail, {
-              ...existingCachedFrame,
-              uniqueColors: uniqueColorCount ?? 0,
-            });
-          }
-        }
-
-        this.refreshPaletteForRequest.delete(jobId);
-        this.gifFrameForRequest.delete(jobId);
-        this.skipStatsForRequest.delete(jobId);
+        if (this.processingQueued) this.queueProcessing(false);
       }
     };
 
     targetWorker.onerror = (event) => {
-      const jobId = this.latestRequestId;
-      this.recoverFromWorkerFailure(jobId, 'error', event?.error || new Error(event?.message || 'Worker runtime error'));
+      if (targetWorker !== this.worker) return;
+      event?.preventDefault?.();
+      this.recoverFromWorkerFailure('error', event?.error || new Error(event?.message || 'Worker runtime error'));
     };
 
     targetWorker.onmessageerror = (event) => {
-      const jobId = this.latestRequestId;
-      this.recoverFromWorkerFailure(jobId, 'messageerror', event?.data || new Error('Worker message deserialization failed'));
+      if (targetWorker !== this.worker) return;
+      this.recoverFromWorkerFailure('messageerror', event?.data || new Error('Worker message deserialization failed'));
     };
   }
+
+  handleWorkerMessage(data) {
+    const {
+      jobId,
+      referencePixels,
+      outputPixels,
+      width: outWidth,
+      height: outHeight,
+      uniqueColorCount,
+      histogram,
+      error,
+      isImageReady,
+      isStatsReady,
+    } = data;
+
+    const job = this.jobs.get(jobId);
+    if (!job) {
+      // Released job (re-init, restart, superseded): its result must not be applied.
+      return;
+    }
+    const isIdleJob = job.kind === 'idle';
+
+    if (error || this.disposed) {
+      if (error) this.error('Worker', 'Worker reported error on job %d: %o', jobId, error);
+      this.releaseJob(jobId, { revertFrame: true });
+      usePerformanceStore.getState().setCurrentPhase(null);
+      this.preserveVisibleOutput();
+      if (this.processingQueued) this.queueProcessing(false);
+      return;
+    }
+
+    if (job.refreshPalette && (isImageReady || isStatsReady)) {
+      job.refreshPalette = false;
+      if (referencePixels && referencePixels.byteLength > 0) {
+        registerPaletteReference({
+          width: outWidth,
+          height: outHeight,
+          pixels: new Uint8ClampedArray(referencePixels.slice(0)),
+        });
+      }
+      usePaletteStore.getState().generatePalette().catch((err) => {
+        this.error('Palette', 'palette generation failed: %o', err);
+      });
+    }
+
+    const gifFrameIndex = this.resolveJobFrameIndex(job);
+    const isFrameJob = job.frameIndex >= 0;
+
+    if (isImageReady) {
+      this.settleJob(job);
+      usePerformanceStore.getState().recordDithering(performance.now() - job.startTime);
+
+      // Background results computed with outdated settings, or for a frame that
+      // was deleted meanwhile, are discarded instead of being cached as 'done'.
+      const isStale = isFrameJob && (gifFrameIndex < 0 || (isIdleJob && job.generation !== this.idleGeneration));
+      if (isStale) {
+        this.releaseJob(jobId, { revertFrame: true });
+        if (this.processingQueued) this.queueProcessing(false);
+        else this.scheduleIdleFrameRender();
+        return;
+      }
+
+      if (data.timings) {
+        const { noise, adjustment, blur, dithering } = data.timings;
+        usePerformanceStore.setState((state) => ({
+          timing: {
+            ...state.timing,
+            noise: noise || 0,
+            adjustment: adjustment || 0,
+            blur: blur || 0,
+            dithering: dithering || 0,
+          }
+        }));
+      }
+
+      const output = new Uint8ClampedArray(outputPixels);
+      let reference = null;
+      if (referencePixels && referencePixels.byteLength > 0) {
+        reference = new Uint8ClampedArray(referencePixels);
+        registerPaletteReference({
+          width: outWidth,
+          height: outHeight,
+          pixels: reference,
+        });
+      }
+
+      const currentActiveIndex = useGifStore.getState().currentFrameIndex;
+      const isCurrentFrame = !isFrameJob || gifFrameIndex === currentActiveIndex;
+
+      // CRITICAL: The main viewport in zoomable div MUST ONLY display the CURRENT active frame!
+      if (isCurrentFrame) {
+        const textureUpdateStart = performance.now();
+        usePerformanceStore.getState().setCurrentPhase('texture');
+        this.updateOutputTexture(output, outWidth, outHeight);
+        usePerformanceStore.getState().recordTextureUpdate(performance.now() - textureUpdateStart);
+
+        this.outputMode = job.ditherEnabled ? 'dither' : 'clean';
+        this.outputReady = true;
+      }
+
+      if (isFrameJob) {
+        let thumbnailUrl = '';
+        const gifState = useGifStore.getState();
+        const shouldCaptureThumb = gifState.thumbnailsEnabled !== false && (useViewStore.getState().gifThumbnails !== false);
+
+        if (shouldCaptureThumb) {
+          if (isCurrentFrame) {
+            thumbnailUrl = captureThumbnailDataUrl(this.outputCanvas, 60);
+          } else {
+            // Render thumbnail on an offscreen canvas without ever touching viewport/zoomable div
+            const thumbCanvas = document.createElement('canvas');
+            thumbCanvas.width = outWidth;
+            thumbCanvas.height = outHeight;
+            const tCtx = thumbCanvas.getContext('2d');
+            if (tCtx) {
+              tCtx.putImageData(new ImageData(output, outWidth, outHeight), 0, 0);
+              thumbnailUrl = captureThumbnailDataUrl(thumbCanvas, 60);
+            }
+          }
+        }
+
+        const cachedFrame = {
+          width: outWidth,
+          height: outHeight,
+          pixels: new Uint8ClampedArray(output),
+          referencePixels: reference ? new Uint8ClampedArray(reference) : null,
+          uniqueColors: uniqueColorCount ?? 0,
+        };
+        useGifStore.getState().markFrameRendered(job.originId || gifFrameIndex, thumbnailUrl || '', cachedFrame);
+      }
+
+      if (isCurrentFrame) {
+        const syncStart = performance.now();
+        usePerformanceStore.getState().setCurrentPhase('sync');
+        this.syncVisibleLayer();
+        usePerformanceStore.getState().recordLayerSync(performance.now() - syncStart);
+
+        usePerformanceStore.getState().recordPipelineComplete();
+        useImageStore.setState({ lastRenderJobId: jobId });
+      }
+
+      if (this.isWebcamMode) {
+        useWebcamStore.getState().recordRenderedFrame();
+
+        if (!this.paletteFrozenForWebcam) {
+          this.paletteFrozenForWebcam = true;
+          const paletteState = usePaletteStore.getState();
+          if (paletteState.method !== EXTRACT_METHOD.CUSTOM) {
+            paletteState.generatePalette().then(() => {
+              usePaletteStore.getState().setMethod(EXTRACT_METHOD.CUSTOM);
+              useWebcamStore.getState().setPaletteFrozen(true);
+            }).catch((e) => {
+              this.error('Palette', 'Webcam palette generation failed: %o', e);
+              useWebcamStore.getState().setPaletteFrozen(true);
+            });
+          } else {
+            useWebcamStore.getState().setPaletteFrozen(true);
+          }
+        }
+      }
+
+      // Keep the record only while its stats are still expected.
+      if (isIdleJob || job.skipStats || !isCurrentFrame) {
+        this.jobs.delete(jobId);
+      }
+
+      if (this.processingQueued) {
+        this.queueProcessing(false);
+      } else {
+        this.scheduleIdleFrameRender();
+      }
+    }
+
+    if (isStatsReady) {
+      this.jobs.delete(jobId);
+      const reference = new Uint8ClampedArray(referencePixels);
+      registerPaletteReference({
+        width: outWidth,
+        height: outHeight,
+        pixels: reference,
+        histogram: histogram,
+      });
+      registerRenderSnapshot({
+        uniqueColors: uniqueColorCount ?? 0,
+        originalUniqueColors: this.originalUniqueColors,
+      });
+
+      if (gifFrameIndex >= 0) {
+        const gifState = useGifStore.getState();
+        const originKey = job.originId || gifFrameIndex;
+        const existingCachedFrame = gifState.renderedFrames[originKey] || gifState.renderedFrames[gifFrameIndex];
+        const existingThumbnail = gifState.renderedThumbnails[originKey] || gifState.renderedThumbnails[gifFrameIndex] || '';
+        if (existingCachedFrame) {
+          useGifStore.getState().markFrameRendered(originKey, existingThumbnail, {
+            ...existingCachedFrame,
+            uniqueColors: uniqueColorCount ?? 0,
+          });
+        }
+      }
+    }
+  }
+
 
   recreateViewportCanvas() {
     this.log('Canvas', 'recreateViewportCanvas() entered');
@@ -1580,6 +1670,8 @@ const action = this.debugEnabled ? "disable" : "enable";
   }
 
   async initWebcam(lifecycleToken) {
+    // A re-init (e.g. switching camera) must release the previous element and loop.
+    this.cleanupWebcam();
     this.isWebcamMode = true;
     this.paletteFrozenForWebcam = false;
 
@@ -1813,7 +1905,9 @@ const action = this.debugEnabled ? "disable" : "enable";
     }
 
     const totalFrames = gifState.frames.length;
-    const currentActiveIndex = Math.max(0, Math.min(totalFrames - 1, Number(gifState.currentFrameIndex) || 0));
+    // An export waiting on a frame goes first; otherwise start from the visible frame.
+    const startIndex = Number.isInteger(this.priorityFrameIndex) ? this.priorityFrameIndex : gifState.currentFrameIndex;
+    const currentActiveIndex = Math.max(0, Math.min(totalFrames - 1, Number(startIndex) || 0));
     let pendingIndex = -1;
 
     for (let offset = 0; offset < totalFrames; offset++) {
@@ -1828,7 +1922,10 @@ const action = this.debugEnabled ? "disable" : "enable";
       return;
     }
 
-    const scheduleFn = typeof requestIdleCallback === 'function' ? requestIdleCallback : (cb) => setTimeout(cb, 40);
+    // The timeout keeps background renders (and exports) moving on a busy main thread.
+    const scheduleFn = typeof requestIdleCallback === 'function'
+      ? (cb) => requestIdleCallback(cb, { timeout: 250 })
+      : (cb) => setTimeout(cb, 40);
     this.idleRenderTimer = scheduleFn(() => {
       this.idleRenderTimer = null;
       void this.runIdleFrameRender(pendingIndex);
@@ -1881,84 +1978,124 @@ const action = this.debugEnabled ? "disable" : "enable";
       return;
     }
 
-    const sizeState = useSizeStore.getState();
-    const customWidth = sizeState.customSize.customWidth || frame.width;
-    const customHeight = sizeState.customSize.customHeight || frame.height;
-    const crop = sizeState.crop || { top: 0, bottom: 0, left: 0, right: 0 };
-
-    const paletteState = usePaletteStore.getState();
-    const paletteColors = normalizePalette(paletteState.colors, paletteState.colorCount);
-    const paletteRgb = paletteColors.map((color) => hexToRgbUnit(color.hex));
+    const latestState = useGifStore.getState();
+    if (latestState.frames?.[frameIndex] !== frame || latestState.frameStates?.[frameIndex] !== 'pending') {
+      sourceBitmap?.close?.();
+      return;
+    }
 
     const ditherState = useDitherStore.getState();
-    const ditherEnabled = Boolean(ditherState.enabled);
-    const paramsState = useParamsStore.getState();
-
-    const requestId = ++this.latestRequestId;
-    this.gifFrameForRequest.set(requestId, frameIndex);
-    this.ditherEnabledForRequest.set(requestId, ditherEnabled);
-    this.refreshPaletteForRequest.set(requestId, false);
-    this.skipStatsForRequest.set(requestId, true);
-
-    gifState.markFrameRendering(frameIndex);
-
-    this.idleJobIds = this.idleJobIds || new Set();
-    this.idleJobIds.add(requestId);
+    const job = this.createJob('idle', {
+      worker,
+      frameIndex,
+      refreshPalette: false,
+      ditherEnabled: Boolean(ditherState.enabled),
+      skipStats: true,
+    });
 
     try {
-      worker.postMessage(
-        {
-          jobId: requestId,
-          source: sourceBitmap,
-          customWidth,
-          customHeight,
-          paletteRgb,
-          forceCpu: paramsState.forceCpu,
-          excludeAlpha: Boolean(paramsState.excludeAlpha),
-          watermarkEnabled: this.watermarkEnabled,
-          skipStats: true,
-          skipCanvasRender: true,
-          dither: {
-            enabled: ditherEnabled,
-            method: ditherState.method,
-            amount: ditherState.amount,
-            seed: ditherState.seed,
-            matrixScale: ditherState.matrixScale,
-          },
-          crop: {
-            top: crop.top || 0,
-            bottom: crop.bottom || 0,
-            left: crop.left || 0,
-            right: crop.right || 0,
-          },
-          adjustments: {
-            gamma: paramsState.gamma,
-            blacks: paramsState.blacks,
-            whites: paramsState.whites,
-            contrast: paramsState.contrast,
-            saturation: paramsState.saturation,
-            hue: paramsState.hue,
-          },
-          noise: {
-            enabled: paramsState.noiseEnabled,
-            noiseCoverage: paramsState.noiseCoverage,
-            noiseIntensity: paramsState.noiseIntensity,
-            noiseSaturation: paramsState.noiseSaturation,
-            noisePhase: this.noiseFrame % 100,
-          },
-          blur: {
-            enabled: paramsState.blurEnabled,
-            blurStrength: paramsState.blurStrength,
-            edgeStrength: paramsState.edgeStrength,
-            passes: paramsState.passes,
-          },
-        },
-        [sourceBitmap]
-      );
-    } catch {
-      this.gifFrameForRequest.delete(requestId);
-      this.idleJobIds.delete(requestId);
+      const payload = this.buildJobPayload({
+        jobId: job.id,
+        source: sourceBitmap,
+        sourceWidth: frame.width,
+        sourceHeight: frame.height,
+        ditherState,
+        skipStats: true,
+        skipCanvasRender: true,
+      });
+      worker.postMessage(payload, [sourceBitmap]);
+    } catch (error) {
+      this.error('Worker', 'Failed to dispatch idle frame job: %o', error);
+      this.releaseJob(job.id, { revertFrame: true });
     }
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Export API: read rendered frames without touching the visible frame.      */
+  /* ------------------------------------------------------------------------ */
+
+  /**
+   * Resolves with the cached render of a GIF frame ({ width, height, pixels }),
+   * asking the background renderer to do that frame next if it is not ready.
+   * Rejects if the frame disappears, the signal aborts or the timeout expires.
+   */
+  waitForRenderedFrame(frameIndex, { signal, timeoutMs = 30000 } = {}) {
+    return new Promise((resolve, reject) => {
+      const frame = useGifStore.getState().frames?.[frameIndex];
+      if (!frame) {
+        reject(new Error(`Frame ${frameIndex + 1} does not exist.`));
+        return;
+      }
+
+      let settled = false;
+      let unsubscribe = null;
+      let timer = null;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        unsubscribe?.();
+        if (timer !== null) clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+        if (this.priorityFrameIndex === frameIndex) this.priorityFrameIndex = null;
+        fn(value);
+      };
+      const onAbort = () => finish(reject, signal.reason || new DOMException('Export cancelled.', 'AbortError'));
+
+      const check = (state) => {
+        const index = state.frames?.[frameIndex] === frame ? frameIndex : state.frames?.indexOf(frame) ?? -1;
+        if (index < 0) {
+          finish(reject, new Error('The frames changed while exporting.'));
+          return;
+        }
+        if (state.frameStates?.[index] !== 'done') return;
+        const cached = (frame.originId && state.renderedFrames?.[frame.originId]) || state.renderedFrames?.[index];
+        if (cached?.pixels?.length) {
+          finish(resolve, cached);
+          return;
+        }
+        // Marked done without pixels (e.g. thumbnail-only update): render it again.
+        useGifStore.setState((current) => ({
+          frameStates: current.frameStates.map((st, idx) => (idx === index ? 'pending' : st)),
+        }));
+        this.scheduleIdleFrameRender();
+      };
+
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener('abort', onAbort, { once: true });
+      check(useGifStore.getState());
+      if (settled) return;
+
+      unsubscribe = useGifStore.subscribe(check);
+      timer = setTimeout(() => {
+        finish(reject, new Error(`Frame ${frameIndex + 1} did not finish rendering in time.`));
+      }, timeoutMs);
+
+      this.priorityFrameIndex = frameIndex;
+      this.scheduleIdleFrameRender();
+    });
+  }
+
+  /**
+   * Draws a rendered frame as it appears in the viewer (watermark included)
+   * onto a new canvas.
+   */
+  composeExportFrame(cachedFrame) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, cachedFrame.width);
+    canvas.height = Math.max(1, cachedFrame.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Canvas 2D context is unavailable.');
+    const pixels = cachedFrame.pixels instanceof Uint8ClampedArray
+      ? cachedFrame.pixels
+      : new Uint8ClampedArray(cachedFrame.pixels);
+    ctx.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+    if (this.watermarkEnabled) {
+      this.watermarkRenderer.drawToContext(ctx, canvas.width, canvas.height);
+    }
+    return canvas;
   }
 
   markGifFramesPending() {

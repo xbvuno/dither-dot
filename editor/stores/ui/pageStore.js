@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { asBoolean, createPersistOptions } from "../persistUtils";
 
 /* ---------------------------------- */
 /* PAGE IDs                           */
@@ -37,13 +38,11 @@ const usePageStore = create(
             setExportOpen: (open) => set({ exportOpen: Boolean(open) }),
             toggleExportOpen: () => set((s) => ({ exportOpen: !s.exportOpen })),
         }),
-        {
+        createPersistOptions({
             name: 'dither-dot:page-state',
-            storage: createJSONStorage(() => localStorage),
-            partialize: (state) => ({
-                exportOpen: state.exportOpen,
-            }),
-        }
+            version: 1,
+            schema: { exportOpen: asBoolean },
+        })
     )
 );
 

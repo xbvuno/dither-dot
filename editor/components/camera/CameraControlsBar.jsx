@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Aperture, Zap } from 'lucide-react';
 import useWebcamStore from '../../stores/media/webcamStore';
-import { compositeWithWatermark, getExportCanvasOrThrow } from '../../utils/importUtils';
+import { snapshotOutputCanvas } from '../../utils/importUtils';
 import { notify } from '../../stores/ui/popupStore';
 import { triggerHapticPulse } from '../../utils/haptics';
 import snapSound from '../../assets/sounds/snap.mp3';
@@ -30,13 +30,17 @@ export default function CameraControlsBar() {
 
   const handleTakeShoot = useCallback(async () => {
     if (capturing) return;
+    if (!useWebcamStore.getState().frameReady) {
+      notify('The camera is not ready yet.', 'warning');
+      return;
+    }
     setCapturing(true);
     triggerHapticPulse(25);
     playSnapSound();
 
     try {
-      const baseExportCanvas = getExportCanvasOrThrow();
-      const canvas = await compositeWithWatermark(baseExportCanvas);
+      // A copy: the output canvas is redrawn on every camera frame.
+      const canvas = snapshotOutputCanvas();
       const dataUrl = canvas.toDataURL('image/png');
 
       const shootId = `shoot-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
@@ -53,6 +57,7 @@ export default function CameraControlsBar() {
       notify('PHOTO CAPTURED', 'success');
     } catch (err) {
       console.error('[CAMERA SHOOT ERROR]', err);
+      notify(err instanceof Error && err.message ? err.message : 'Photo capture failed.', 'error');
     } finally {
       setCapturing(false);
     }

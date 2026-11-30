@@ -8,12 +8,17 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 const valueToPercent = (v, min, max) => {
   const range = Math.max(0.00001, max - min);
-  return ((v - min) / range) * 100;
+  const pct = ((v - min) / range) * 100;
+  // Out-of-range (e.g. max shrank) or NaN values must not push the thumb off the track.
+  return Number.isFinite(pct) ? clamp(pct, 0, 100) : 0;
 };
 
 const snapValue = (v, min, max, step) => {
+  if (!Number.isFinite(v)) return NaN;
   let stepped;
-  if (min < 0 && max > 0) {
+  if (!(step > 0)) {
+    stepped = v;
+  } else if (min < 0 && max > 0) {
     stepped = Math.round(v / step) * step;
   } else {
     stepped = Math.round((v - min) / step) * step + min;
@@ -197,14 +202,15 @@ export default function Slider({
 
     const base = typeof next === "function" ? next(currVal) : Number(next);
     const clamped = snapValue(base, sMin, sMax, sStep);
+    if (!Number.isFinite(clamped)) return;
 
     // update local only if needed
     if (!s.isControlled) {
       setValue((prev) => (prev === clamped ? prev : clamped));
     }
 
-    // notify only if changed
-    if (typeof s.onChange === "function" && Math.abs(clamped - currVal) > 1e-7) {
+    // notify only if changed (a NaN current value always counts as changed)
+    if (typeof s.onChange === "function" && !(Math.abs(clamped - currVal) <= 1e-7)) {
       triggerHapticPulse(5);
       s.value = clamped;
       s.onChange(clamped);
@@ -279,6 +285,13 @@ export default function Slider({
     onDeselect?.();
   };
 
+  // The pointer effect reads the latest select handler through a ref so it is
+  // not torn down (losing drag state and pointer capture) when props change mid-drag.
+  const handleSelectRef = useRef(handleSelect);
+  useEffect(() => {
+    handleSelectRef.current = handleSelect;
+  }, [handleSelect]);
+
   /* ---------- pointer logic (RAF THROTTLED) ---------- */
 
   useEffect(() => {
@@ -292,10 +305,40 @@ export default function Slider({
     let startX = 0;
     let activePointerId = null;
 
+    const cancelPendingFrame = () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+
+    const endDrag = () => {
+      pointerDown = false;
+      dragging = false;
+      cancelPendingFrame();
+      if (activePointerId !== null) {
+        const id = activePointerId;
+        activePointerId = null;
+        try {
+          if (track.hasPointerCapture?.(id)) track.releasePointerCapture(id);
+        } catch {
+          /* ignore pointer capture error */
+        }
+      }
+    };
+
     const getPercent = (clientX) => {
       const rect = track.getBoundingClientRect();
+      if (!(rect.width > 0)) return null;
       const x = clamp(clientX - rect.left, 0, rect.width);
       return (x / rect.width) * 100;
+    };
+
+    const setFromClientX = (clientX) => {
+      const pct = getPercent(clientX);
+      if (pct === null) return;
+      const s = stateRef.current;
+      setInternalValue(percentToValue(pct, s.min, s.max, s.step));
     };
 
     const onPointerDown = (e) => {
@@ -315,13 +358,11 @@ export default function Slider({
         } catch {
           /* ignore pointer capture error */
         }
-        const s = stateRef.current;
-        const pct = getPercent(e.clientX);
-        setInternalValue(percentToValue(pct, s.min, s.max, s.step));
+        setFromClientX(e.clientX);
       } else {
         // If not selected, select only on pointerdown (do not jump value)
         dragging = false;
-        handleSelect();
+        handleSelectRef.current();
       }
     };
 
@@ -348,46 +389,31 @@ export default function Slider({
       const clientX = e.clientX;
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
-
-        const s = stateRef.current;
-        const pct = getPercent(clientX);
-
-        setInternalValue(
-          percentToValue(pct, s.min, s.max, s.step)
-        );
+        setFromClientX(clientX);
       });
     };
 
     const onPointerUp = (e) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
       if (pointerDown && dragging) {
-        const s = stateRef.current;
-        const pct = getPercent(e.clientX);
-        setInternalValue(percentToValue(pct, s.min, s.max, s.step));
+        setFromClientX(e.clientX);
       }
-
-      pointerDown = false;
-      dragging = false;
-      if (activePointerId !== null) {
-        try {
-          track.releasePointerCapture?.(activePointerId);
-        } catch {
-          /* ignore pointer capture error */
-        }
-        activePointerId = null;
-      }
+      endDrag();
     };
 
-    const onPointerCancel = () => {
+    const onPointerCancel = (e) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      endDrag();
+    };
+
+    // Capture can be taken away (element hidden, another capture, browser gesture):
+    // stop the drag instead of leaving it stuck on.
+    const onLostPointerCapture = (e) => {
+      if (e.pointerId !== activePointerId) return;
+      activePointerId = null;
       pointerDown = false;
       dragging = false;
-      if (activePointerId !== null) {
-        try {
-          track.releasePointerCapture?.(activePointerId);
-        } catch {
-          /* ignore pointer capture error */
-        }
-        activePointerId = null;
-      }
+      cancelPendingFrame();
     };
 
     const onWheel = (e) => {
@@ -401,19 +427,24 @@ export default function Slider({
     };
 
     track.addEventListener("pointerdown", onPointerDown);
+    track.addEventListener("lostpointercapture", onLostPointerCapture);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerCancel);
     container.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
+      // Unmount mid-drag: release capture and drop the queued frame so no
+      // value is written after the slider is gone.
+      endDrag();
       track.removeEventListener("pointerdown", onPointerDown);
+      track.removeEventListener("lostpointercapture", onLostPointerCapture);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
       container.removeEventListener("wheel", onWheel);
     };
-  }, [handleSelect, setInternalValue]);
+  }, [setInternalValue]);
 
   /* ---------- keyboard navigation & reset key ---------- */
 
