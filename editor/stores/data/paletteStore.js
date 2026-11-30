@@ -5,7 +5,7 @@ import { sortColors } from '../../utils/colorConversions';
 import { getPaletteReference } from '../../utils/canvasRegistry';
 import useProcessingStore from '../engine/processingStore';
 import usePerformanceStore from '../engine/performanceStore';
-import useGifStore from '../media/gifStore';
+import useGifStore, { getRenderedFrame } from '../media/gifStore';
 import {
   arrayOf,
   asBoolean,
@@ -665,7 +665,7 @@ const usePaletteStore = create(persist((set, get) => ({
           for (const idx of selectedIndices) {
             const frame = frames[idx];
             if (!frame) continue;
-            const rendered = (frame.originId ? gifState.renderedFrames?.[frame.originId] : null) || gifState.renderedFrames?.[idx];
+            const rendered = getRenderedFrame(gifState, idx);
             const rawPixels = rendered?.referencePixels || frame.pixels;
             const rawWidth = rendered?.width || frame.width;
             const rawHeight = rendered?.height || frame.height;

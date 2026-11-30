@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import useGifStore from './gifStore';
+import useGifStore, { getFrameStatus, getRenderedFrame, countRenderedFrames } from './gifStore';
+import frameRenderCache from './frameRenderCache';
 import usePopupStore from '../ui/popupStore';
 
 const frame = (delay = 100, size = 1) => ({ width: size, height: size, pixels: new Uint8ClampedArray(4 * size * size), delay });
@@ -14,10 +15,14 @@ const renderAll = () => {
   });
 };
 
-/** frameStates and index-keyed caches must describe the frame at the same index. */
+/**
+ * Render data is keyed by origin: every frame's status, thumbnail and cached
+ * pixels must belong to its own origin, and nothing is kept for origins that
+ * no frame or clipboard entry references.
+ */
 const expectAligned = () => {
-  const { frames, frameStates, renderedFrames, renderedThumbnails, currentFrameIndex, selectedFrameIndices } = get();
-  expect(frameStates).toHaveLength(frames.length);
+  const state = get();
+  const { frames, renderStatus, thumbnails, currentFrameIndex, selectedFrameIndices, clipboardFrames } = state;
   expect(currentFrameIndex).toBeGreaterThanOrEqual(0);
   expect(currentFrameIndex).toBeLessThan(Math.max(1, frames.length));
   selectedFrameIndices.forEach((i) => {
@@ -26,19 +31,21 @@ const expectAligned = () => {
     expect(i).toBeLessThan(frames.length);
   });
   frames.forEach((f, idx) => {
-    if (frameStates[idx] === 'done') {
-      expect(renderedFrames[idx]).toBe(renderedFrames[f.originId]);
-      expect(renderedFrames[idx].tag).toBe(f.originId);
-      expect(renderedThumbnails[idx]).toBe(`thumb-${f.originId}`);
+    if (getFrameStatus(state, idx) === 'done') {
+      expect(getRenderedFrame(state, idx).tag).toBe(f.originId);
+      expect(thumbnails[f.originId]).toBe(`thumb-${f.originId}`);
     } else {
-      expect(renderedFrames[idx]).toBeUndefined();
+      expect(getRenderedFrame(state, idx)).toBeUndefined();
     }
   });
-  Object.keys(renderedFrames).forEach((key) => {
-    if (/^d+$/.test(key)) expect(Number(key)).toBeLessThan(frames.length);
-  });
+  const referenced = new Set([...frames, ...clipboardFrames].map((f) => f.originId));
+  Object.keys(renderStatus).forEach((key) => expect(referenced.has(key)).toBe(true));
+  Object.keys(thumbnails).forEach((key) => expect(referenced.has(key)).toBe(true));
+  expect(frameRenderCache.size).toBeLessThanOrEqual(referenced.size);
   expect(new Set(frames.map((f) => f.id)).size).toBe(frames.length);
 };
+
+const allDone = () => get().frames.every((_, idx) => getFrameStatus(get(), idx) === 'done');
 
 describe('gifStore', () => {
   beforeEach(() => {
@@ -96,7 +103,7 @@ describe('gifStore', () => {
     expect(origins()).toEqual([a, b, c, a, c, d]);
     expect(get().selectedFrameIndices).toEqual([3, 4]);
     expect(get().currentFrameIndex).toBe(3);
-    expect(get().frameStates.every((s) => s === 'done')).toBe(true);
+    expect(allDone()).toBe(true);
     expectAligned();
   });
 
@@ -140,11 +147,11 @@ describe('gifStore', () => {
 
   it('drops caches of deleted origins and keeps the rendering state of survivors', () => {
     const [a, b] = origins();
-    get().markFrameRendered(a, 'thumb-' + a, { tag: a });
+    get().markFrameRendered(a, 'thumb-' + a, { width: 1, height: 1, pixels: new Uint8ClampedArray(4), tag: a });
     get().markFrameRendering(b);
     get().deleteFrames([0]);
-    expect(get().renderedFrames[a]).toBeUndefined();
-    expect(get().frameStates[0]).toBe('rendering');
+    expect(frameRenderCache.get(a)).toBeUndefined();
+    expect(getFrameStatus(get(), 0)).toBe('rendering');
     expectAligned();
   });
 
@@ -154,12 +161,12 @@ describe('gifStore', () => {
     get().cutFrames([1, 2]);
     expect(origins()).toEqual([a, d]);
     expect(get().clipboardFrames.map((f) => f.originId)).toEqual([b, c]);
-    expect(get().renderedFrames[b]).toBeDefined();
+    expect(frameRenderCache.get(b)).toBeDefined();
     expectAligned();
 
     expect(get().pasteFrames(0, 'after')).toBe(true);
     expect(origins()).toEqual([a, b, c, d]);
-    expect(get().frameStates.every((s) => s === 'done')).toBe(true);
+    expect(allDone()).toBe(true);
     expect(get().selectedFrameIndices).toEqual([1, 2]);
     expect(get().currentFrameIndex).toBe(1);
     expectAligned();
@@ -227,5 +234,31 @@ describe('gifStore', () => {
     expect(performance.now() - start).toBeLessThan(1000);
     expect(get().frames).toHaveLength(1200);
     expectAligned();
+  });
+
+  it('duplicates share the render of their origin without re-rendering', () => {
+    renderAll();
+    get().duplicateFrames([0]);
+    expect(getFrameStatus(get(), 1)).toBe('done');
+    expect(getRenderedFrame(get(), 1)).toBe(getRenderedFrame(get(), 0));
+    expect(countRenderedFrames(get())).toBe(5);
+  });
+
+  it('never marks a frame done without pixels', () => {
+    const [a] = origins();
+    get().markFrameRendered(a, 'thumb-only', null);
+    expect(getFrameStatus(get(), 0)).toBe('pending');
+    expect(get().thumbnails[a]).toBe('thumb-only');
+  });
+
+  it('markAllPending and setFrames drop every cached render', () => {
+    renderAll();
+    expect(frameRenderCache.size).toBe(4);
+    get().markAllPending();
+    expect(frameRenderCache.size).toBe(0);
+    expect(countRenderedFrames(get())).toBe(0);
+    renderAll();
+    get().setFrames([frame(10), frame(10)]);
+    expect(frameRenderCache.size).toBe(0);
   });
 });

@@ -1,7 +1,8 @@
 import usePerformanceStore from '../stores/engine/performanceStore';
 import usePaletteStore, { EXTRACT_METHOD } from '../stores/data/paletteStore';
 import useDitherStore from '../stores/engine/ditherStore';
-import useGifStore from '../stores/media/gifStore';
+import frameRenderCache from '../stores/media/frameRenderCache';
+import useGifStore, { getFrameStatus, getRenderedFrame } from '../stores/media/gifStore';
 import useParamsStore from '../stores/data/paramsStore';
 import useSizeStore from '../stores/media/sizeStore';
 import useWebcamStore, { WEBCAM_SOURCE } from '../stores/media/webcamStore';
@@ -93,7 +94,8 @@ class DitherEngine {
     this.webcamLoopTimer = null;
     this.webcamMirror = false;
     
-    this.internalFrameSwap = false;
+    /** Last getRenderSettingsKey(); frames become pending when it changes. */
+    this.renderSettingsKey = null;
     this.lifecycleToken = 0;
     this.viewerLoadingTimer = null;
     this.sourceLoadTaskId = null;
@@ -244,7 +246,7 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     this.jobs.set(id, job);
     if (originId) {
-      gifState.markFrameRendering(frameIndex);
+      gifState.markFrameRendering(originId);
     }
     return job;
   }
@@ -508,7 +510,38 @@ const action = this.debugEnabled ? "disable" : "enable";
     }
   }
 
+  /**
+   * Everything that changes the rendered pixels, derived from the payload the
+   * worker receives: a setting cannot affect the output without also
+   * changing this key, so frames are never left stale by a forgotten check.
+   */
+  getRenderSettingsKey() {
+    const payload = this.buildJobPayload({ jobId: 0, source: null, sourceWidth: 0, sourceHeight: 0 });
+    delete payload.jobId;
+    delete payload.source;
+    delete payload.skipStats;
+    delete payload.forceCpu; // same output on CPU and GPU
+    payload.noise = { ...payload.noise, noisePhase: 0 };
+    // Read the store, not this.watermarkEnabled: its own subscription may run after this one.
+    payload.watermarkEnabled = Boolean(useWatermarkStore.getState().enabled);
+    return JSON.stringify(payload);
+  }
+
   setupSubscriptions() {
+    // Single invalidation point for animation frames: subscribed first, so it
+    // runs before the per-store listeners below queue their render.
+    this.renderSettingsKey = this.getRenderSettingsKey();
+    const onRenderSettingsChange = () => {
+      const key = this.getRenderSettingsKey();
+      if (key === this.renderSettingsKey) return;
+      this.renderSettingsKey = key;
+      this.markGifFramesPending();
+      this.queueProcessing(false);
+    };
+    [useParamsStore, usePaletteStore, useDitherStore, useSizeStore, useWatermarkStore].forEach((store) => {
+      this.subscriptions.push(store.subscribe(onRenderSettingsChange));
+    });
+
     this.subscriptions.push(
       useViewStore.subscribe((state) => {
         const showingOriginal = Boolean(state.previewingOriginal);
@@ -564,7 +597,6 @@ const action = this.debugEnabled ? "disable" : "enable";
 
         if (colorParamsChanged) {
           usePaletteStore.getState().clearPaletteCache?.();
-          this.markGifFramesPending();
           this.queueProcessing(true);
         } else if (histogramToggledOn) {
           this.queueProcessing(true);
@@ -600,11 +632,6 @@ const action = this.debugEnabled ? "disable" : "enable";
 
         const shouldRefreshPalette =
           state.method !== EXTRACT_METHOD.CUSTOM && (methodChanged || colorCountChanged || samplingAccuracyChanged || sampleFrameModeChanged);
-        const shouldInvalidateFrames = methodChanged || colorCountChanged || samplingAccuracyChanged || sampleFrameModeChanged || colorsChanged;
-
-        if (shouldInvalidateFrames) {
-          this.markGifFramesPending();
-        }
         this.queueProcessing(shouldRefreshPalette);
       })
     );
@@ -629,7 +656,6 @@ const action = this.debugEnabled ? "disable" : "enable";
         if (!ditherChanged) return;
 
         this.preserveVisibleOutput();
-        this.markGifFramesPending();
         this.queueProcessing(false);
       })
     );
@@ -699,9 +725,6 @@ const action = this.debugEnabled ? "disable" : "enable";
         this.applyDisplaySize(w, h);
         this.syncSplitOverlay();
 
-        if (!this.internalFrameSwap) {
-          this.markGifFramesPending();
-        }
         this.queueProcessing(true);
       })
     );
@@ -712,7 +735,6 @@ const action = this.debugEnabled ? "disable" : "enable";
         if (this.watermarkEnabled === nextEnabled) return;
         this.watermarkEnabled = nextEnabled;
         this.syncWatermarkPalette();
-        this.markGifFramesPending();
         this.queueProcessing(false);
       })
     );
@@ -1350,16 +1372,11 @@ const action = this.debugEnabled ? "disable" : "enable";
       });
 
       if (gifFrameIndex >= 0) {
-        const gifState = useGifStore.getState();
-        const originKey = job.originId || gifFrameIndex;
-        const existingCachedFrame = gifState.renderedFrames[originKey] || gifState.renderedFrames[gifFrameIndex];
-        const existingThumbnail = gifState.renderedThumbnails[originKey] || gifState.renderedThumbnails[gifFrameIndex] || '';
-        if (existingCachedFrame) {
-          useGifStore.getState().markFrameRendered(originKey, existingThumbnail, {
-            ...existingCachedFrame,
-            uniqueColors: uniqueColorCount ?? 0,
-          });
-        }
+        // Stats arrive after the pixels: update the cached entry in place
+        // (the cache is not reactive, nothing needs to be notified).
+        const originKey = job.originId || useGifStore.getState().frames[gifFrameIndex]?.originId;
+        const cached = frameRenderCache.get(originKey);
+        if (cached) cached.uniqueColors = uniqueColorCount ?? 0;
       }
     }
   }
@@ -1783,9 +1800,7 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     const currentSize = useSizeStore.getState().size;
     if (!currentSize || currentSize.width !== frame.width || currentSize.height !== frame.height) {
-      this.internalFrameSwap = true;
       useSizeStore.getState().setSize({ width: frame.width, height: frame.height }, { resetCustom: false });
-      this.internalFrameSwap = false;
       const displaySize = getTargetDisplaySize();
       this.applyDisplaySize(displaySize.width, displaySize.height);
     }
@@ -1810,11 +1825,10 @@ const action = this.debugEnabled ? "disable" : "enable";
       this.splitOverlayImage = this.frameSourceCanvas;
     }
 
-    const cachedFrame = (frame?.originId && gifState.renderedFrames?.[frame.originId]) || gifState.renderedFrames?.[frameIndex];
-    const cachedState = gifState.frameStates?.[frameIndex];
+    const cachedFrame = getRenderedFrame(gifState, frameIndex);
     const shouldForceRefresh = this.pendingPaletteRefresh;
 
-    if (cachedFrame && cachedState === 'done') {
+    if (cachedFrame) {
       const cachedPixels = cachedFrame.pixels instanceof Uint8ClampedArray
         ? cachedFrame.pixels
         : new Uint8ClampedArray(cachedFrame.pixels || []);
@@ -1912,7 +1926,7 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     for (let offset = 0; offset < totalFrames; offset++) {
       const idx = (currentActiveIndex + offset) % totalFrames;
-      if (gifState.frameStates?.[idx] === 'pending') {
+      if (getFrameStatus(gifState, idx) === 'pending') {
         pendingIndex = idx;
         break;
       }
@@ -1939,15 +1953,8 @@ const action = this.debugEnabled ? "disable" : "enable";
 
     const gifState = useGifStore.getState();
     const frame = gifState.frames?.[frameIndex];
-    if (!frame || !frame.pixels || gifState.frameStates?.[frameIndex] !== 'pending') {
-      return;
-    }
-
-    const originCached = frame.originId ? gifState.renderedFrames[frame.originId] : null;
-    if (originCached) {
-      const originThumb = frame.originId ? (gifState.renderedThumbnails[frame.originId] || '') : '';
-      gifState.markFrameRendered(frameIndex, originThumb, originCached);
-      this.scheduleIdleFrameRender();
+    // Status is per origin, so a duplicate of a rendered frame is never pending.
+    if (!frame || !frame.pixels || getFrameStatus(gifState, frameIndex) !== 'pending') {
       return;
     }
 
@@ -1979,7 +1986,7 @@ const action = this.debugEnabled ? "disable" : "enable";
     }
 
     const latestState = useGifStore.getState();
-    if (latestState.frames?.[frameIndex] !== frame || latestState.frameStates?.[frameIndex] !== 'pending') {
+    if (latestState.frames?.[frameIndex] !== frame || getFrameStatus(latestState, frameIndex) !== 'pending') {
       sourceBitmap?.close?.();
       return;
     }
@@ -2047,17 +2054,9 @@ const action = this.debugEnabled ? "disable" : "enable";
           finish(reject, new Error('The frames changed while exporting.'));
           return;
         }
-        if (state.frameStates?.[index] !== 'done') return;
-        const cached = (frame.originId && state.renderedFrames?.[frame.originId]) || state.renderedFrames?.[index];
-        if (cached?.pixels?.length) {
-          finish(resolve, cached);
-          return;
-        }
-        // Marked done without pixels (e.g. thumbnail-only update): render it again.
-        useGifStore.setState((current) => ({
-          frameStates: current.frameStates.map((st, idx) => (idx === index ? 'pending' : st)),
-        }));
-        this.scheduleIdleFrameRender();
+        // 'done' always comes with cached pixels (see gifStore.markFrameRendered).
+        const cached = getRenderedFrame(state, index);
+        if (cached) finish(resolve, cached);
       };
 
       if (signal?.aborted) {

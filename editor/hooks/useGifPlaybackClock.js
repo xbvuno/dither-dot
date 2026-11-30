@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import useGifStore from '../stores/media/gifStore';
+import useGifStore, { isFrameRendered } from '../stores/media/gifStore';
 
 /**
  * The one GIF playback clock. Mount it once (EditorPage): it advances
@@ -13,7 +13,7 @@ export default function useGifPlaybackClock() {
   const frameCount = useGifStore((s) => s.frames.length);
   const currentFrameIndex = useGifStore((s) => s.currentFrameIndex);
   const currentDelay = useGifStore((s) => s.frames[s.currentFrameIndex]?.delay);
-  const isCurrentFrameDone = useGifStore((s) => s.frameStates[s.currentFrameIndex] === 'done');
+  const isCurrentFrameDone = useGifStore((s) => isFrameRendered(s, s.currentFrameIndex));
 
   useEffect(() => {
     if (!playing || exporting || frameCount <= 1 || !isCurrentFrameDone) return undefined;
