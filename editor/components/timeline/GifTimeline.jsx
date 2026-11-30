@@ -128,8 +128,9 @@ export default function GifTimeline() {
     setEditingDelay(e.target.value);
   };
 
-  const handleDelayBlur = () => {
-    const num = parseInt(editingDelay, 10);
+  // Reads the field itself: state may not have caught up with the last keystroke yet.
+  const handleDelayBlur = (e) => {
+    const num = parseInt(e.target.value, 10);
     if (!Number.isNaN(num) && Number.isFinite(num)) {
       setPlaybackDelay(num);
     }
