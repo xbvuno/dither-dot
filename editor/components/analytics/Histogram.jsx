@@ -1,6 +1,6 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import styles from './Histogram.module.css';
-import { getPaletteReference, subscribePaletteReference } from '../../utils/canvasRegistry';
+import { usePaletteReference } from '../../stores/engine/outputStore';
 import useParamsStore from '../../stores/data/paramsStore';
 
 const CHANNELS = [
@@ -65,40 +65,20 @@ function drawHistogram(canvas, counts) {
 export default function Histogram() {
   const canvasRef = useRef(null);
   const histogramEnabled = useParamsStore((s) => s.histogramEnabled ?? true);
+  const reference = usePaletteReference();
 
-  const refresh = useCallback((reference) => {
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    if (!histogramEnabled || !reference) {
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      return;
-    }
-
-    const counts = reference.histogram || (reference.pixels?.length ? computeHistogram(reference.pixels) : null);
+    const counts = reference?.histogram || (reference?.pixels?.length ? computeHistogram(reference.pixels) : null);
     if (!counts) {
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
 
     drawHistogram(canvas, counts);
-  }, [histogramEnabled]);
-
-  useEffect(() => {
-    if (!histogramEnabled) {
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      return;
-    }
-
-    refresh(getPaletteReference());
-    return subscribePaletteReference(refresh);
-  }, [histogramEnabled, refresh]);
+  }, [histogramEnabled, reference]);
 
   if (!histogramEnabled) {
     return null;

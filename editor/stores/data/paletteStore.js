@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { blendHex } from '../../utils/colorMath';
 import { sortColors } from '../../utils/colorConversions';
-import { getPaletteReference } from '../../utils/canvasRegistry';
+import useOutputStore from '../engine/outputStore';
 import useProcessingStore from '../engine/processingStore';
 import usePerformanceStore from '../engine/performanceStore';
 import useGifStore, { getRenderedFrame } from '../media/gifStore';
@@ -687,7 +687,7 @@ const usePaletteStore = create(persist((set, get) => ({
       }
 
       if (!extractionTarget) {
-        const reference = getPaletteReference();
+        const reference = useOutputStore.getState().paletteReference;
         if (!reference?.pixels) return;
         // Large single images are sampled down like GIF frames: the extraction
         // result is visually identical and it avoids 20s worker timeouts.

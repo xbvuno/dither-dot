@@ -1,4 +1,4 @@
-import { getOutputCanvas } from './canvasRegistry';
+import useOutputStore from '../stores/engine/outputStore';
 
 export const SUPPORTED_EXTENSIONS = new Set([
   'png',
@@ -233,7 +233,7 @@ export async function copyCanvasToClipboard(canvas) {
 }
 
 export function getExportCanvasOrThrow() {
-  const canvas = getOutputCanvas();
+  const canvas = useOutputStore.getState().outputCanvas;
   if (!canvas) {
     throw new Error('No output to export yet. Process an image first.');
   }
