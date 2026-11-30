@@ -1,10 +1,10 @@
 import Toggle from "../ui/Toggle";
 import ControlSection, { ControlLabel, ControlRow } from "../ui/ControlSection";
 import ParamSlider from "./ParamSlider";
-import { formatParamLabel } from "../../utils/paramFormat";
-import useParamsStore, { NOISE_CONTROLS } from "../../stores/data/paramsStore";
+import { paramPinIds } from "./sliderBindings";
+import useParamsStore from "../../stores/data/paramsStore";
 
-const NOISE_ENTRIES = Object.entries(NOISE_CONTROLS);
+const NOISE_PIN_IDS = paramPinIds('noise');
 
 export default function NoiseControls({ showLabel = true }) {
   const noiseEnabled = useParamsStore((s) => s.noiseEnabled);
@@ -21,15 +21,8 @@ export default function NoiseControls({ showLabel = true }) {
         />
       </ControlRow>
 
-      {NOISE_ENTRIES.map(([key, cfg]) => (
-        <ParamSlider
-          key={key}
-          controlKey={key}
-          config={cfg}
-          pinCategory="noise"
-          label={formatParamLabel(key, 'noise')}
-          disabled={!noiseEnabled}
-        />
+      {NOISE_PIN_IDS.map((pinId) => (
+        <ParamSlider key={pinId} pinId={pinId} />
       ))}
     </ControlSection>
   );

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import MacroSection from '../components/ui/MacroSection';
-import SliderBundle from '../components/ui/SliderBundle';
 import ToggleGroup from '../components/ui/ToggleGroup';
 import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import { DitherSlider } from '../components/controls/PinnableSliders';
+import { PIN_ID } from '../constants/pinnedRegistry';
 import useAccordion from '../hooks/useAccordion';
 import useDitherStore, {
-  DITHER_CONTROLS,
   DITHER_METHOD,
   selectIsDitherControlsModified,
 } from '../stores/engine/ditherStore';
@@ -109,15 +109,9 @@ function DitherMethodPreview({ methodId }) {
 export default function DitherPage() {
   const enabled = useDitherStore(s => s.enabled);
   const method = useDitherStore(s => s.method);
-  const amount = useDitherStore(s => s.amount);
-  const matrixScale = useDitherStore(s => s.matrixScale);
-  const seed = useDitherStore(s => s.seed);
 
   const setEnabled = useDitherStore(s => s.setEnabled);
   const setMethod = useDitherStore(s => s.setMethod);
-  const setAmount = useDitherStore(s => s.setAmount);
-  const setMatrixScale = useDitherStore(s => s.setMatrixScale);
-  const setSeed = useDitherStore(s => s.setSeed);
   const resetControls = useDitherStore(s => s.resetControls);
 
   const isControlsModified = useDitherStore(selectIsDitherControlsModified);
@@ -191,45 +185,9 @@ export default function DitherPage() {
                 />
               </ControlRow>
             )}
-            {showAmount && (
-              <SliderBundle
-                label="DITHER AMOUNT"
-                min={DITHER_CONTROLS.amount.min}
-                max={DITHER_CONTROLS.amount.max}
-                step={DITHER_CONTROLS.amount.step}
-                defaultValue={DITHER_CONTROLS.amount.default}
-                value={amount}
-                onChange={setAmount}
-                tooltip={DITHER_CONTROLS.amount.description}
-                pinId="dither:amount"
-              />
-            )}
-            {showMatrixScale && (
-              <SliderBundle
-                label="MATRIX SCALE"
-                min={DITHER_CONTROLS.matrixScale.min}
-                max={DITHER_CONTROLS.matrixScale.max}
-                step={DITHER_CONTROLS.matrixScale.step}
-                defaultValue={DITHER_CONTROLS.matrixScale.default}
-                value={matrixScale}
-                onChange={setMatrixScale}
-                tooltip={DITHER_CONTROLS.matrixScale.description}
-                pinId="dither:matrixScale"
-              />
-            )}
-            {showSeed && (
-              <SliderBundle
-                label="SEED"
-                min={DITHER_CONTROLS.seed.min}
-                max={DITHER_CONTROLS.seed.max}
-                step={DITHER_CONTROLS.seed.step}
-                defaultValue={DITHER_CONTROLS.seed.default}
-                value={seed}
-                onChange={setSeed}
-                tooltip={DITHER_CONTROLS.seed.description}
-                pinId="dither:seed"
-              />
-            )}
+            {showAmount && <DitherSlider pinId={PIN_ID.DITHER_AMOUNT} />}
+            {showMatrixScale && <DitherSlider pinId={PIN_ID.DITHER_MATRIX_SCALE} />}
+            {showSeed && <DitherSlider pinId={PIN_ID.DITHER_SEED} />}
           </ControlSection>
         </MacroSection>
       )}

@@ -10,7 +10,7 @@ import useExportStore, { sameSignature } from '../stores/ui/exportStore';
 import { getExportBaseName } from '../utils/importUtils';
 import useExportUpscale from '../hooks/useExportUpscale';
 import * as exportService from '../services/exportService';
-import SliderBundle from '../components/ui/SliderBundle';
+import { ExportUpscaleSlider } from '../components/controls/PinnableSliders';
 import Button from '../components/ui/Button';
 import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import TextInput from '../components/ui/TextInput';
@@ -41,8 +41,6 @@ export default function ExportPage() {
   const setLivePreview = useExportStore((s) => s.setLivePreview);
   const {
     value: effectiveUpscale,
-    max: maxUpscale,
-    onChange: handleUpscaleChange,
     isLivePreviewActive,
     isGifSource,
     hasOutput,
@@ -122,17 +120,7 @@ export default function ExportPage() {
         )}
 
         <ControlSection>
-          <SliderBundle
-            label='UPSCALE'
-            min={1}
-            max={Math.max(1, maxUpscale)}
-            step={1}
-            defaultValue={1}
-            value={effectiveUpscale}
-            onChange={handleUpscaleChange}
-            disabled={isLivePreviewActive || isBusy}
-            pinId="export:upscale"
-          />
+          <ExportUpscaleSlider disabled={isBusy} />
         </ControlSection>
 
         <ControlSection>
