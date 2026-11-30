@@ -1,28 +1,20 @@
 import { useRef, useState, useTransition } from 'react';
-import { X, Upload, FileCode } from 'lucide-react';
+import { Upload, FileCode } from 'lucide-react';
 import { detectAndParsePalette } from '../../utils/paletteFormatUtils';
+import { getHexTextStyle } from '../../utils/colorConversions';
+import { getExportBaseName } from '../../utils/importUtils';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
+import TextInput from '../ui/TextInput';
 import styles from './PaletteImportModal.module.css';
 
-function getHexTextColor(hex) {
-  const clean = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#12120F';
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luminance > 0.58 ? '#12120F' : '#EEEEDF';
-}
-
 function cleanBaseName(fileName = '') {
-  return fileName.replace(/\.[^.]+$/, '').trim() || 'Imported Palette';
+  return getExportBaseName(fileName, 'Imported Palette');
 }
 
 export default function PaletteImportModal({ isOpen, onClose, onImport }) {
   const [rawText, setRawText] = useState('');
   const [paletteName, setPaletteName] = useState('Imported Palette');
-  const [detectedFormat, setDetectedFormat] = useState(null);
   const [parsedColors, setParsedColors] = useState([]);
   const [errorMsg, setErrorMsg] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -33,7 +25,6 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
 
   const updateParsedData = (text, fallbackName) => {
     const result = detectAndParsePalette(text, fallbackName || paletteName);
-    setDetectedFormat(result.format);
     if (result.colors && result.colors.length > 0) {
       setParsedColors(result.colors);
       if (result.name) {
@@ -65,7 +56,6 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         const buffer = await file.arrayBuffer();
         const result = detectAndParsePalette(buffer, baseName);
         setRawText(`[Binary ACT file: ${file.name}]`);
-        setDetectedFormat(result.format);
         setPaletteName(result.name || baseName);
         setParsedColors(result.colors || []);
         setErrorMsg(result.error || null);
@@ -116,35 +106,12 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      className={styles.dialog}
-      overlayClassName={styles.overlay}
+      title="IMPORT PALETTE"
+      titleId="palette-import-title"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className={styles.header}>
-          <div className={styles['badge-group']}>
-            <h3 className={styles.title}>IMPORT PALETTE</h3>
-            {detectedFormat ? (
-              <span className={`${styles['format-badge']} ${styles.detected}`}>
-                {detectedFormat}
-              </span>
-            ) : (
-              <span className={styles['format-badge']}>
-                AUTO DETECT
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            className={styles['close-btn']}
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
         {/* Dropzone & Browse button */}
         <div
           className={`${styles.dropzone}${isDragging ? ` ${styles.dragging}` : ''}`}
@@ -155,7 +122,7 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
             <span>Drop .hex, .pal, .gpl, .json, .act or click to open</span>
           </div>
           <Button
-            className={styles['dropzone-btn']}
+            hasIcon
             onClick={(e) => {
               e.stopPropagation();
               fileInputRef.current?.click();
@@ -197,13 +164,10 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
         {/* Palette Name */}
         <div className={styles['name-row']}>
           <label htmlFor="palette-import-name-input">PALETTE NAME</label>
-          <input
-            type="text"
+          <TextInput
             id="palette-import-name-input"
-            className={styles['name-input']}
             value={paletteName}
             onChange={(e) => setPaletteName(e.target.value)}
-            spellCheck={false}
             maxLength={64}
           />
         </div>
@@ -227,7 +191,7 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
                 <div
                   key={`${hex}-${idx}`}
                   className={styles.swatch}
-                  style={{ backgroundColor: hex, color: getHexTextColor(hex) }}
+                  style={getHexTextStyle(hex)}
                   title={hex.toUpperCase()}
                 >
                   {hex.toUpperCase()}
@@ -239,14 +203,10 @@ export default function PaletteImportModal({ isOpen, onClose, onImport }) {
 
         {/* Footer Actions */}
         <div className={styles.actions}>
-          <Button
-            className={styles['action-btn']}
-            onClick={onClose}
-          >
+          <Button onClick={onClose}>
             CANCEL
           </Button>
           <Button
-            className={styles['action-btn']}
             disabled={parsedColors.length < 2}
             onClick={handleConfirm}
           >

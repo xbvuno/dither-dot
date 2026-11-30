@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react';
 import { Save, Copy, Eye } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
 import CameraShootsSection from '../components/camera/CameraShootsSection';
-import ToggleGroup from '../components/ui/ToggleGroup';
+import Toggle from '../components/ui/Toggle';
 import useImageStore from '../stores/media/imageStore';
 import useGifStore from '../stores/media/gifStore';
 import useWebcamStore from '../stores/media/webcamStore';
+import { getExportBaseName } from '../utils/importUtils';
 import { getOutputCanvas } from '../utils/canvasRegistry';
 import { exportCurrentGif } from '../utils/exportGif';
 import SliderBundle from '../components/ui/SliderBundle';
 import Button from '../components/ui/Button';
 import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import TextInput from '../components/ui/TextInput';
 import styles from './ExportPage.module.css';
 
 const LIVE_PREVIEW_STORAGE_KEY = 'dither-dot:export-live-preview';
@@ -22,10 +24,6 @@ function getStoredLivePreview() {
   } catch {
     return true;
   }
-}
-
-function getExportBaseName(sourceName = '') {
-  return sourceName.replace(/\.[^.]+$/, '').trim() || 'export';
 }
 
 function getDefaultExportName(sourceName = '') {
@@ -366,31 +364,22 @@ export default function ExportPage() {
           <label htmlFor='export-name-input' style={{ display: 'block' }}>
             <ControlLabel>EXPORT NAME</ControlLabel>
           </label>
-          <div className={styles['name-row']}>
-            <input
-              type='text'
-              className={styles['name-input']}
-              name='exportName'
-              id='export-name-input'
-              value={exportName}
-              onChange={(event) => setExportName(event.target.value)}
-              spellCheck={false}
-              disabled={gifExporting}
-              aria-label='Export Name'
-            />
-            <span className={styles['name-format']}>{exportFormat}</span>
-          </div>
+          <TextInput
+            name='exportName'
+            id='export-name-input'
+            value={exportName}
+            onChange={(event) => setExportName(event.target.value)}
+            disabled={gifExporting}
+            aria-label='Export Name'
+            suffix={`.${exportFormat.toLowerCase()}`}
+          />
         </ControlSection>
 
         {!isGifSource && (
           <ControlSection>
             <ControlRow>
               <ControlLabel>LIVE PREVIEW</ControlLabel>
-              <ToggleGroup
-                options={[
-                  { value: true, label: 'ON' },
-                  { value: false, label: 'OFF' },
-                ]}
+              <Toggle
                 value={livePreview}
                 onChange={handleToggleLivePreview}
                 ariaLabel="Live preview"
@@ -446,7 +435,7 @@ export default function ExportPage() {
 
         {isGifSource && !isPreviewValid && (
           <ControlSection>
-            <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: '12px', letterSpacing: '0.03em', margin: 0 }}>
+            <p className='export-gif-warning-text' style={{ color: '#ffffff', fontSize: 'var(--text-xs)', letterSpacing: '0.03em', margin: 0 }}>
               YOU MUST RENDER ALL THE FRAMES BEFORE EXPORT
             </p>
           </ControlSection>

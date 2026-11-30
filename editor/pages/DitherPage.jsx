@@ -163,7 +163,7 @@ export default function DitherPage() {
         <ControlSection>
           <ControlRow>
             <ControlLabel>METHOD</ControlLabel>
-            <span style={{ fontSize: '0.88rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: 'var(--text-sm)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
               {getActiveMethodName()}
             </span>
           </ControlRow>

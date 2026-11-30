@@ -2,7 +2,7 @@
   display: grid;
   --gallery-thumb-size: 9.4rem;
   grid-template-columns: repeat(auto-fill, minmax(var(--gallery-thumb-size), var(--gallery-thumb-size)));
-  gap: 0.4rem;
+  gap: var(--space-2);
   justify-content: start;
   contain: layout paint;
 }
@@ -19,8 +19,4 @@
   }
 }
 
-.import-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
+

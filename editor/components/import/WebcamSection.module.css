@@ -1,15 +1,9 @@
-.import-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .cam-facing-btn {
   display: none !important;
 }
 
 .status {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-subtle);
-  margin-top: 0.2rem;
+  margin-top: var(--space-1);
 }

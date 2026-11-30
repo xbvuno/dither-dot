@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, Upload, Download } from 'lucide-react';
 import usePaletteStore, { EXTRACT_METHOD } from '../stores/data/paletteStore';
+import { getHexTextStyle } from '../utils/colorConversions';
 import SliderBundle from '../components/ui/SliderBundle';
 import ToggleGroup from '../components/ui/ToggleGroup';
 import MacroSection from '../components/ui/MacroSection';
-import Button from '../components/ui/Button';
-import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import ControlSection, { ControlLabel, ControlRow } from '../components/ui/ControlSection';
 import PaletteImportModal from '../components/palette/PaletteImportModal';
 import PaletteExportModal from '../components/palette/PaletteExportModal';
 import PaletteEditorPanel from '../components/palette/PaletteEditorPanel';
 import useAccordion from '../hooks/useAccordion';
 import styles from './PalettePage.module.css';
 import editorStyles from '../components/palette/PaletteEditorPanel.module.css';
-import modalStyles from '../components/palette/PaletteImportModal.module.css';
+import modalStyles from '../components/ui/Modal.module.css';
 import asideStyles from '../components/layout/Aside.module.css';
 
 /* ---------------------------------- */
@@ -99,24 +99,11 @@ function PaletteTypeAndMethodSection() {
   );
 }
 
-function getHexTextColor(hex) {
-  const clean = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#12120F';
-
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luminance > 0.58 ? '#12120F' : '#EEEEDF';
-}
-
 function ColorEntry({ color }) {
-  const textColor = getHexTextColor(color.hex);
-
   return (
     <div
       className={`${styles.chip}${color.hidden ? ` ${styles['chip-hidden']}` : ''}`}
-      style={{ backgroundColor: color.hex, color: textColor }}
+      style={getHexTextStyle(color.hex)}
       title={color.hidden ? `${color.hex} (hidden)` : color.hex}
     >
       {color.hex.toUpperCase()}
@@ -125,14 +112,12 @@ function ColorEntry({ color }) {
 }
 
 function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropColor }) {
-  const textColor = getHexTextColor(color.hex);
-
   return (
     <div
       role="button"
       tabIndex={0}
       className={`${styles.swatch}${selected ? ` ${styles['swatch-selected']}` : ''}${color.hidden ? ` ${styles['swatch-hidden']}` : ''}`}
-      style={{ backgroundColor: color.hex, color: textColor }}
+      style={getHexTextStyle(color.hex)}
       draggable
       onClick={(e) => onSelect(color.id, e)}
       onKeyDown={(event) => {
@@ -156,7 +141,6 @@ function CustomColorSwatch({ color, selected, onSelect, onRemoveColor, onDropCol
       }}
     >
       <span className={styles['swatch-text']}>{color.hex.toUpperCase()}</span>
-      <span className={styles['swatch-hint']}>DRAG</span>
       <span className={styles['delete-wrap']}>
         <button
           type="button"
@@ -277,15 +261,6 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
 
   return (
     <ControlSection>
-      <ControlGroup>
-        <Button onClick={onOpenImport}>
-          IMPORT PALETTE
-        </Button>
-        <Button onClick={onOpenExport}>
-          EXPORT PALETTE
-        </Button>
-      </ControlGroup>
-
       <div className={styles['library-list']}>
         {userPalettes.length > 0 && (
           <div className={styles['library-group']}>
@@ -300,7 +275,7 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
                 >
                   <div className={styles['library-head']}>
                     <span className={styles['library-name']}>{entry.name}</span>
-                    <span className={styles['library-count']}>({entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'})</span>
+                    <span className={styles['library-count']}>{entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'}</span>
                   </div>
                   <div className={styles['library-swatches']}>
                     {entry.colors.map((hex, index) => (
@@ -323,7 +298,29 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
         )}
 
         <div className={styles['library-group']}>
-          <p className={styles['group-title']}>PRESETS</p>
+          <div className={styles['row-inline']}>
+            <p className={styles['group-title']}>PRESETS</p>
+            <div className={styles['icon-actions']}>
+              <button
+                type="button"
+                className={styles['add-btn']}
+                onClick={onOpenImport}
+                aria-label="Import Palette"
+                title="Import Palette"
+              >
+                <Upload size={14} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className={styles['add-btn']}
+                onClick={onOpenExport}
+                aria-label="Export Palette"
+                title="Export Palette"
+              >
+                <Download size={14} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
           {builtinPalettes.map((entry) => (
             <div key={entry.id} className={styles['library-card']}>
               <button
@@ -334,7 +331,7 @@ function PaletteLibrarySection({ onOpenImport, onOpenExport }) {
               >
                 <div className={styles['library-head']}>
                   <span className={styles['library-name']}>{entry.name}</span>
-                  <span className={styles['library-count']}>({entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'})</span>
+                  <span className={styles['library-count']}>{entry.colors.length} {entry.colors.length === 1 ? 'color' : 'colors'}</span>
                 </div>
                 <div className={styles['library-swatches']}>
                   {entry.colors.map((hex, index) => (

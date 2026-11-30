@@ -21,7 +21,7 @@ import AsideRouter from '../components/layout/AsideRouter';
 import GifTimeline from '../components/timeline/GifTimeline';
 import CameraControlsBar from '../components/camera/CameraControlsBar';
 import Footer from '../components/layout/Footer';
-import WaveGridSpinner from '../components/ui/WaveGridSpinner';
+import Spinner from '../components/ui/Spinner';
 import PopupMessage from '../components/ui/PopupMessage';
 import ImportStudio from '../components/import/ImportStudio';
 import SupportModal from '../components/layout/SupportModal';
@@ -96,7 +96,7 @@ export default function EditorPage() {
       if (isPWA) {
         document.title = sourceName ? sourceName : 'Editor';
       } else {
-        document.title = sourceName ? `${sourceName} — DITHER-DOT` : defaultBrowserTitle;
+        document.title = sourceName ? `${sourceName} // DITHER-DOT` : defaultBrowserTitle;
       }
     };
 
@@ -324,7 +324,7 @@ export default function EditorPage() {
                   )}
                   {(viewerLoading || renderProcessing) && !webcamActive && (
                     <div className={zoomStyles['loading-overlay']} role='status' aria-live='polite' aria-label='Loading media'>
-                      <WaveGridSpinner />
+                      <Spinner />
                     </div>
                   )}
                   {!sourceImg && !webcamActive && (

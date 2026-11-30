@@ -26,7 +26,7 @@ export default function PaletteEditorPanel({
             COLOR EDITOR
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
           {onResetSelection && (
             <button
               type="button"

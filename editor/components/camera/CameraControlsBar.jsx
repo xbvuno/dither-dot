@@ -86,21 +86,24 @@ export default function CameraControlsBar() {
   return (
     <div className={styles.bar} role='toolbar' aria-label='Camera Actions'>
       <Button
-        className={styles['snap-btn']}
+        hasIcon
         onClick={handleTakeShoot}
         disabled={capturing}
         title='Snap photo (Space)'
       >
-        <Aperture size={16} strokeWidth={1.5} className={capturing ? 'animate-spin' : ''} />
+        <Aperture size={15} strokeWidth={1.5} />
+        SNAP
       </Button>
 
       {torchSupported && (
         <Button
-          className={`${styles['torch-btn']}${torchOn ? ` ${styles.active}` : ''}`}
+          hasIcon
+          active={torchOn}
           onClick={toggleTorch}
           title='Toggle camera torch / flashlight'
         >
-          <Zap size={15} strokeWidth={1.5} className={torchOn ? 'fill-current' : ''} />
+          <Zap size={14} strokeWidth={1.5} />
+          TORCH
         </Button>
       )}
 

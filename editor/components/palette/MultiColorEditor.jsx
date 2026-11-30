@@ -151,7 +151,7 @@ export default function MultiColorEditor({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       {/* Multi-hex list at the top */}
       <div className={styles['multi-hex-list']}>
         {selectedColors.map((item) => (

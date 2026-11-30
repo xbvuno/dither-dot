@@ -60,8 +60,9 @@ export default function WebcamSection() {
       <ControlSection label="CAMERA CONTROLS">
         <ControlGroup>
           <Button
+            hasIcon
             active={facingMode === 'environment'}
-            className={`${styles['import-btn']} ${styles['cam-facing-btn']}`}
+            className={styles['cam-facing-btn']}
             onClick={toggleFacingMode}
             disabled={starting}
             title='Switch between front and back camera'
@@ -71,18 +72,18 @@ export default function WebcamSection() {
           </Button>
           {torchSupported && (
             <Button
+              hasIcon
               active={torchOn}
-              className={styles['import-btn']}
               onClick={toggleTorch}
               title='Toggle camera torch / flashlight'
             >
-              <Zap size={13} strokeWidth={1.5} className={torchOn ? 'fill-current' : ''} />
+              <Zap size={13} strokeWidth={1.5} />
               {torchOn ? 'TORCH: ON' : 'TORCH: OFF'}
             </Button>
           )}
           <Button
+            hasIcon
             active={mirrored}
-            className={styles['import-btn']}
             onClick={toggleMirrored}
             title='Mirror video horizontally'
           >
@@ -90,7 +91,7 @@ export default function WebcamSection() {
             FLIP
           </Button>
           <Button
-            className={styles['import-btn']}
+            hasIcon
             onClick={handleSaveScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}
@@ -99,7 +100,7 @@ export default function WebcamSection() {
             SAVE SHOT
           </Button>
           <Button
-            className={styles['import-btn']}
+            hasIcon
             onClick={handleCopyScreenshot}
             disabled={!frameReady}
             title={!frameReady ? 'Waiting for first rendered frame…' : undefined}

@@ -18,12 +18,12 @@ import { TEMPLATES } from '../../constants/templates';
 import { notify } from '../../stores/ui/popupStore';
 import ZoomableDiv from '../ui/ZoomableDiv';
 import ImageShader from '../canvas/ImageShader';
-import WaveGridSpinner from '../ui/WaveGridSpinner';
+import Spinner from '../ui/Spinner';
 import PopupMessage from '../ui/PopupMessage';
 import WebcamSection from './WebcamSection';
 import LargeImageDialog from './LargeImageDialog';
-import TemplateContextMenu from './TemplateContextMenu';
-import TemplateCard from './TemplateCard';
+import TemplateContextMenu from '../template/TemplateContextMenu';
+import TemplateCard from '../template/TemplateCard';
 import OriginalMediaPreview from '../ui/OriginalMediaPreview';
 import Button from '../ui/Button';
 import ControlSection, { ControlLabel } from '../ui/ControlSection';
@@ -588,7 +588,7 @@ export default function ImportStudio() {
             {/* Gallery 1: Recent History */}
             {history.length > 0 && (
               <ControlSection>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-3)' }}>
                   <ControlLabel>RECENT IMPORTS</ControlLabel>
                   <button
                     type='button'
@@ -765,7 +765,7 @@ export default function ImportStudio() {
                 )}
                 {viewerLoading && !webcamActive && (
                   <div className={zoomableStyles['loading-overlay']} role='status' aria-live='polite' aria-label='Loading preview'>
-                    <WaveGridSpinner />
+                    <Spinner />
                   </div>
                 )}
               </div>

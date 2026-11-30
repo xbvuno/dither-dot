@@ -15,8 +15,8 @@ export default function CameraShootsSection({
       <ControlRow className={styles.header}>
         <ControlLabel>CAMERA SHOOTS ({shoots.length})</ControlLabel>
         <Button
+          hasIcon
           variant='danger'
-          className={styles.btn}
           onClick={onClearShoots}
         >
           <Trash2 size={13} strokeWidth={1.5} />
@@ -32,7 +32,7 @@ export default function CameraShootsSection({
                 SHOT #{shoots.length - index} • {new Date(shoot.timestamp).toLocaleTimeString()}
               </ControlLabel>
               <Button
-                className={styles.btn}
+                hasIcon
                 onClick={() => onDeleteShoot(shoot.id)}
                 title='Delete photo'
               >
@@ -48,14 +48,14 @@ export default function CameraShootsSection({
 
             <ControlGroup>
               <Button
-                className={styles.btn}
+                hasIcon
                 onClick={() => onSaveShoot(shoot)}
               >
                 <Save size={13} strokeWidth={1.5} />
                 SAVE
               </Button>
               <Button
-                className={styles.btn}
+                hasIcon
                 onClick={() => onCopyShoot(shoot)}
               >
                 <Copy size={13} strokeWidth={1.5} />

@@ -3,6 +3,7 @@ import useImageStore from '../../stores/media/imageStore';
 import useGalleryStore from '../../stores/data/galleryStore';
 import { getExportBaseName } from '../../utils/importUtils';
 import ControlSection, { ControlLabel } from '../ui/ControlSection';
+import TextInput from '../ui/TextInput';
 import styles from './SourceSection.module.css';
 
 export default function SourceSection() {
@@ -76,9 +77,7 @@ export default function SourceSection() {
           <label htmlFor='source-name-input' className={styles['source-label']}>
             <ControlLabel>SOURCE</ControlLabel>
           </label>
-          <input
-            type='text'
-            className={styles['name-input']}
+          <TextInput
             name='sourceName'
             id='source-name-input'
             value={editValue}
@@ -86,7 +85,6 @@ export default function SourceSection() {
             onChange={handleChange}
             onBlur={handleBlur}
             onKeyDown={handleKeyDown}
-            spellCheck={false}
             aria-label='Source Name'
           />
         </>

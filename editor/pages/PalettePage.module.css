@@ -1,26 +1,20 @@
 .color-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
-  gap: 0.45rem;
+  gap: var(--space-2);
 }
 
 .row-inline {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
-.save-row {
-  flex-wrap: nowrap;
+.icon-actions {
+  display: flex;
   align-items: center;
-}
-
-.save-row > button {
-  flex-shrink: 0;
-  height: 2.2rem;
-  display: inline-flex;
-  align-items: center;
+  gap: var(--space-2);
 }
 
 .grid-hidden {
@@ -28,8 +22,8 @@
 }
 
 .divider {
-  margin: 0.5rem 0 0.35rem;
-  font-size: 0.72rem;
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
 }
@@ -39,29 +33,17 @@
   display: grid;
   align-content: start;
   border: 1px solid var(--color-border-subtle);
-  padding: 0.4rem 0.5rem;
-  font-size: 0.74rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-}
-
-.floating-editor {
-  position: absolute;
-  top: 1rem;
-  left: calc(100% + 0.65rem);
-  width: 9.5rem;
-  padding: 0.48rem;
-  display: grid;
-  align-content: start;
-  gap: 0.38rem;
-  z-index: 30;
 }
 
 .swatch {
   position: relative;
   min-height: 2.25rem;
   border: 1px solid var(--color-border-subtle);
-  padding: 0.35rem 0.42rem;
+  padding: var(--space-2) var(--space-2);
   display: grid;
   align-content: center;
   justify-items: start;
@@ -79,15 +61,9 @@
 }
 
 .swatch-text {
-  font-size: 0.68rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.swatch-hint {
-  font-size: 0.54rem;
-  letter-spacing: 0.08em;
-  opacity: 0.72;
 }
 
 .delete-wrap {
@@ -123,39 +99,23 @@
   color: var(--color-text);
 }
 
-.editor-preview {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border: 1px solid var(--color-border-subtle);
-  cursor: pointer;
-}
-
-.editor-preview input {
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-
 .chip-hidden {
   filter: saturate(0.85);
 }
 
 .library-list {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .library-group {
   display: grid;
-  gap: 0.65rem;
+  gap: var(--space-4);
 }
 
 .group-title {
-  margin: 0 0 0.15rem 0;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  letter-spacing: 0.05em;
   color: var(--color-text-subtle);
   text-transform: uppercase;
 }
@@ -185,13 +145,12 @@
 }
 
 .library-item {
-  position: relative;
   width: 100%;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-subtle);
+  border: 1px solid transparent;
+  background: var(--input-surface);
   color: var(--color-text);
   text-align: left;
-  padding: 0.65rem 0.75rem 1.45rem 0.75rem;
+  padding: 0;
   cursor: pointer;
   overflow: hidden;
   display: flex;
@@ -200,14 +159,14 @@
 }
 
 .library-item:hover {
-  border-color: var(--color-border-hover);
-  background: var(--color-bg-subtle-hover);
+  border-color: var(--btn-border-hover);
+  background: var(--btn-bg-hover);
 }
 
 .library-delete {
   position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
+  top: var(--space-2);
+  right: var(--space-2);
   width: 1.2rem;
   height: 1.2rem;
   border: 1px solid var(--color-danger);
@@ -237,32 +196,38 @@
 .library-head {
   display: flex;
   align-items: baseline;
-  gap: 0.45rem;
-  padding-right: 1.5rem;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.library-card:has(.library-delete) .library-head {
+  padding-right: var(--space-5);
 }
 
 .library-name {
-  font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
   color: var(--color-text);
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .library-count {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.03em;
   color: var(--color-text-muted);
-  font-weight: 400;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .library-swatches {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
   width: 100%;
-  height: 16px;
+  height: 10px;
   display: flex;
   flex-direction: row;
 }

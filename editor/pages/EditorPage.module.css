@@ -3,12 +3,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: var(--space-3);
     height: 2rem;
     width: 100%;
-    padding: 0 0.75rem 0 0.65rem;
+    padding: 0 var(--space-3) 0 var(--space-3);
     flex-shrink: 0;
-    box-sizing: border-box;
     z-index: 20;
 }
 
@@ -16,7 +15,7 @@
     display: inline-flex;
     align-items: center;
     height: 100%;
-    gap: 0.45rem;
+    gap: var(--space-2);
     position: relative;
     white-space: nowrap;
     padding: 0;
@@ -36,10 +35,8 @@
 .title-name {
     display: inline-flex;
     align-items: center;
-    font-family: var(--font-mono, 'Sono', monospace);
-    font-weight: inherit;
     margin-left: 0;
-    font-size: 0.88rem;
+    font-size: var(--text-sm);
     line-height: normal;
     white-space: nowrap;
     letter-spacing: 0.08em;
@@ -49,24 +46,22 @@
     display: flex;
     align-items: center;
     height: 100%;
-    gap: 0.5rem;
+    gap: var(--space-3);
 }
 
 .header-btn {
     display: inline-flex;
     align-items: center;
     height: 100%;
-    gap: 0.35rem;
+    gap: var(--space-2);
     border: none;
     border-top: 1px solid transparent;
     border-bottom: 1px solid transparent;
     background: transparent;
     color: var(--color-text);
-    padding: 0 0.35rem;
-    font-size: 0.76rem;
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
     line-height: normal;
-    font-family: inherit;
-    font-weight: inherit;
     letter-spacing: 0.06em;
     text-decoration: none;
     cursor: pointer;
@@ -94,7 +89,6 @@
     min-width: 0;
     flex: 1;
     height: 100%;
-    border-top: 1px solid var(--color-border);
 }
 
 .layout {
@@ -109,7 +103,6 @@
     height: 100%;
     width: 3.2rem;
     background-color: #000;
-    border-right: 1px solid var(--color-border);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -118,27 +111,13 @@
     z-index: 10;
 }
 
-.nav-logo-img {
-    display: none;
-}
-
-.nav-top {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 0 0.35rem 0;
-    margin-top: 0;
-    margin-bottom: auto;
-}
-
 .nav-links {
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    row-gap: 0.5rem;
+    row-gap: var(--space-3);
     width: 100%;
 }
 
@@ -147,14 +126,14 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.35rem 0;
+    padding: var(--space-2) 0;
     margin-top: auto;
 }
 
 .nav-btn {
     position: relative;
     box-sizing: content-box;
-    padding: 0.8rem 0;
+    padding: var(--space-4) 0;
     width: 100%;
     border: none;
     background: transparent;
@@ -170,10 +149,10 @@
     left: calc(100% + 0.7rem);
     top: 50%;
     transform: translateY(-50%) translateX(-0.35rem);
-    padding: 0.6rem 0.6rem;
+    padding: var(--space-3) var(--space-3);
     background: black;
     color: var(--color-text);
-    font-size: 1rem;
+    font-size: var(--text-md);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -214,6 +193,7 @@
 .nav-btn.selected {
     background-color: var(--color-text);
     color: var(--color-bg);
+    font-weight: 400;
 }
 
 .nav-icon {

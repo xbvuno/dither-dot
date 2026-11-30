@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileUp, Clipboard, Camera, CameraOff, Dices } from 'lucide-react';
 import MacroSection from '../components/ui/MacroSection';
-import ToggleGroup from '../components/ui/ToggleGroup';
 import useImageStore from '../stores/media/imageStore';
 import useGalleryStore from '../stores/data/galleryStore';
 import useGifStore from '../stores/media/gifStore';
 import useWebcamStore, { WEBCAM_SOURCE } from '../stores/media/webcamStore';
-import useParamsStore from '../stores/data/paramsStore';
-import useWatermarkStore from '../stores/media/watermarkStore';
 import { notify } from '../stores/ui/popupStore';
 
 import {
@@ -32,7 +29,8 @@ import SourceSection from '../components/import/SourceSection';
 import GallerySection from '../components/import/GallerySection';
 import LargeImageDialog from '../components/import/LargeImageDialog';
 import Button from '../components/ui/Button';
-import ControlSection, { ControlGroup, ControlLabel, ControlRow } from '../components/ui/ControlSection';
+import ControlSection, { ControlGroup } from '../components/ui/ControlSection';
+import CoreSettingsToggles from '../components/controls/CoreSettingsToggles';
 import styles from './ImportPage.module.css';
 
 export default function ImportPage() {
@@ -56,15 +54,6 @@ export default function ImportPage() {
   const webcamError = useWebcamStore((s) => s.error);
   const startWebcam = useWebcamStore((s) => s.startWebcam);
   const stopWebcam = useWebcamStore((s) => s.stopWebcam);
-
-  const showPipeline = useParamsStore((s) => s.pipelineVisible);
-  const setShowPipeline = useParamsStore((s) => s.setPipelineVisible);
-  const forceCpu = useParamsStore((s) => s.forceCpu);
-  const setForceCpu = useParamsStore((s) => s.setForceCpu);
-  const excludeAlpha = useParamsStore((s) => s.excludeAlpha);
-  const setExcludeAlpha = useParamsStore((s) => s.setExcludeAlpha);
-  const watermarkEnabled = useWatermarkStore((s) => s.enabled);
-  const setWatermarkEnabled = useWatermarkStore((s) => s.setEnabled);
 
   const doImport = useCallback(
     async (blob, name) => {
@@ -298,21 +287,21 @@ export default function ImportPage() {
         <ControlSection label="IMPORT">
           <ControlGroup>
             <Button
-              className={styles['import-btn']}
+              hasIcon
               onClick={() => inputRef.current?.click()}
             >
               <FileUp size={13} strokeWidth={1.5} />
               IMPORT FILE
             </Button>
             <Button
-              className={styles['import-btn']}
+              hasIcon
               onClick={importFromClipboardButton}
             >
               <Clipboard size={13} strokeWidth={1.5} />
               READ CLIPBOARD
             </Button>
             <Button
-              className={styles['import-btn']}
+              hasIcon
               onClick={handleRandomImage}
               disabled={isRandomLoading}
             >
@@ -320,8 +309,8 @@ export default function ImportPage() {
               {isRandomLoading ? 'LOADING...' : 'RANDOM IMAGE'}
             </Button>
             <Button
+              hasIcon
               variant={webcamActive ? 'danger' : 'default'}
-              className={styles['import-btn']}
               onClick={handleWebcamToggle}
               disabled={webcamStarting}
             >
@@ -353,65 +342,7 @@ export default function ImportPage() {
       </MacroSection>
 
       <MacroSection title="SETTINGS">
-        <ControlSection className="pipeline-section">
-          <ControlRow>
-            <ControlLabel>PIPELINE</ControlLabel>
-            <ToggleGroup
-              options={[
-                { value: true, label: 'SHOW' },
-                { value: false, label: 'HIDE' },
-              ]}
-              value={showPipeline}
-              onChange={setShowPipeline}
-              ariaLabel="Pipeline visibility"
-            />
-          </ControlRow>
-        </ControlSection>
-
-        <ControlSection className="force-cpu-section">
-          <ControlRow>
-            <ControlLabel>FORCE CPU</ControlLabel>
-            <ToggleGroup
-              options={[
-                { value: true, label: 'ON' },
-                { value: false, label: 'OFF' },
-              ]}
-              value={forceCpu}
-              onChange={setForceCpu}
-              ariaLabel="Force CPU execution"
-            />
-          </ControlRow>
-        </ControlSection>
-
-        <ControlSection className="exclude-alpha-section">
-          <ControlRow>
-            <ControlLabel>EXCLUDE ALPHA</ControlLabel>
-            <ToggleGroup
-              options={[
-                { value: true, label: 'ON' },
-                { value: false, label: 'OFF' },
-              ]}
-              value={excludeAlpha}
-              onChange={setExcludeAlpha}
-              ariaLabel="Exclude alpha transparency"
-            />
-          </ControlRow>
-        </ControlSection>
-
-        <ControlSection className="watermark-section">
-          <ControlRow>
-            <ControlLabel>WATERMARK</ControlLabel>
-            <ToggleGroup
-              options={[
-                { value: true, label: 'ON' },
-                { value: false, label: 'OFF' },
-              ]}
-              value={watermarkEnabled}
-              onChange={setWatermarkEnabled}
-              ariaLabel="Watermark display"
-            />
-          </ControlRow>
-        </ControlSection>
+        <CoreSettingsToggles />
       </MacroSection>
 
       {pendingImport && (

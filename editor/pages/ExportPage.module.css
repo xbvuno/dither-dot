@@ -1,41 +1,7 @@
-.name-input {
-  width: 100%;
-  height: 2.2rem;
-  font-family: var(--font-mono, 'Sono', monospace);
-  font-size: 1rem;
-  letter-spacing: 0.03em;
-  padding: 0.35rem 0.6rem;
-  outline: none;
-}
-
-.name-row {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.name-row .name-input {
-  min-width: 0;
-  flex: 1;
-}
-
-.name-format {
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-}
-
-.export-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .status {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-subtle);
-  margin-top: 0.2rem;
+  margin-top: var(--space-1);
 }
 
 .preview {
@@ -43,14 +9,14 @@
   width: 100%;
   height: auto;
   max-width: 100%;
-  margin-top: 0.6rem;
+  margin-top: var(--space-3);
   image-rendering: pixelated;
 }
 
 .preview-hint {
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
-  margin-top: 0.4rem;
+  margin-top: var(--space-2);
   text-align: center;
   letter-spacing: 0.03em;
 }

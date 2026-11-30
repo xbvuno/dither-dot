@@ -110,7 +110,7 @@ export default function SingleColorEditor({
   const currentHex = cleanHex(hexInput);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       {/* Swatches & Hex input */}
       <div className={styles['swatches-row']}>
         <div

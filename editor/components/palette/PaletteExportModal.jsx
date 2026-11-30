@@ -1,19 +1,12 @@
 import { useState } from 'react';
-import { X, Copy, Check, Download } from 'lucide-react';
+import { Copy, Check, Download } from 'lucide-react';
 import { exportToHex } from '../../utils/paletteFormatUtils';
+import { getHexTextStyle } from '../../utils/colorConversions';
+import { copyTextToClipboard } from '../../utils/importUtils';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
+import TextInput from '../ui/TextInput';
 import styles from './PaletteImportModal.module.css';
-
-function getHexTextColor(hex) {
-  const clean = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#12120F';
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luminance > 0.58 ? '#12120F' : '#EEEEDF';
-}
 
 export default function PaletteExportModal({
   isOpen,
@@ -43,21 +36,9 @@ export default function PaletteExportModal({
     .replace(/^_+|_+$/g, '') || 'palette';
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(hexLines);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Fallback
-      const ta = document.createElement('textarea');
-      ta.value = hexLines;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
-    }
+    await copyTextToClipboard(hexLines);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
   };
 
   const handleDownload = () => {
@@ -76,25 +57,9 @@ export default function PaletteExportModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      className={styles.dialog}
-      overlayClassName={styles.overlay}
+      title="EXPORT PALETTE"
+      titleId="palette-export-title"
     >
-      <div className={styles.header}>
-          <div className={styles['badge-group']}>
-            <h3 className={styles.title}>EXPORT PALETTE</h3>
-            <span className={`${styles['format-badge']} ${styles.detected}`}>
-              .HEX
-            </span>
-          </div>
-          <button
-            type="button"
-            className={styles['close-btn']}
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
-        </div>
 
         {/* Swatches preview */}
         {colors.length > 0 && (
@@ -108,7 +73,7 @@ export default function PaletteExportModal({
                 <div
                   key={`${hex}-${idx}`}
                   className={styles.swatch}
-                  style={{ backgroundColor: hex, color: getHexTextColor(hex) }}
+                  style={getHexTextStyle(hex)}
                   title={hex.toUpperCase()}
                 >
                   {hex.toUpperCase()}
@@ -121,10 +86,10 @@ export default function PaletteExportModal({
         {/* Text Area with formatted hex data */}
         <div className={styles['textarea-wrap']}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-            <span style={{ fontSize: '0.68rem', color: 'var(--color-text-subtle)', letterSpacing: '0.05em' }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-subtle)', letterSpacing: '0.05em' }}>
               HEX DATA
             </span>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', color: 'var(--color-text-subtle)', cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--color-text-subtle)', cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={withHash}
@@ -139,7 +104,7 @@ export default function PaletteExportModal({
             value={hexLines}
             readOnly
             spellCheck={false}
-            style={{ height: '7rem', fontFamily: 'monospace' }}
+            style={{ height: '7rem' }}
             onClick={(e) => e.target.select()}
           />
         </div>
@@ -147,34 +112,22 @@ export default function PaletteExportModal({
         {/* File Name */}
         <div className={styles['name-row']}>
           <label htmlFor="palette-export-name-input">FILE NAME</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <input
-              type="text"
-              id="palette-export-name-input"
-              className={styles['name-input']}
-              value={paletteName}
-              onChange={(e) => setPaletteName(e.target.value)}
-              spellCheck={false}
-              maxLength={64}
-              style={{ flex: 1 }}
-            />
-            <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
-              .hex
-            </span>
-          </div>
+          <TextInput
+            id="palette-export-name-input"
+            value={paletteName}
+            onChange={(e) => setPaletteName(e.target.value)}
+            maxLength={64}
+            suffix=".hex"
+          />
         </div>
 
         {/* Footer Actions */}
         <div className={styles.actions}>
-          <Button
-            className={styles['action-btn']}
-            onClick={onClose}
-          >
+          <Button onClick={onClose}>
             CANCEL
           </Button>
           <Button
             hasIcon
-            className={styles['action-btn']}
             onClick={handleCopy}
           >
             {isCopied ? <Check size={12} /> : <Copy size={12} />}
@@ -182,7 +135,6 @@ export default function PaletteExportModal({
           </Button>
           <Button
             hasIcon
-            className={styles['action-btn']}
             onClick={handleDownload}
           >
             <Download size={12} />
