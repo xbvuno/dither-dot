@@ -1,19 +1,13 @@
 .wrap {
-  --checkerboard-color-1: #101010;
-  --checkerboard-color-2: #1d1d1d;
-  
   position: relative;
   width: 100%;
   height: 100%;
   flex: 1 1 0%;
   min-height: 0;
   flex-shrink: 1;
+  border: 1px solid var(--color-border);
   background-color: var(--checkerboard-color-1);
-  background-image:
-    linear-gradient(45deg, var(--checkerboard-color-2) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--checkerboard-color-2) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--checkerboard-color-2) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--checkerboard-color-2) 75%);
+  background-image: var(--checkerboard-image);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
@@ -79,8 +73,8 @@
   z-index: 20;
   background-color: var(--color-floating-bg);
   border: 1px solid var(--color-floating-border);
-  padding: 0.25rem 0.55rem;
-  font-size: 14px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
   letter-spacing: 0.06em;
   color: var(--color-text-subtle);
   pointer-events: none;
@@ -126,42 +120,6 @@
   cursor: progress;
 }
 
-.loading-label {
-  color: #fff;
-  font-size: clamp(1.2rem, 2vw, 1.7rem);
-  text-transform: uppercase;
-}
-
-.loading-label::after {
-  content: '';
-  display: inline-block;
-  width: 3ch;
-  text-align: left;
-  animation: zoomable-loading-dots 1.2s steps(1, end) infinite;
-}
-
-@keyframes zoomable-loading-dots {
-  0%, 20% {
-    content: '';
-  }
-
-  25%, 45% {
-    content: '.';
-  }
-
-  50%, 70% {
-    content: '..';
-  }
-
-  75%, 95% {
-    content: '...';
-  }
-
-  100% {
-    content: '';
-  }
-}
-
 .no-media-overlay {
   position: absolute;
   inset: 0;
@@ -171,7 +129,6 @@
   justify-content: center;
   background-color: var(--color-bg);
   padding: 24px;
-  box-sizing: border-box;
 }
 
 .no-media-card {
@@ -185,20 +142,18 @@
   gap: 12px;
   max-width: 400px;
   box-shadow: var(--shadow-floating);
-  box-sizing: border-box;
 }
 
 .no-media-title {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
   letter-spacing: 0.1em;
-  color: var(--color-text);
+  color: var(--color-text-strong);
   margin: 0;
   text-transform: uppercase;
 }
 
 .no-media-desc {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--color-text-subtle);
   line-height: 1.6;
   margin: 0;
@@ -212,11 +167,11 @@
   justify-content: center;
   gap: 8px;
   padding: 9px 18px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   background-color: var(--color-text);
   color: var(--color-bg);
+  font-weight: 400;
   border: 1px solid var(--color-text);
   cursor: pointer;
   transition: all 0.15s ease;

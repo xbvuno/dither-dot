@@ -1,17 +1,12 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  margin-bottom: 0.9rem;
-}
-
-.section:last-child {
-  margin-bottom: 0;
+  gap: var(--space-2);
 }
 
 .label {
-  font-size: 0.875rem;
-  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  letter-spacing: 0.05em;
   color: var(--color-text-subtle);
   text-transform: uppercase;
 }
@@ -21,16 +16,20 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .group {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--space-2);
+}
+
+.group > * {
+  flex: 1 1 auto;
 }
 
 .row > .group {
-  flex: 0 1 max-content;
+  flex: 0 1 auto;
   min-width: 0;
 }

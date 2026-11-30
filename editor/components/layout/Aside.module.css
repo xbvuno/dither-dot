@@ -20,49 +20,38 @@
     background-color: var(--color-bg);
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0 0 1.5rem 0;
-}
-
-.left aside {
-    border-right: 1px solid var(--color-border);
-}
-
-.right aside {
-    border-left: 1px solid var(--color-border);
-    border-right: 1px solid var(--color-border);
+    padding: 0 0 var(--space-5) 0;
 }
 
 .handle {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 12px;
+    width: 8px;
     cursor: col-resize;
     z-index: 20;
     background-color: transparent;
-    transition: 0.2s background-color;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .handle::before {
     content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
     width: 1px;
-    height: 2.8rem;
-    background: color-mix(in srgb, var(--color-text) 34%, transparent);
+    transform: translateX(-50%);
+    background: var(--color-border-hover);
+    opacity: 0;
+    transition: opacity 0.15s ease;
 }
 
 .handle-right {
-    right: -12px;
+    right: -4px;
 }
 
 .handle-left {
-    left: 0;
-}
-
-.handle:hover {
-    background-color: var(--color-hover);
+    left: -4px;
 }
 
 .handle:hover::before,

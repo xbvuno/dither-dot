@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: var(--space-4);
   animation: modalFadeIn 0.15s ease-out;
 }
 
@@ -23,13 +23,13 @@
 .dialog {
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  padding: 1.25rem 1.4rem;
+  padding: var(--space-4) var(--space-5);
   max-width: 480px;
   width: 100%;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: var(--space-4);
   box-shadow: var(--shadow-floating);
   overflow-y: auto;
 }
@@ -38,26 +38,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle);
-  padding-bottom: 0.6rem;
+  padding-bottom: var(--space-3);
 }
 
 .title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   letter-spacing: 0.08em;
-  font-family: var(--font-mono, 'Sono', monospace);
-  font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-text-strong);
 }
 
 .closeBtn {
   border: 1px solid var(--btn-border-default);
   background: var(--btn-bg-default);
   color: var(--btn-color-default);
-  padding: 0.35rem 0.65rem;
-  font-size: 0.9rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
   letter-spacing: 0.08em;
   cursor: pointer;
   display: inline-flex;

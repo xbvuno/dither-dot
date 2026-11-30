@@ -1,12 +1,5 @@
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
 .wrap {
   width: 100%;
-  box-sizing: border-box;
 }
 
 .canvas {
@@ -15,6 +8,4 @@
   height: 64px;
   image-rendering: pixelated;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  box-sizing: border-box;
 }

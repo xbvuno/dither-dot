@@ -4,13 +4,11 @@
   top: 0;
   left: 0;
   width: 100%;
-  padding: 0.65rem 1rem;
-  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
   background-color: #000000;
   border-bottom: none;
   color: var(--color-text, #ffffff);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.05em;
   text-align: center;
   z-index: 40;

@@ -5,33 +5,33 @@
   display: grid;
   place-items: center;
   z-index: 999;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .modal {
   width: min(36rem, 100%);
   border: 1px solid var(--color-border);
   background: var(--color-floating-bg);
-  padding: 1rem;
+  padding: var(--space-4);
   display: grid;
-  gap: 0.8rem;
+  gap: var(--space-4);
 }
 
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .modal h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   letter-spacing: 0.1em;
 }
 
 .modal p {
-  font-size: 1rem;
+  font-size: var(--text-md);
   line-height: 1.45;
   color: color-mix(in srgb, var(--color-text) 88%, transparent);
 }
@@ -42,7 +42,7 @@
 
 .support-block {
   display: grid;
-  gap: 0.45rem;
+  gap: var(--space-2);
   user-select: text;
 }
 
@@ -50,11 +50,10 @@
   border: 1px solid var(--btn-border-default);
   background: var(--btn-bg-default);
   color: var(--btn-color-default);
-  font-weight: 400;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-  padding: 0.35rem 0.65rem;
-  font-size: 0.9rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
   letter-spacing: 0.08em;
 }
 
@@ -68,14 +67,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 0.2rem;
-  padding-top: 0.8rem;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  padding-top: var(--space-4);
   border-top: 1px solid color-mix(in srgb, var(--color-text) 28%, transparent);
 }
 
 .setting-label {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.11em;
   color: color-mix(in srgb, var(--color-text) 92%, transparent);
 }
@@ -83,7 +82,7 @@
 .toggle-group {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-2);
 }
 
 .toggle {
@@ -91,8 +90,8 @@
   border: 1px solid var(--color-text);
   background: transparent;
   color: var(--color-text);
-  padding: 0.35rem 0.65rem;
-  font-size: 0.9rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
   letter-spacing: 0.08em;
   cursor: pointer;
 }
@@ -100,4 +99,5 @@
 .toggle[aria-pressed='true'] {
   background: var(--color-text);
   color: var(--color-bg);
+  font-weight: 400;
 }

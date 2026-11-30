@@ -1,8 +1,8 @@
 .root {
   position: fixed;
   border-radius: 0;
-  padding: 0.65rem 0.75rem;
-  font-size: 0.68rem;
+  padding: var(--space-3) var(--space-3);
+  font-size: var(--text-xs);
   color: var(--color-text);
   z-index: 1000;
   min-width: 420px;
@@ -10,7 +10,7 @@
 }
 
 .root > p {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-3);
 }
 
 .chart {
@@ -20,14 +20,14 @@
 .bars {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--space-2);
 }
 
 .row {
   display: grid;
   grid-template-columns: 180px minmax(120px, 1fr) 48px;
   align-items: center;
-  column-gap: 0.55rem;
+  column-gap: var(--space-3);
 }
 
 .row-active .label,
@@ -45,15 +45,14 @@
 }
 
 .label {
-  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   color: var(--color-text-subtle);
 }
 
 .detail {
-  font-size: 0.58rem;
+  font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
 }
@@ -92,13 +91,11 @@
 .value {
   width: 46px;
   text-align: right;
-  font-family: 'Monaco', 'Courier New', monospace;
-  font-weight: 600;
   color: var(--color-text-subtle);
 }
 
 .empty {
-  padding: 0.5rem;
+  padding: var(--space-3);
   text-align: center;
   color: var(--color-text-muted);
   font-style: italic;

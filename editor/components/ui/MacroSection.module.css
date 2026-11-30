@@ -14,15 +14,12 @@
 .root > h2,
 .header {
   background-color: var(--color-surface);
-  border-top: 1px solid var(--color-border-subtle);
-  border-bottom: 1px solid var(--color-border-subtle);
-  border-left: none;
-  border-right: none;
-  padding: 0 1rem;
-  min-height: 2.15rem;
+  border: none;
+  padding: 0 var(--space-4);
+  min-height: 2rem;
+  font-size: var(--text-sm);
   margin-bottom: 0;
   width: 100%;
-  box-sizing: border-box;
 }
 
 /* First macro section on a page: thicker bar and no top border (flush with top of aside) */
@@ -32,7 +29,7 @@ aside > div > .root:first-child > h2,
 aside > div > .root:first-child > .header,
 .root:first-of-type > h2,
 .root:first-of-type > .header {
-  min-height: 2.65rem;
+  min-height: 2.35rem;
   border-top: none;
 }
 
@@ -42,9 +39,8 @@ aside > div > .root:first-child > h2,
 aside > div > .root:first-child .title h2,
 .root:first-of-type > h2,
 .root:first-of-type .title h2 {
-  font-size: 1.08rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
+  font-size: var(--text-md);
+  letter-spacing: 0.04em;
 }
 
 .root > h2 {
@@ -64,15 +60,14 @@ aside > div > .root:first-child .title h2,
 .title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
 }
 
 .title h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
   letter-spacing: normal;
   word-spacing: normal;
-  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -83,7 +78,7 @@ aside > div > .root:first-child .title h2,
   height: 5px;
   border-radius: 50%;
   background-color: var(--color-modified, #e43b44);
-  margin-left: 0.45rem;
+  margin-left: var(--space-2);
   vertical-align: middle;
   transform: translateY(-1px);
 }
@@ -101,7 +96,7 @@ aside > div > .root:first-child .title h2,
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-2);
 }
 
 .btn {
@@ -112,7 +107,7 @@ aside > div > .root:first-child .title h2,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.45rem;
+  padding: var(--space-2);
   border-radius: 0;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
@@ -122,15 +117,17 @@ aside > div > .root:first-child .title h2,
   background-color: var(--color-hover);
 }
 
-.body,
-.root > .content {
-  padding: 0.75rem 1rem 0.85rem 1rem;
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: calc(var(--space-5) / 2) var(--space-5) var(--space-5);
 }
 
 .content {
   max-height: 1000px;
   opacity: 1;
-  padding-bottom: 0;
+  padding: 0;
   transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
 }
 
