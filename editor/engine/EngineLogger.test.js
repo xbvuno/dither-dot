@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getEngineCategoryColor, EngineLogger } from '../EngineLogger';
+import { getEngineCategoryColor, EngineLogger } from './EngineLogger';
 
 describe('EngineLogger', () => {
   it('maps known categories and falls back for unknown categories', () => {

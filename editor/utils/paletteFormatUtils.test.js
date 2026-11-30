@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeHex, normalizeHexList, exportToHex } from '../paletteFormatUtils';
+import { normalizeHex, normalizeHexList, exportToHex } from './paletteFormatUtils';
 
 describe('paletteFormatUtils', () => {
   it('normalizes 3-digit and 6-digit hex strings', () => {

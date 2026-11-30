@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getPaletteReference, subscribePaletteReference } from "../../utils/canvasRegistry";
-import styles from "./styles/CanvasLayer.module.css";
+import styles from "./CanvasLayer.module.css";
 
 export default function PostProcessShader() {
   const canvasRef = useRef(null);

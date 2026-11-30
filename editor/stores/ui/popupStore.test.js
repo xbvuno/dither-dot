@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import usePopupStore, { notify } from '../popupStore';
+import usePopupStore, { notify } from './popupStore';
 
 describe('popupStore', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ditherEngine } from "../../engine/DitherEngine";
-import styles from "./styles/CanvasLayer.module.css";
+import styles from "./CanvasLayer.module.css";
 
 export default function ShaderImage({ sourceImg }) {
   const canvasHostRef = useRef(null);

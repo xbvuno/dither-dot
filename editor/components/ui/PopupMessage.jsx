@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import usePopupStore from '../../stores/ui/popupStore';
-import styles from './styles/PopupMessage.module.css';
+import styles from './PopupMessage.module.css';
 
 export default function PopupMessage() {
   const message = usePopupStore((s) => s.message);

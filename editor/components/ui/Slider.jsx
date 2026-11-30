@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from "react";
 import { triggerHapticPulse } from "../../utils/haptics";
-import styles from "./styles/Slider.module.css";
+import styles from "./Slider.module.css";
 
 /* ---------------- utils ---------------- */
 

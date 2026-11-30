@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import styles from "./styles/Aside.module.css";
+import styles from "./Aside.module.css";
 
 const ASIDE_WIDTH_STORAGE_KEY_LEFT = 'dither-dot:aside-width';
 const ASIDE_WIDTH_STORAGE_KEY_RIGHT = 'dither-dot:export-aside-width';

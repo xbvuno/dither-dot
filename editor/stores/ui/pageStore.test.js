@@ -10,7 +10,7 @@ if (!globalThis.localStorage) {
   };
 }
 
-const { default: usePageStore, PAGE } = await import('../pageStore');
+const { default: usePageStore, PAGE } = await import('./pageStore');
 
 describe('pageStore', () => {
   beforeEach(() => {

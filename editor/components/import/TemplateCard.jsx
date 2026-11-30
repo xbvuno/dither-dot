@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { generateTemplatePreview } from '../../utils/templatePreviewGenerator';
 import statuePreviewUrl from '../../assets/STATUE_PREVIEW.png';
-import styles from './styles/TemplateCard.module.css';
+import styles from './TemplateCard.module.css';
 
 export default function TemplateCard({ tpl, isSelected, onSelect, onContextMenu }) {
   const [previewSrc, setPreviewSrc] = useState('');

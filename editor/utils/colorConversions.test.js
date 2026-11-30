@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanHex, hexToRgb, rgbToHex, rgbToHsv } from '../colorConversions';
+import { cleanHex, hexToRgb, rgbToHex, rgbToHsv } from './colorConversions';
 
 describe('colorConversions', () => {
   it('normalizes short and full hex values', () => {

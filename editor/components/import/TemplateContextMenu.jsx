@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Copy, Clipboard } from 'lucide-react';
 import { notify } from '../../stores/ui/popupStore';
-import styles from './styles/TemplateContextMenu.module.css';
+import styles from './TemplateContextMenu.module.css';
 
 export default function TemplateContextMenu({ x, y, tpl, onClose, onApplyTemplate }) {
   const menuRef = useRef(null);
